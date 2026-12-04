@@ -1,0 +1,66 @@
+# Releases a version of the platform to your installation.
+#
+# This file does not run here. Copy it to .github/workflows/ in a PRIVATE repository
+# of your own, with the variables and secret listed in docs/runbook.md, and start it
+# from that repository's Actions tab. Your settings and secrets then never touch the
+# public code repository.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Branch, tag or commit of the platform to release
+        default: main
+
+# One release at a time.
+concurrency: release
+
+env:
+  SOURCE: muonai/lianwang
+  REGION: us-west1
+  SERVICE: alumni
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: "${{ env.SOURCE }}", ref: "${{ inputs.version }}" }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      # Short-lived identity tokens; no cloud key is stored anywhere.
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Build the image
+        run: |
+          image="$REGION-docker.pkg.dev/${{ vars.GCP_PROJECT }}/alumni/app:$(git rev-parse HEAD)"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -t "$image" .
+          docker push "$image"
+
+      - name: Back up, apply database changes, deploy
+        env:
+          DATABASE_ADMIN_URL: ${{ secrets.PRODUCTION_DATABASE_ADMIN_URL }}
+        run: |
+          echo "PREVIOUS=$(gcloud run services describe "$SERVICE" --region "$REGION" --format 'value(status.latestReadyRevisionName)')" >> "$GITHUB_ENV"
+          docker run --rm postgres:17-alpine pg_dump --no-owner "$DATABASE_ADMIN_URL" | gzip \
+            | gcloud storage cp - "gs://${{ vars.BACKUP_BUCKET }}/pre-release/$(git rev-parse HEAD).sql.gz"
+          npm run db:migrate
+          gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" --quiet
+
+      - name: Check every site, or go back to the previous version
+        run: |
+          url="$(gcloud run services describe "$SERVICE" --region "$REGION" --format 'value(status.url)')"
+          if ! infra/smoke.sh "$url" ${{ vars.PRODUCTION_SITES }}; then
+            echo "Check failed. Sending traffic back to $PREVIOUS."
+            gcloud run services update-traffic "$SERVICE" --region "$REGION" --to-revisions "$PREVIOUS=100"
+            exit 1
+          fi

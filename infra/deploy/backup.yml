@@ -1,5 +1,8 @@
-# Neon's free plan keeps six hours of history, so we keep our own nightly export.
-# The bucket's lifecycle rule deletes exports after 30 days.
+# A nightly export of the database, kept for 30 days by the bucket's delete rule.
+# (Neon's free plan keeps only six hours of history.)
+#
+# This file does not run here. Copy it to .github/workflows/ in the same PRIVATE
+# repository as release.yml.
 name: nightly-backup
 
 on:
@@ -9,6 +12,7 @@ on:
 
 jobs:
   backup:
+    # Skips quietly until the installation is set up.
     if: vars.BACKUP_BUCKET != ''
     runs-on: ubuntu-latest
     permissions: { contents: read, id-token: write }
@@ -21,5 +25,5 @@ jobs:
       - env:
           DATABASE_ADMIN_URL: ${{ secrets.PRODUCTION_DATABASE_ADMIN_URL }}
         run: |
-          sudo apt-get install -y -qq postgresql-client >/dev/null
-          pg_dump --no-owner "$DATABASE_ADMIN_URL" | gzip | gcloud storage cp - "gs://${{ vars.BACKUP_BUCKET }}/nightly/$(date -u +%F).sql.gz"
+          docker run --rm postgres:17-alpine pg_dump --no-owner "$DATABASE_ADMIN_URL" | gzip \
+            | gcloud storage cp - "gs://${{ vars.BACKUP_BUCKET }}/nightly/$(date -u +%F).sql.gz"

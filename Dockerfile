@@ -1,4 +1,4 @@
-# One image for every environment. Built once per release by the pipeline.
+# One image for every environment. Built once per release.
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./

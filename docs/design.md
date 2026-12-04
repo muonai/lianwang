@@ -193,7 +193,10 @@ draft, and a person confirms before anything is saved.
 1. An engineer writes an issue. A coding agent opens a pull request with code, tests and any database change.
 2. Checks run: types, unit tests, the chapter isolation suite, and browser tests on a production build.
 3. An engineer reviews and merges. This is the one approval.
-4. The release builds one image, backs up the database, applies database changes, deploys, and checks every site. A failed check sends traffic back to the previous version.
+4. Releasing is a separate, deliberate step. An installation runs the release job from its own
+   private repository (`infra/deploy/`), so its settings and secrets never sit beside the shared
+   code. The job builds one image, backs up the database, applies database changes, deploys, and
+   checks every site. A failed check sends traffic back to the previous version.
 
 There is no staging environment, to keep running it cheap and simple. The browser tests run on a
 production build with a real database, a backup is taken before every release, and database changes
@@ -217,7 +220,7 @@ backups; moving it is a database restore, the same steps as recovery in the runb
 ## Part 3 · Known gaps
 
 - Not yet tried inside WeChat's own browser: joining, opening a shared link, staying signed in.
-- Sending through Resend and storing files in Google Cloud Storage are untested; the local drivers are what the tests use. The release pipeline has not run yet.
+- Sending through Resend and storing files in Google Cloud Storage are untested; the local drivers are what the tests use. The release job has not run yet.
 - Dates on news and on older posts are shown in Pacific time rather than the chapter's zone.
 - A space cannot be deleted from the screen.
 - Expired sessions are not cleaned up.
