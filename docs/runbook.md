@@ -1,6 +1,11 @@
 # Runbook
 
-What an engineer does by hand. Everything else is the pipeline in `.github/workflows/`.
+What an engineer does by hand to run an installation.
+
+Nothing is deployed from the public code repository. Each installation has a small private
+repository of its own that holds two jobs, copied from [`infra/deploy/`](../infra/deploy), and
+their settings: `release.yml` (started by hand) and `backup.yml` (nightly). This keeps an
+organisation's settings and secrets away from the shared code.
 
 ## First-time setup
 
@@ -17,9 +22,12 @@ What an engineer does by hand. Everything else is the pipeline in `.github/workf
    `DATABASE_URL`, `SESSION_SECRET`, `BASE_URL_SCHEME=https`, `COOKIE_DOMAIN=.example.org`,
    `EMAIL_DRIVER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`, `STORAGE_DRIVER=gcs`, `GCS_BUCKET`.
    Give the service's identity access to the uploads bucket.
-4. **GitHub.** Workload identity federation for the deploy service account. Repository variables:
+4. **Your deployment repository.** Create a private repository and copy `infra/deploy/release.yml`
+   and `infra/deploy/backup.yml` into its `.github/workflows/`. Set up workload identity federation
+   for the deploy service account, allowing that repository. Its variables:
    `GCP_PROJECT`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, `BACKUP_BUCKET`, `PRODUCTION_SITES`
-   (space-separated site URLs for the smoke test). Secret: `PRODUCTION_DATABASE_ADMIN_URL`. Protect `main`: one approving review, checks must pass.
+   (space-separated site URLs for the smoke test). Secret: `PRODUCTION_DATABASE_ADMIN_URL`. To release, open its Actions tab, choose `release`, and run it; it takes the version to release
+   (default `main`).
 5. **Addresses.** `infra/map-domain.sh` for each of: `example.org`, `www.example.org`, `bay.example.org`,
    `global.example.org`, `med.example.org`.
 6. **Keep awake.** One Cloud Scheduler job requesting `/api/health` every 5 minutes. It does not touch the database.
@@ -54,7 +62,7 @@ What an engineer does by hand. Everything else is the pipeline in `.github/workf
 
 ## Go back to the previous version
 
-The release job does this by itself when the smoke test fails. By hand:
+The release job does this by itself when its check of the sites fails. By hand:
 
 ```
 gcloud run revisions list --service alumni --region us-west1

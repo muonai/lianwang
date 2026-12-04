@@ -32,7 +32,8 @@ src/lib/         db, tenant (host -> chapter), auth, access, blocks, site querie
 src/app/         pages: public site, signin, join, community (校友社区), me, directory, admin, platform
 demo/build.ts    the demo: three chapters, made-up members and content for every feature
 tests/           unit, isolation (real Postgres), e2e (Playwright)
-infra/           scripts the pipeline and engineers run against Google Cloud
+infra/           scripts engineers run against Google Cloud; deploy/ holds the release and backup
+                 jobs an installation copies into its own private repository
 docs/            design.md (how it works; update it with every behavior change), runbook.md
 ```
 
