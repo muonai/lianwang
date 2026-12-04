@@ -3,7 +3,7 @@ import { getTr } from "@/i18n/server";
 // Actions taken from the global community. Reading and taking part across
 // chapters goes through the database doorways in db/schema/0003_sharing.sql; only
 // announcements are written here directly, in the network home's own chapter.
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/action";
 import { db, withContext, type Tx } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { safeNext, withQuery } from "@/lib/guard";

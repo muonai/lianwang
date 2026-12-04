@@ -9,7 +9,7 @@ const SESSION_DAYS = 90;
  *   first can be sent back to exactly that page afterwards;
  * - renew the sign-in cookie, so people who keep visiting are never asked again.
  */
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const headers = new Headers(req.headers);
   headers.set("x-pathname", req.nextUrl.pathname + req.nextUrl.search);
   const res = NextResponse.next({ request: { headers } });

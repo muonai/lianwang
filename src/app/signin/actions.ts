@@ -1,6 +1,6 @@
 "use server";
 import { getTr } from "@/i18n/server";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/action";
 import { requestCode, verifyCode, signOut, normalizeEmail } from "@/lib/auth";
 import { getChapter } from "@/lib/tenant";
 import { safeNext, withQuery } from "@/lib/guard";

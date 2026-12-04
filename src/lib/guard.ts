@@ -25,7 +25,7 @@ export async function requireCan(action: Action, next: string) {
   return ctx;
 }
 
-/** The path and query the visitor asked for (set by middleware), safe to use as a return address. */
+/** The path and query the visitor asked for (set by src/proxy.ts), safe to use as a return address. */
 export async function currentPath(fallback = "/"): Promise<string> {
   return safeNext((await headers()).get("x-pathname"), fallback);
 }
