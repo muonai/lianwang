@@ -13,7 +13,7 @@ import { ANONYMOUS, type Viewer } from "./access";
 import type { Chapter, Person, Role } from "./types";
 
 const COOKIE = "__session";
-// Signed in for 90 days, renewed whenever the person visits (the cookie is renewed in middleware).
+// Signed in for 90 days, renewed whenever the person visits (the cookie is renewed in src/proxy.ts).
 const SESSION_DAYS = 90;
 export const CODE_MINUTES = 10;
 export const MAX_ATTEMPTS = 5;

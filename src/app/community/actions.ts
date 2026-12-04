@@ -1,6 +1,6 @@
 "use server";
 import { getTr } from "@/i18n/server";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/action";
 import { withContext, type Tx } from "@/lib/db";
 import { getContext } from "@/lib/auth";
 import { can, isChapterAdmin } from "@/lib/access";

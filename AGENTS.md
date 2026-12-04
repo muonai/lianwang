@@ -64,7 +64,8 @@ docs/            design.md (how it works; update it with every behavior change),
 ## Conventions
 
 - TypeScript strict. SQL is written by hand with `postgres` tagged templates; there is no ORM.
-- Mutations are server actions that end in `redirect()` with `?notice=` or `?error=`.
+- Mutations are server actions that end in `redirect()` with `?notice=` or `?error=`. Import `redirect`
+  from `@/lib/action`, which also refreshes the header and menus.
 - A button that deletes, removes or overwrites is a `ConfirmSubmit` (asks once more in the page; no
   browser dialogs, which in-app browsers may not show).
 - Check new screens at phone width first; most visits come from a link tapped in a chat app.
@@ -103,7 +104,7 @@ docs/            design.md (how it works; update it with every behavior change),
 - A space is a row in `spaces` (kind: page, posts or events). Adding a posts space needs no code.
 - Event times are typed in as Pacific wall-clock time. Pass them to SQL as `::text::timestamp at time zone ...`;
   typed as a timestamp, the driver reinterprets them in the server's own time zone.
-- `src/middleware.ts` tells pages which path was requested (`currentPath()` in `guard.ts`) and renews
+- `src/proxy.ts` tells pages which path was requested (`currentPath()` in `guard.ts`) and renews
   the sign-in cookie. Use `currentPath()` whenever a visitor must sign in first, so they return to that page.
 - A chapter has two roles, member and admin. Nobody owns a chapter: admins are equals, any admin
   can make or unmake another, and nobody changes their own role (so a chapter always keeps one).

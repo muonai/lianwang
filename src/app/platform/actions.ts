@@ -1,6 +1,6 @@
 "use server";
 import { getTr } from "@/i18n/server";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/action";
 import { db, withContext } from "@/lib/db";
 import { getContext, normalizeEmail } from "@/lib/auth";
 import { can } from "@/lib/access";
