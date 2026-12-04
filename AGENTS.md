@@ -114,11 +114,3 @@ docs/            design.md (how it works; update it with every behavior change),
   to the chapter's public face and to moderation.
 - A change is done when `npm run check` and `npm run test:e2e` pass. Add or update a test
   with every behavior change.
-
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->
