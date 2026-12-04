@@ -56,7 +56,7 @@ export function urlOn(host: string, path = "/"): string {
 
 /**
  * The address to use for a chapter in links. Several hosts can point at one
- * chapter (local, staging, production); prefer the one that shares a parent
+ * chapter (a local one, the public one); prefer the one that shares a parent
  * domain with the host the visitor is on now.
  */
 export async function hostForChapter(chapterId: string, currentHost: string): Promise<string | null> {
@@ -67,10 +67,5 @@ export async function hostForChapter(chapterId: string, currentHost: string): Pr
   if (rows.length === 0) return null;
   const parent = currentHost.split(".").slice(-2).join(".");
   const tld = currentHost.split(".").slice(-1)[0];
-  const stg = currentHost.startsWith("stg-");
-  return (
-    rows.find((r) => r.host.endsWith(parent) && r.host.startsWith("stg-") === stg)?.host ??
-    rows.find((r) => r.host.endsWith(tld) && r.host.startsWith("stg-") === stg)?.host ??
-    rows[0].host
-  );
+  return rows.find((r) => r.host.endsWith(parent))?.host ?? rows.find((r) => r.host.endsWith(tld))?.host ?? rows[0].host;
 }

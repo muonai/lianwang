@@ -8,23 +8,20 @@ What an engineer does by hand. Everything else is the pipeline in `.github/workf
    - the records Google shows when the first address is mapped (`infra/map-domain.sh example.org`)
    - `CNAME *  ghs.googlehosted.com` so every chapter subdomain reaches Google
    - the sender records your email provider gives you
-2. **Database.** Two Neon projects in the Oregon region: `alumni-production` and `alumni-staging`.
-   In each, run `npm run db:migrate` with `DATABASE_ADMIN_URL` set to the owner connection string.
+2. **Database.** One Neon project in the Oregon region. In it, run `npm run db:migrate` with `DATABASE_ADMIN_URL` set to the owner connection string.
    It creates the `app_user` role with a default password; change it at once:
    `alter role app_user password '...'`. The app's `DATABASE_URL` uses `app_user` and the pooled host.
 3. **Google Cloud.** One project. Enable Cloud Run, Artifact Registry and Secret Manager.
    Create: an Artifact Registry repository `alumni` in `us-west1`; two buckets (uploads, backups;
-   set a 30-day delete rule on the backups bucket); two Cloud Run services, `alumni` and
-   `alumni-staging`, each with max instances 2 and these settings from Secret Manager or plain variables:
+   set a 30-day delete rule on the backups bucket); one Cloud Run service, `alumni`, with max instances 2 and these settings from Secret Manager or plain variables:
    `DATABASE_URL`, `SESSION_SECRET`, `BASE_URL_SCHEME=https`, `COOKIE_DOMAIN=.example.org`,
    `EMAIL_DRIVER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`, `STORAGE_DRIVER=gcs`, `GCS_BUCKET`.
-   Give the services' identity access to the uploads bucket.
+   Give the service's identity access to the uploads bucket.
 4. **GitHub.** Workload identity federation for the deploy service account. Repository variables:
-   `GCP_PROJECT`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, `BACKUP_BUCKET`, `STAGING_SITES`, `PRODUCTION_SITES`
-   (space-separated site URLs for the smoke test). Secrets: `STAGING_DATABASE_ADMIN_URL`,
-   `PRODUCTION_DATABASE_ADMIN_URL`. Protect `main`: one approving review, checks must pass.
+   `GCP_PROJECT`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, `BACKUP_BUCKET`, `PRODUCTION_SITES`
+   (space-separated site URLs for the smoke test). Secret: `PRODUCTION_DATABASE_ADMIN_URL`. Protect `main`: one approving review, checks must pass.
 5. **Addresses.** `infra/map-domain.sh` for each of: `example.org`, `www.example.org`, `bay.example.org`,
-   `global.example.org`, `med.example.org`, and the `stg-` names against `alumni-staging`.
+   `global.example.org`, `med.example.org`.
 6. **Keep awake.** One Cloud Scheduler job requesting `/api/health` every 5 minutes. It does not touch the database.
 7. **First data.** Two ways to start:
    - **From your own snapshot.** If you prepared your sites in another database, restore that dump
@@ -73,7 +70,7 @@ Restore into a new Neon branch first, check it, then point the app at it:
 gcloud storage cp gs://<bucket>/nightly/<date>.sql.gz - | gunzip | psql "<owner connection string of the new branch>"
 ```
 
-Rehearse this once on staging before launch.
+Rehearse this once before launch, while the database holds no real members.
 
 ## Watch the free database allowance
 

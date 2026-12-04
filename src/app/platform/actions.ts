@@ -42,7 +42,7 @@ export async function createChapterAction(form: FormData) {
   // New chapters live beside the network home: global.example.org -> <slug>.example.org.
   const current = await getHost();
   const parent = current.split(".").slice(1).join(".") || current;
-  const host = `${current.startsWith("stg-") ? "stg-" : ""}${slug}.${parent}`;
+  const host = `${slug}.${parent}`;
 
   const sql = db();
   const [taken] = await sql`select 1 from chapters where slug = ${slug} union all select 1 from chapter_hosts where host = ${host}`;
