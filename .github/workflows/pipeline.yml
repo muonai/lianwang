@@ -1,0 +1,92 @@
+# Pull request: checks. Merge to main: checks, then the release runs by itself.
+# The one human approval is the review that merges the pull request.
+name: pipeline
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  REGION: us-west1
+  IMAGE: us-west1-docker.pkg.dev/${{ vars.GCP_PROJECT }}/alumni/app:${{ github.sha }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: alumni, POSTGRES_PASSWORD: alumni, POSTGRES_DB: alumni }
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U alumni" --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Unit tests and chapter isolation suite
+        run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: End-to-end tests on a production build
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-traces, path: test-results }
+
+  release:
+    # Runs only where a deployment is configured (docs/runbook.md), so forks just run the checks.
+    if: github.event_name == 'push' && vars.GCP_PROJECT != ''
+    needs: check
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      # Short-lived identity tokens; no cloud key is stored anywhere.
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Build one image for all stages
+        run: |
+          gcloud auth configure-docker us-west1-docker.pkg.dev --quiet
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: "Staging: migrate, deploy, check"
+        env:
+          DATABASE_ADMIN_URL: ${{ secrets.STAGING_DATABASE_ADMIN_URL }}
+        run: |
+          npm run db:migrate
+          gcloud run deploy alumni-staging --image "$IMAGE" --region "$REGION" --quiet
+          url="$(gcloud run services describe alumni-staging --region "$REGION" --format 'value(status.url)')"
+          infra/smoke.sh "$url" ${{ vars.STAGING_SITES }}
+
+      - name: "Production: back up, migrate, deploy"
+        env:
+          DATABASE_ADMIN_URL: ${{ secrets.PRODUCTION_DATABASE_ADMIN_URL }}
+        run: |
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          echo "PREVIOUS=$(gcloud run services describe alumni --region "$REGION" --format 'value(status.latestReadyRevisionName)')" >> "$GITHUB_ENV"
+          pg_dump --no-owner "$DATABASE_ADMIN_URL" | gzip | gcloud storage cp - "gs://${{ vars.BACKUP_BUCKET }}/pre-release/${GITHUB_SHA}.sql.gz"
+          npm run db:migrate
+          gcloud run deploy alumni --image "$IMAGE" --region "$REGION" --quiet
+
+      - name: "Production: smoke test, or go back to the previous version"
+        run: |
+          url="$(gcloud run services describe alumni --region "$REGION" --format 'value(status.url)')"
+          if ! infra/smoke.sh "$url" ${{ vars.PRODUCTION_SITES }}; then
+            echo "Smoke test failed. Sending traffic back to $PREVIOUS."
+            gcloud run services update-traffic alumni --region "$REGION" --to-revisions "$PREVIOUS=100"
+            exit 1
+          fi

@@ -1,0 +1,78 @@
+import { tr } from "@/i18n";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { requireSite } from "@/lib/guard";
+import { getPublicPage, listEvents } from "@/lib/site";
+import { hostForChapter, getHost, listChapters, urlOn } from "@/lib/tenant";
+import { Blocks } from "@/components/Blocks";
+
+type Props = { params: Promise<{ slug?: string[] }> };
+
+function slugOf(parts: string[] | undefined): string {
+  return (parts ?? [])
+    .map((p) => {
+      try {
+        return decodeURIComponent(p);
+      } catch {
+        return p;
+      }
+    })
+    .join("/");
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { chapter } = await requireSite();
+  const slug = slugOf((await params).slug);
+  if (chapter.kind === "network") return {};
+  const page = await getPublicPage(chapter.id, slug);
+  return page && slug ? { title: page.title } : {};
+}
+
+async function NetworkHome({ name, tagline, intro }: { name: string; tagline?: string; intro?: string }) {
+  const host = await getHost();
+  const chapters = (await listChapters()).filter((c) => c.kind === "chapter");
+  const links = await Promise.all(
+    chapters.map(async (c) => ({ c, host: await hostForChapter(c.id, host) })),
+  );
+  return (
+    <div className="grid gap-8">
+      <section className="rounded-xl text-white px-6 py-10 sm:px-10" style={{ background: "var(--brand)" }}>
+        <h1 className="text-3xl sm:text-4xl font-bold">{name}</h1>
+        {tagline && <p className="mt-3 text-lg opacity-90">{tagline}</p>}
+        <p className="mt-4 opacity-90 max-w-2xl">{intro || tr("各地校友会共用的平台。各地校友会独立自主，运营各自的网站和社区。")}</p>
+      </section>
+      <section>
+        <h2 className="text-xl font-bold mb-4" style={{ color: "var(--brand)" }}>{tr("各地校友会")}</h2>
+        <ul className="grid gap-4 sm:grid-cols-2" data-testid="chapter-list">
+          {links.map(({ c, host }) => (
+            <li key={c.id} className="card">
+              <a className="text-lg font-semibold" href={host ? urlOn(host) : "#"}>{c.name}</a>
+              {c.settings.tagline && <p className="muted text-sm mt-1">{c.settings.tagline}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+export default async function Page({ params }: Props) {
+  const { chapter } = await requireSite();
+  const slug = slugOf((await params).slug);
+  if (chapter.kind === "network") {
+    if (slug) notFound();
+    return <NetworkHome name={chapter.name} tagline={chapter.settings.tagline} intro={chapter.settings.intro} />;
+  }
+  const page = await getPublicPage(chapter.id, slug);
+  if (!page) notFound();
+  // The home page always shows upcoming public events, even if nobody added an event list to it.
+  const blocks = slug === "" && !page.blocks.some((b) => b.type === "events") && (await listEvents(chapter.id, 3)).some((e) => e.starts_at.getTime() > Date.now())
+    ? [...page.blocks, { type: "events" as const, heading: tr("近期活动"), limit: 3 }]
+    : page.blocks;
+  return (
+    <article className="grid gap-8">
+      {slug && <h1 className="text-2xl font-bold">{page.title}</h1>}
+      <Blocks blocks={blocks} chapterId={chapter.id} />
+    </article>
+  );
+}

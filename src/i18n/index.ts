@@ -1,0 +1,25 @@
+// Server side of the two-language interface.
+//
+// While a page renders, tr() is synchronous: the language and wording of the
+// site being shown are set for the request as soon as its context is loaded
+// (see getContext in lib/auth.ts), which the root layout always does first.
+// Server actions, route handlers and libraries they call use `await getTr()`.
+import { cache } from "react";
+import { DEFAULT_TERMS, localeOf, translate, type Args, type Lang, type Terms, type Tr } from "./core";
+
+export { msg, LANGS, langOr, termsOr, DEFAULT_TERMS, type Lang, type Terms, type Tr } from "./core";
+
+const fresh = (): { lang: Lang; terms: Terms } => ({ lang: "zh", terms: DEFAULT_TERMS });
+// Outside a server render (unit tests, scripts) there is no request, so the default language applies.
+const current = typeof cache === "function" ? cache(fresh) : fresh;
+
+export function setLanguage(lang: Lang, terms: Terms) {
+  const c = current();
+  c.lang = lang;
+  c.terms = terms;
+}
+
+export const tr: Tr = (key: string, args?: Args) => translate(current().lang, current().terms, key, args);
+export const lang = (): Lang => current().lang;
+export const locale = (): string => localeOf(current().lang);
+export const translator = (l: Lang, terms: Terms): Tr => (key, args) => translate(l, terms, key, args);

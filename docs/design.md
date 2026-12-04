@@ -1,0 +1,221 @@
+# Lianwang │ 联网: design
+
+How the platform works and why it is built this way. It describes what the code does today.
+
+The examples use a made-up alumni network, the same one the seed data creates
+(`npm run setup`): 示例大学 with a network home and two chapters. Alumni are the default
+wording, not a requirement: see [Languages and wording](#languages-and-wording).
+
+- [Part 1 · What people can do](#part-1--what-people-can-do)
+- [Part 2 · How it is built](#part-2--how-it-is-built)
+- [Part 3 · Known gaps](#part-3--known-gaps)
+
+## Part 1 · What people can do
+
+### Sites
+
+One app and one database serve every site. The hostname of a request decides which one.
+Creating a chapter adds rows, not a deployment.
+
+| Site in the example | Local address | What it is |
+|---|---|---|
+| 示例大学海外校友联网 | `global.localhost:3000` | The network home: the list of chapters, the global community, the platform console. |
+| 示例大学湾区校友会 | `bay.localhost:3000` | A chapter with several public pages. |
+| 示例大学医学院湾区校友会 | `med.localhost:3000` | A chapter with a one-page site. |
+
+Each chapter site has a public part anyone can read and a community (校友社区) that needs
+sign-in. Several addresses can point at one chapter, for example a bare domain and `www`.
+
+### Roles
+
+| Role | Can | Cannot |
+|---|---|---|
+| Visitor | Read a chapter's public pages and public events. See the introduction to the community. See the title of a shared post or event if they hold its link. | Read anything inside a community. |
+| Member of a chapter | Everything in their chapter's community: post, reply, add photos, organise events, say they are going, invite others, forward shared content in. Read and reply in the global community. See the member list of every chapter. | See another chapter's local posts. Put an event on the public site. Pin, or delete other people's posts. |
+| Chapter admin | All of the above, plus: edit the public site, publish public events, pin and delete, manage members and applications, create group invitation links, add spaces and set how widely each is shared, export the chapter's data. | Anything in another chapter. Announcements. |
+| Platform admin | Everything in every chapter, for support. Create chapters. Post announcements. Take a post out of the global community. Set the installation's language, wording and profile fields. | Nothing is closed to them in the app. What they change in a chapter is written to that chapter's log as `platform`. |
+
+Nobody owns a chapter. Its admins are equals: any admin can make another member an admin or
+take that away, so the people running a chapter can change over time. Nobody can change their
+own role, which means a chapter always keeps at least one admin. A platform admin can do the
+same in any chapter.
+
+Members are not second to admins inside their own community. Only the chapter's public face
+and moderation are kept for admins.
+
+### Joining and accounts
+
+Joining is by invitation.
+
+- **A member's link**: up to 20 people, 14 days.
+- **A group link** made by an admin for a whole chat group, with a limit and expiry they choose. It is named, so it can be told apart and revoked.
+- **Batch invitation by email**: one single-use link per address.
+- **Applying from another chapter**: a member of one chapter applies to another with one tap. That chapter's admin approves or declines, and both sides get an email. An invitation link admits them at once.
+
+The first visit is: email, a six-digit code typed on the same screen, then a short form.
+There are no passwords. A newcomer lands in 打个招呼 with a greeting drafted from their
+profile, ready to edit and post.
+
+The profile has a required name, plus admission year and major (required by default,
+configurable). Everything else sits in one folded section and is optional: tags, a short
+introduction, a LinkedIn or personal link, a WeChat ID. Those two are the only ways to be
+contacted. There is no messaging, and email addresses are never shown to other members.
+
+A sign-in lasts 90 days and renews on every visit. One sign-in covers every chapter address
+under the same domain. A link opened while signed out returns to that page after sign-in.
+
+### The chapter community
+
+A sidebar of spaces, a feed in the middle, upcoming events and new members at the side. A
+visitor sees a short introduction, the member count, a sign-in button and how to get invited.
+
+| Space | Holds | Default audience |
+|---|---|---|
+| 动态 (feed) | Newest posts and events from every space in this chapter, with announcements on top. Never another chapter's posts. | n/a |
+| 欢迎 | One page written by the chapter's admins. | This chapter |
+| 打个招呼 | Introductions. | All chapters |
+| 论坛 | The general space. Posts can carry a label, be filtered, searched and marked resolved. | All chapters |
+| 兴趣小组 | One post per group: what it is, who runs it, how to join. The post is the group's page. | All chapters |
+| 活动 | Events, organised by any member. | All chapters |
+| 成员 | The member list, searchable by name, year, major and tag, in this chapter or all. | All chapters' members |
+
+- **Posts**: Markdown and up to four photos, one level of replies. Authors edit their own text and photos and delete their own; admins pin and delete. The author gets one email when someone replies and can switch that off.
+- **Interest groups**: a group is its introduction post, created by any member. There is no group membership. A forum post can name one group, chosen in the post box or by posting from the group's page; it stays an ordinary forum post, shows the group as a link, and is listed on the group's page. Whoever started the group, and the chapter's admins, can change its name, introduction and pictures from 小组设置 (an admin's change is logged), can change who sees it in either direction, and can end it: its posts stay and it takes no new ones. In the global community a shared group lists its shared posts; members of other chapters reply but do not post into it.
+- **Events**: name, time and time zone, place, details, optional picture and optional Luma link. Members say they are going and reply. Registration itself stays on Luma.
+- **Phones first**: most visits come from a link tapped in a chat app. On a phone the header is one line plus a menu row that scrolls sideways, the community's main places (feed, forum, groups, events, me) sit in a bar fixed at the bottom, and the rest are a row of chips. There is no separate app. On a wide screen the page grows to 1,536 px, with the reading column capped so lines stay readable.
+- **Video and links**: video is not uploaded. A YouTube, Bilibili or Vimeo link pasted on its own line plays in place, wherever Markdown is used (posts, replies, event details, pages). Only those three players are ever embedded. Any other pasted address becomes a link.
+- **Photos**: one photo is shown whole, never cropped, so a QR code stays usable; several are a grid of squares. Tapping one opens it full screen, with swipe between photos. A phone photo is scaled down in the browser before upload, so it sends quickly and stays under the 8 MB limit. Animated GIFs are kept as they are and play in the post.
+- **Confirming**: deleting, removing a member, revoking a link, declining an application, cancelling an event and applying a site draft each ask once more, in the page itself, before anything happens.
+- **Reaching people**: the platform sends no feed notifications. Every post and event has a share button that copies its title and link for pasting into a chat group.
+- **Time zones**: each chapter has one, the default for its events, and each event records its own. A time is shown as local time at the event with the zone named. A reader elsewhere also sees their own time.
+- **Adding spaces**: an admin adds a posts space from settings and chooses how widely it is shared. No code.
+
+#### Audience: one setting per post
+
+Every post is either **all chapters** (全部校友会), seen and answered by members of every
+chapter, or **this chapter only** (仅本会). Whoever can see a post can reply to it; there is
+no per-reply setting. The space sets the widest audience its posts may have and the default.
+A post can be narrower than its space, never wider, and a database trigger enforces that.
+Events have one more level, **public**, which only admins may choose.
+
+### The global community
+
+The network home's community has almost no content of its own. It shows what members marked
+for all chapters, or public, each item naming its chapter. Any member of any chapter can read
+and reply there. Members write in their own chapter, so every post has a home chapter whose
+admins are responsible for it.
+
+- **Choosing chapters**: every chapter is shown by default. A member can untick the chapters they do not want to see, from a small control above the feed; a chapter that joins later is shown until they untick it. The choice filters the lists only. Announcements, and a post opened by its link, are always shown.
+- **Announcements**: platform admins only. Shown at the top of every chapter's feed for two weeks.
+- **Forwarding** (转发到本会): a member forwards a shared post or event into their own chapter's forum. It becomes a local post that points at the original. The original is never copied; if it is withdrawn, the forward says so.
+- **Withdrawing**: the author, a chapter admin, or a platform admin can narrow a post to its chapter, and it leaves the global community at once.
+
+### Chapter sites and admin
+
+- **Pages** are lists of typed blocks: banner, text, picture, people, event list, news list, WeChat groups, donate, links, photos. Templates are presets of the same blocks.
+- **Quick draft**: an organiser pastes a description, or the address of their current site, and gets a draft site to review. It is made by plain rules, not a model.
+- **Public events** each have a page anyone can open, with add-to-calendar.
+- **Admin screens**: pages, news, events, members and applications, invitations, community spaces, settings, a full data export, and a log of every change by admins and platform admins.
+
+### Languages and wording
+
+- The interface comes in Chinese and English. Each site uses **one language for everyone**, chosen by its admin. The network home's setting is the installation default.
+- **Only the interface is translated**: menus, buttons, labels, notices, emails, dates. Anything an admin or member can edit (pages, introductions, space names, posts, events, chapter names) is content and is shown exactly as written. Changing the language never rewrites content.
+- The platform admin can change what a **member**, a **chapter** and the **community** are called, in each language, and whether admission year and major are required, optional or hidden. This is what lets a club or society that is not an alumni network use the platform.
+
+## Part 2 · How it is built
+
+### Stack
+
+```mermaid
+flowchart LR
+  B[Browser] -->|chapter address| A[One app container<br/>Next.js]
+  A -->|SQL, chapter stated per transaction| D[(Postgres<br/>row-level security)]
+  A --> F[File storage]
+  A --> E[Email service]
+```
+
+The browser talks only to the chapter's address. Everything else is called from the server.
+
+| Layer | Choice | Note |
+|---|---|---|
+| App | TypeScript, Next.js, React, Tailwind | Server-rendered. Changes are server actions. |
+| Database | Postgres | SQL written by hand, the schema as plain SQL files in `db/schema/`. No ORM. |
+| Sign-in | A small module in the app | Emailed code, hashed tokens, session cookie. |
+| Files | Local folder, or a Google Cloud Storage bucket | Chosen by `STORAGE_DRIVER`. |
+| Email | Local outbox file, or Resend | Chosen by `EMAIL_DRIVER`. |
+
+The reference deployment in [`runbook.md`](runbook.md) is one container on Google Cloud Run
+with a managed Postgres, chosen to run on free or near-free plans with nobody on call. Nothing
+in the app depends on that choice beyond the two drivers above.
+
+### Data and isolation
+
+- **Chapter tables** carry a `chapter_id`: memberships, invitations, pages, news, events, attendees, spaces, posts, replies, files, site drafts, audit log. Each has a row-level security policy: a request sees only rows of the chapter it stated at the start of its transaction (`withContext()` in `src/lib/db.ts`).
+- **Global tables**: chapters and their addresses, people, sessions, sign-in codes, platform admins. A person has one account and one membership per chapter.
+- **The app's database role** owns no tables and cannot bypass the policies. A query that forgets its chapter filter returns nothing from other chapters.
+
+Anything that crosses chapters goes through a **doorway**: a small database function that
+checks for itself who is asking and what for. Table policies are never loosened.
+
+| Doorway | Lets through |
+|---|---|
+| Member list | Who is an active member of which chapter, to an active member. |
+| Shared posts, events, replies | Only content marked for all chapters or public, to an active member. |
+| Reply and attendance | One reply or attendance, stored in the home chapter, only on shared content. |
+| Forward | A local post in a chapter the caller belongs to, pointing at shared content elsewhere. |
+| Narrow | A platform admin withdrawing a post from the global community, logged. |
+| Link title | The title and chapter of shared content, to anyone holding its link. Nothing else. |
+| Reply email | The address to notify about a reply, to the server only. |
+| Picture | Where an uploaded picture is stored, by its unguessable id, so a shared post's photos load on any chapter's site. |
+
+### Permissions
+
+Every permission decision is in `src/lib/access.ts`. Pages and actions call `can()` and never
+compare roles themselves. Server actions check permission before doing work.
+
+### Interface text
+
+Chinese is the source language and is written in the code as `tr("中文")`. English is one
+file, `src/i18n/en.ts`, keyed by that Chinese text. A test fails when an entry is missing.
+Another language is one more file. The installation's own words are filled in through
+placeholders such as `{member}` and `{chapters}`.
+
+### No AI model
+
+Nothing in the product calls an AI model. The profile is a short form, and drafting a site
+uses plain rules. When a draft is made from the address of an existing site, that page is
+fetched with internal addresses blocked and a size cap. If a model is ever added, it may only
+draft, and a person confirms before anything is saved.
+
+### Pipeline and tests
+
+1. An engineer writes an issue. A coding agent opens a pull request with code, tests and any database change.
+2. Checks run: types, unit tests, the chapter isolation suite, and browser tests on a production build.
+3. An engineer reviews and merges. This is the one approval.
+4. The release builds one image, deploys to staging, checks it, backs up production, migrates, deploys, and checks again. A failed check sends traffic back to the previous version.
+
+| Layer | Proves |
+|---|---|
+| Unit and isolation (`npm run check`) | Permission rules, parsing, that every piece of interface text has its English, and that every read, write and doorway refuses another chapter's local data. A new chapter table fails the suite until it is covered. |
+| Browser, end to end (`npm run test:e2e`) | Every flow in Part 1, across the three example sites, in a real browser against a production build. |
+
+Migrations are additive first: add the new column, release, remove the old one in a later
+release, so the previous version keeps working and rollback stays possible.
+
+### An organisation's own content
+
+The repository carries no organisation's names, pages, people or logos. Everything specific
+to one is data in its database: names, pages, colours, logo, time zone, language, wording.
+There is no import or export tool. An organisation's content lives in its database and its
+backups; moving it is a database restore, the same steps as recovery in the runbook.
+
+## Part 3 · Known gaps
+
+- Not yet tried inside WeChat's own browser: joining, opening a shared link, staying signed in.
+- Sending through Resend and storing files in Google Cloud Storage are untested; the local drivers are what the tests use. The release pipeline has not run yet.
+- Dates on news and on older posts are shown in Pacific time rather than the chapter's zone.
+- A space cannot be deleted from the screen.
+- Expired sessions are not cleaned up.
+- Quick draft recognises officer titles in Chinese only.
+- The English text has not been reviewed by a second reader.

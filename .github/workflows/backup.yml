@@ -1,0 +1,25 @@
+# Neon's free plan keeps six hours of history, so we keep our own nightly export.
+# The bucket's lifecycle rule deletes exports after 30 days.
+name: nightly-backup
+
+on:
+  schedule:
+    - cron: "17 10 * * *" # 02:17 Pacific
+  workflow_dispatch:
+
+jobs:
+  backup:
+    if: vars.BACKUP_BUCKET != ''
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - env:
+          DATABASE_ADMIN_URL: ${{ secrets.PRODUCTION_DATABASE_ADMIN_URL }}
+        run: |
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          pg_dump --no-owner "$DATABASE_ADMIN_URL" | gzip | gcloud storage cp - "gs://${{ vars.BACKUP_BUCKET }}/nightly/$(date -u +%F).sql.gz"

@@ -1,0 +1,55 @@
+import { tr } from "@/i18n";
+import { getTr } from "@/i18n/server";
+import { redirect } from "next/navigation";
+import { requireSite, safeNext } from "@/lib/guard";
+import { Notice, flash } from "@/components/Notice";
+import { HowToJoin } from "@/components/HowToJoin";
+import { sendCodeAction, verifyCodeAction } from "./actions";
+
+export async function generateMetadata() {
+  return { title: (await getTr())("登录") };
+}
+
+export default async function SignIn({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const sp = await searchParams;
+  const ctx = await requireSite();
+  const next = safeNext(sp.next, "/community");
+  if (ctx.session?.person) redirect(next);
+  const { error, notice } = flash(sp);
+  const codeStep = sp.step === "code" && sp.email;
+
+  return (
+    <div className="mx-auto max-w-md card">
+      <h1 className="text-xl font-bold mb-1">{tr("登录")}</h1>
+      <p className="muted text-sm mb-4">{tr("我们会向您的邮箱发送一个六位验证码，无需密码。")}</p>
+      <Notice error={error} notice={notice} />
+      {ctx.session && !ctx.session.person && !codeStep && (
+        <div className="notice notice-err mb-4">
+          {ctx.session.email}{tr(" 还没有校友档案。")}<HowToJoin chapter={ctx.chapter} />
+        </div>
+      )}
+      {codeStep ? (
+        <form action={verifyCodeAction} className="grid gap-3">
+          <input type="hidden" name="next" value={next} />
+          <input type="hidden" name="email" value={sp.email} />
+          <p className="text-sm">{tr("验证码已发送到 ")}<strong>{sp.email}</strong>{tr("。")}</p>
+          <div>
+            <label className="label" htmlFor="code">{tr("验证码")}</label>
+            <input id="code" name="code" className="input" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus />
+          </div>
+          <button className="btn" type="submit">{tr("登录")}</button>
+          <a className="text-sm" href={`/signin?next=${encodeURIComponent(next)}`}>{tr("换一个邮箱")}</a>
+        </form>
+      ) : (
+        <form action={sendCodeAction} className="grid gap-3">
+          <input type="hidden" name="next" value={next} />
+          <div>
+            <label className="label" htmlFor="email">{tr("邮箱")}</label>
+            <input id="email" name="email" type="email" className="input" autoComplete="email" required autoFocus />
+          </div>
+          <button className="btn" type="submit">{tr("发送验证码")}</button>
+        </form>
+      )}
+    </div>
+  );
+}

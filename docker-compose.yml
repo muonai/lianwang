@@ -1,0 +1,20 @@
+# Postgres for local development, tests and the demo. Not used in production.
+name: lianwang
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: alumni
+      POSTGRES_PASSWORD: alumni
+      POSTGRES_DB: alumni
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alumni -d alumni"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata:
