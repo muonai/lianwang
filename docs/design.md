@@ -193,7 +193,11 @@ draft, and a person confirms before anything is saved.
 1. An engineer writes an issue. A coding agent opens a pull request with code, tests and any database change.
 2. Checks run: types, unit tests, the chapter isolation suite, and browser tests on a production build.
 3. An engineer reviews and merges. This is the one approval.
-4. The release builds one image, deploys to staging, checks it, backs up production, migrates, deploys, and checks again. A failed check sends traffic back to the previous version.
+4. The release builds one image, backs up the database, applies database changes, deploys, and checks every site. A failed check sends traffic back to the previous version.
+
+There is no staging environment, to keep running it cheap and simple. The browser tests run on a
+production build with a real database, a backup is taken before every release, and database changes
+are additive, so the previous version keeps working if a release is sent back.
 
 | Layer | Proves |
 |---|---|

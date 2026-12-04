@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # After a release: the app answers, and each given site serves its own home page.
-#   infra/smoke.sh https://alumni-xyz.run.app https://stg-bay.example.org https://stg-med.example.org
+#   infra/smoke.sh https://alumni-xyz.run.app https://bay.example.org https://med.example.org
 set -euo pipefail
 service_url="${1:?usage: smoke.sh <service-url> [site-url...]}"
 shift
