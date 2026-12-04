@@ -36,7 +36,8 @@
     "next-env.d.ts",
     ".next-demo/types/**/*.ts",
     ".next-e2e/dev/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".next-demo/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

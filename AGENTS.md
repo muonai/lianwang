@@ -63,6 +63,8 @@ docs/            design.md (how it works; update it with every behavior change),
 
 ## Conventions
 
+- Next.js 16 differs from older versions in its APIs and file names. Read the guide in
+  `node_modules/next/dist/docs/` before using a Next.js API, and heed deprecation notices.
 - TypeScript strict. SQL is written by hand with `postgres` tagged templates; there is no ORM.
 - Mutations are server actions that end in `redirect()` with `?notice=` or `?error=`. Import `redirect`
   from `@/lib/action`, which also refreshes the header and menus.
@@ -112,3 +114,11 @@ docs/            design.md (how it works; update it with every behavior change),
   to the chapter's public face and to moderation.
 - A change is done when `npm run check` and `npm run test:e2e` pass. Add or update a test
   with every behavior change.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

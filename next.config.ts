@@ -6,6 +6,8 @@ const config: NextConfig = {
   // The end-to-end tests build into their own folder so they never disturb a running dev server.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
+  // AGENTS.md is ours; it already points agents at the bundled Next.js docs.
+  agentRules: false,
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
 };
 
