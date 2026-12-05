@@ -21,6 +21,11 @@ env:
   REGION: us-west1
   SERVICE: alumni
 
+# bash with pipefail, so a failed export stops the job instead of saving an empty file.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -51,7 +56,8 @@ jobs:
           DATABASE_ADMIN_URL: ${{ secrets.PRODUCTION_DATABASE_ADMIN_URL }}
         run: |
           echo "PREVIOUS=$(gcloud run services describe "$SERVICE" --region "$REGION" --format 'value(status.latestReadyRevisionName)')" >> "$GITHUB_ENV"
-          docker run --rm postgres:17-alpine pg_dump --no-owner "$DATABASE_ADMIN_URL" | gzip \
+          # The newest pg_dump can export from any supported server version.
+          docker run --rm postgres:alpine pg_dump --no-owner "$DATABASE_ADMIN_URL" | gzip \
             | gcloud storage cp - "gs://${{ vars.BACKUP_BUCKET }}/pre-release/$(git rev-parse HEAD).sql.gz"
           npm run db:migrate
           gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" --quiet
