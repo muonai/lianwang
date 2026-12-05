@@ -1,5 +1,6 @@
 import { tr } from "@/i18n";
 import type { ReactNode } from "react";
+import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { currentPath, requireSite } from "@/lib/guard";
 import { CommunityShell, GlobalShell } from "@/components/community/Shell";
@@ -22,8 +23,10 @@ export async function generateMetadata() {
  * members of any chapter. Everyone else gets the introduction, on every path.
  */
 export default async function CommunityLayout({ children }: { children: ReactNode }) {
+  const site = await requireSite();
+  if (site.chapter.kind === "site") notFound(); // public pages only
   const member = await communityMember();
   if (member) return <CommunityShell chapterId={member.chapter.id} personId={member.person.id}>{children}</CommunityShell>;
   if (await networkViewer()) return <GlobalShell>{children}</GlobalShell>;
-  return <CommunityIntro ctx={await requireSite()} />;
+  return <CommunityIntro ctx={site} />;
 }

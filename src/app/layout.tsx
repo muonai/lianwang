@@ -45,20 +45,22 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const { chapter, session, viewer } = ctx;
   const site = await getSiteLanguage();
   const s = chapter.settings;
-  const nav = chapter.kind === "chapter" ? await getNav(chapter.id) : [{ slug: "", title: tr("各地校友会") }];
+  const nav = chapter.kind === "network" ? [{ slug: "", title: tr("各地校友会") }] : await getNav(chapter.id);
+  // A site of public pages only has no community, and so nothing to sign in for.
+  const hasCommunity = chapter.kind !== "site";
   // Every chapter site links to the network home and the global community. Just links, no claim.
-  const network = chapter.kind === "chapter" ? (await listChapters()).find((c) => c.kind === "network") : undefined;
+  const network = chapter.kind !== "network" ? (await listChapters()).find((c) => c.kind === "network") : undefined;
   const networkHost = network ? await hostForChapter(network.id, await getHost()) : null;
   const isNetwork = chapter.kind === "network";
   const items: MainNavItem[] = [
     ...nav.map((n) => ({ href: `/${encodeURIComponent(n.slug)}`, label: n.title })),
     // On the network home the member list is part of the global community.
-    { href: "/community", label: isNetwork ? tr("全球校友社区") : tr("校友社区"), prefixes: isNetwork ? ["/community", "/directory"] : ["/community"] },
+    ...(hasCommunity ? [{ href: "/community", label: isNetwork ? tr("全球校友社区") : tr("校友社区"), prefixes: isNetwork ? ["/community", "/directory"] : ["/community"] }] : []),
     ...(can(viewer, "content.edit") ? [{ href: "/admin", label: tr("管理"), prefixes: ["/admin"] }] : []),
     ...(isNetwork && viewer.isPlatformAdmin ? [{ href: "/platform", label: tr("平台管理"), prefixes: ["/platform"] }] : []),
-    session?.person
-      ? { href: "/me", label: session.person.name, prefixes: ["/me"], kind: "person" as const }
-      : { href: "/signin", label: tr("登录"), prefixes: ["/signin"], kind: "button" as const },
+    ...(session?.person
+      ? [{ href: "/me", label: session.person.name, prefixes: ["/me"], kind: "person" as const }]
+      : hasCommunity ? [{ href: "/signin", label: tr("登录"), prefixes: ["/signin"], kind: "button" as const }] : []),
   ];
   const style = { "--brand": color(s.primaryColor, "#1f5a2e"), "--accent": color(s.accentColor, "#b8503c") } as CSSProperties;
 

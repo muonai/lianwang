@@ -109,6 +109,9 @@ docs/            design.md (how it works; update it with every behavior change),
   typed as a timestamp, the driver reinterprets them in the server's own time zone.
 - `src/proxy.ts` tells pages which path was requested (`currentPath()` in `guard.ts`) and renews
   the sign-in cookie. Use `currentPath()` whenever a visitor must sign in first, so they return to that page.
+- A site is one of three kinds (`chapters.kind`): `network` (the network home), `chapter` (public
+  pages and a community) and `site` (public pages only: no community, not listed as a chapter,
+  edited by platform admins). Lists of chapters filter on `kind === "chapter"`.
 - A chapter has two roles, member and admin. Nobody owns a chapter: admins are equals, any admin
   can make or unmake another, and nobody changes their own role (so a chapter always keeps one).
 - Members can do everything in their own community, including organising events. Keep admin-only

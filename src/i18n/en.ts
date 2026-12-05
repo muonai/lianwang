@@ -243,6 +243,8 @@ const en: Record<string, string> = {
   "{0}的网站已创建": "The site for {0} has been created",
   "您好！\n\n{0}的网站已经创建，地址是 {1}。\n\n请点击下面的链接建立您的档案并成为本会的管理员，30 天内有效：\n\n{2}": "Hello,\n\nThe site for {0} has been created at {1}.\n\nOpen the link below within 30 days to set up your profile and become its first admin:\n\n{2}",
   "已创建 {0}（{1}）。{2}": "Created {0} ({1}). {2}", "首位管理员已设置。": "The first admin is set.", "已向首位管理员发送邀请邮件。": "An invitation was emailed to the first admin.", "平台设置已保存。": "Platform settings saved.",
+  "仅网站": "Site only", "校友会：网站和社区": "{Chapter}: a site and a {community}", "仅网站：只有公开页面，没有社区，由平台管理员维护": "Site only: public pages, no {community}, looked after by platform admins",
+  "“仅网站”不需要填写。": "Not needed for a site only.", "由平台管理员维护。": "Platform admins look after it.",
   "站点": "Sites", "短名": "Short name", "地址": "Addresses", "联网首页": "Network home", "新建校友会": "New {chapter}",
   "新校友会的加入需经各地校友会代表小组同意。创建后还需运行一次地址映射脚本（infra/map-domain.sh），网站才能从新地址访问。": "A new {chapter} is admitted by the panel of {chapter} representatives. After creating it, run the address mapping script (infra/map-domain.sh) once so the site answers at its new address.",
   "某某大学纽约校友会": "e.g. New York {chapter}", "英文短名（用作子域名）": "Short name (used as the subdomain)", "所在时区": "Time zone", "首位管理员的邮箱": "First admin's email", "创建": "Create",
