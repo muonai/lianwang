@@ -35,8 +35,9 @@ async function BlockView({ block, chapterId }: { block: Block; chapterId: string
       if (!block.src) return null;
       return (
         <figure>
-          <img src={block.src} alt={block.alt} className="w-full rounded-lg border" style={{ borderColor: "var(--line)" }} />
-          {block.caption && <figcaption className="muted text-sm mt-2">{block.caption}</figcaption>}
+          {/* Centred at its own size, never stretched: a wide photo fills the column, an emblem stays an emblem. */}
+          <img src={block.src} alt={block.alt} className="mx-auto block w-auto max-w-full max-h-[28rem] rounded-lg" />
+          {block.caption && <figcaption className="muted text-sm mt-2 text-center">{block.caption}</figcaption>}
         </figure>
       );
     case "leaders":
