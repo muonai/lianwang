@@ -10,5 +10,5 @@ export const slugSchema = z
 
 /** Paths taken by the app itself; a page cannot use them. */
 export const RESERVED_SLUGS = new Set([
-  "admin", "platform", "signin", "signout", "join", "me", "directory", "news", "events", "community", "files", "api", "seed", "_next",
+  "admin", "platform", "signin", "signout", "join", "me", "directory", "news", "events", "community", "files", "api", "agent", "seed", "_next",
 ]);

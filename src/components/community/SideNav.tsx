@@ -10,7 +10,8 @@ const TABS = ["/community", "/community/s/forum", "/community/s/groups", "/commu
 
 function isCurrent(pathname: string, href: string) {
   if (!href.startsWith("/") || href === "/") return false;
-  return href === "/community" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+  // 动态 and 我的档案 have other items beneath their addresses, so they match exactly.
+  return href === "/community" || href === "/me" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 }
 
 /** The community's sidebar: a column on wide screens, a row of chips on phones. */

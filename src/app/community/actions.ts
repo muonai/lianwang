@@ -13,12 +13,14 @@ import { isLabel } from "@/lib/spaces";
 import { listGroups } from "@/lib/community";
 import { timeZoneOr } from "@/lib/timezones";
 import { notifyReply } from "@/lib/notify";
+import { settleAgentItem } from "@/lib/agent";
+import { RESERVED_SLUGS, slugSchema } from "@/lib/slugs";
 import { globalUrl } from "./member";
 
 const TOPICS_PER_HOUR = 10;
 const REPLIES_PER_HOUR = 60;
 
-type Member = { chapterId: string; personId: string; isAdmin: boolean; actorKind: "admin" | "platform" };
+type Member = { chapterId: string; personId: string; isAdmin: boolean; actorKind: "admin" | "platform"; muted: boolean };
 
 /** Runs a member's change inside the chapter's context, after checking they belong here. */
 async function asMember<T>(fn: (tx: Tx, m: Member) => Promise<T>): Promise<T> {
@@ -29,6 +31,8 @@ async function asMember<T>(fn: (tx: Tx, m: Member) => Promise<T>): Promise<T> {
   return withContext({ chapterId: ctx.chapter.id, personId: person.id }, (tx) =>
     fn(tx, {
       chapterId: ctx.chapter.id, personId: person.id, isAdmin: can(ctx.viewer, "community.moderate"),
+      // A muted member cannot post, reply or organise events until an admin lifts it.
+      muted: Boolean(ctx.viewer.membership?.muted),
       actorKind: isChapterAdmin(ctx.viewer) ? "admin" : "platform",
     }),
   );
@@ -55,6 +59,7 @@ export async function createTopicAction(form: FormData) {
   const result = await asMember(async (tx, m) => {
     const [space] = await tx<{ id: string; with_title: boolean; max_audience: string; admins_only: boolean }[]>`
       select id, with_title, max_audience, admins_only from spaces where chapter_id = ${m.chapterId} and slug = ${slug} and kind = 'posts'`;
+    if (m.muted) return tr("你在本会已被管理员禁言，暂时不能发帖、回复或发起活动。");
     if (!space || (space.admins_only && !m.isAdmin)) return tr("找不到这个版块。");
     // A post can be narrower than its space, never wider.
     const audience = space.max_audience === "network" && form.get("audience") !== "chapter" ? "network" : "chapter";
@@ -68,6 +73,7 @@ export async function createTopicAction(form: FormData) {
     if (group && !(await listGroups(tx, m.chapterId)).some((g) => g.id === group)) return tr("这个小组已结束，不再接受新帖子。");
     await tx`insert into topics (chapter_id, space_id, author_id, title, body_md, images, audience, label, group_id)
              values (${m.chapterId}, ${space.id}, ${m.personId}, ${space.with_title ? title : ""}, ${body}, ${tx.json(imagesOf(form) as never)}, ${audience}, ${label}, ${group})`;
+    await settleAgentItem(tx, m, form.get("agent_item"));
     return null;
   });
   redirect(withQuery(back, result ? { error: result } : { notice: slug === "groups" ? tr("小组已创建。现在可以在小组里发帖，或把它分享到微信群。") : tr("已发布。") }));
@@ -195,6 +201,7 @@ export async function createReplyAction(form: FormData) {
   const error = await asMember(async (tx, m) => {
     const [{ n }] = await tx<{ n: number }[]>`
       select count(*)::int as n from replies where chapter_id = ${m.chapterId} and author_id = ${m.personId} and created_at > now() - interval '1 hour'`;
+    if (m.muted) return tr("你在本会已被管理员禁言，暂时不能发帖、回复或发起活动。");
     if (n >= REPLIES_PER_HOUR) return tr("回复太频繁了，请稍后再试。");
     if (isUuid(topicId)) {
       const [t] = await tx`update topics set last_activity_at = now() where chapter_id = ${m.chapterId} and id = ${topicId} and deleted_at is null returning id`;
@@ -205,6 +212,7 @@ export async function createReplyAction(form: FormData) {
       if (!e) return tr("活动不存在。");
       await tx`insert into replies (chapter_id, event_id, author_id, body_md) values (${m.chapterId}, ${eventId}, ${m.personId}, ${body})`;
     }
+    await settleAgentItem(tx, m, form.get("agent_item"));
     return null;
   });
   if (!error) {
@@ -240,10 +248,12 @@ export async function toggleAttendAction(form: FormData) {
   const eventId = text(form, "event", 40);
   if (!isUuid(eventId)) redirect("/community");
   await asMember(async (tx, m) => {
-    const [gone] = await tx`delete from event_attendees where chapter_id = ${m.chapterId} and event_id = ${eventId} and person_id = ${m.personId} returning event_id`;
+    await settleAgentItem(tx, m, form.get("agent_item"));
+    const adding = Boolean(form.get("agent_item"));
+    const [gone] = adding ? [] : await tx`delete from event_attendees where chapter_id = ${m.chapterId} and event_id = ${eventId} and person_id = ${m.personId} returning event_id`;
     if (gone) return;
     const [e] = await tx`select id from events where chapter_id = ${m.chapterId} and id = ${eventId}`;
-    if (e) await tx`insert into event_attendees (chapter_id, event_id, person_id) values (${m.chapterId}, ${eventId}, ${m.personId})`;
+    if (e) await tx`insert into event_attendees (chapter_id, event_id, person_id) values (${m.chapterId}, ${eventId}, ${m.personId}) on conflict do nothing`;
   });
   redirect(backOf(form));
 }
@@ -275,6 +285,7 @@ export async function createEventAction(form: FormData) {
   const f = eventFields(form, Boolean(ctx && can(ctx.viewer, "community.moderate")), timeZoneOr(ctx?.chapter.settings.timezone));
   if (!f.title || !f.local) redirect(withQuery("/community/e/new", { error: tr("请填写活动名称和时间。") }));
   const id = await asMember(async (tx, m) => {
+    if (m.muted) return null;
     const [row] = await tx<{ id: string }[]>`
       insert into events (chapter_id, title, starts_at, timezone, location, luma_url, summary, details_md, visibility, created_by, cover_url)
       values (${m.chapterId}, ${f.title}, (${f.local}::text::timestamp at time zone ${f.zone}), ${f.zone}, ${f.location}, ${f.luma},
@@ -282,8 +293,10 @@ export async function createEventAction(form: FormData) {
       returning id`;
     // The organiser is going, naturally.
     await tx`insert into event_attendees (chapter_id, event_id, person_id) values (${m.chapterId}, ${row.id}, ${m.personId})`;
+    await settleAgentItem(tx, m, form.get("agent_item"));
     return row.id;
   });
+  if (!id) redirect(withQuery("/community/e/new", { error: tr("你在本会已被管理员禁言，暂时不能发帖、回复或发起活动。") }));
   invalidateSite((await getContext())!.chapter.id);
   redirect(withQuery(`/community/e/${id}`, { notice: tr("活动已发布。分享到微信群，让更多校友看到。") }));
 }
@@ -362,4 +375,50 @@ export async function saveSpaceAction(form: FormData) {
     await audit(tx, { chapterId: m.chapterId, actorId: m.personId, actorKind: m.actorKind, action: "space.saved", target: slug });
   });
   redirect(withQuery(back, { notice: tr("已保存。") }));
+}
+
+// ---------- what a person's AI agent prepared ----------
+
+export async function discardAgentItemAction(form: FormData) {
+  const tr = await getTr();
+  await asMember(async (tx, m) => {
+    await tx`update agent_items set status = 'discarded', decided_at = now()
+             where chapter_id = ${m.chapterId} and person_id = ${m.personId} and id = ${text(form, "id", 40)} and status = 'waiting'`;
+  });
+  redirect(withQuery("/community/waiting", { notice: tr("已丢弃。") }));
+}
+
+/**
+ * Opens a page or news item an admin's agent prepared in the ordinary editor, where the
+ * admin previews and saves it. A new one is first created empty, as a draft nobody sees.
+ */
+export async function openPreparedAction(form: FormData) {
+  const tr = await getTr();
+  const id = text(form, "id", 40);
+  const ctx = await getContext();
+  if (!ctx || !can(ctx.viewer, "content.edit")) redirect("/community/waiting");
+  const to = await asMember(async (tx, m) => {
+    const [item] = await tx<{ kind: string; payload: Record<string, string> }[]>`
+      select kind, payload from agent_items where chapter_id = ${m.chapterId} and person_id = ${m.personId} and id = ${id} and status = 'waiting' and kind in ('page', 'news')`;
+    if (!item) return null;
+    const p = item.payload;
+    if (item.kind === "news") {
+      const target = p.id || (await tx<{ id: string }[]>`
+        insert into posts (chapter_id, title, summary, published_at) values (${m.chapterId}, ${p.title}, ${p.summary ?? ""}, 'infinity') returning id`)[0].id;
+      return `/admin/posts/${target}?from=${id}`;
+    }
+    if (p.id) return `/admin/pages/${p.id}?from=${id}`;
+    const wanted = slugSchema.safeParse(p.slug);
+    const base = wanted.success && !RESERVED_SLUGS.has(wanted.data.toLowerCase()) ? wanted.data : `page-${id.slice(0, 6)}`;
+    const [taken] = await tx`select 1 from pages where chapter_id = ${m.chapterId} and slug = ${base}`;
+    const [row] = await tx<{ id: string }[]>`
+      insert into pages (chapter_id, slug, title, status, show_in_nav, nav_order, updated_by)
+      values (${m.chapterId}, ${taken ? `${base}-${id.slice(0, 6)}` : base}, ${p.title}, 'draft', false,
+              (select coalesce(max(nav_order), 0) + 1 from pages where chapter_id = ${m.chapterId}), ${m.personId})
+      returning id`;
+    // From now on the item points at the page it made, so opening it again does not make another.
+    await tx`update agent_items set payload = payload || ${tx.json({ id: row.id } as never)} where id = ${id}`;
+    return `/admin/pages/${row.id}?from=${id}`;
+  });
+  redirect(to ?? withQuery("/community/waiting", { error: tr("这一项已经处理过了。") }));
 }

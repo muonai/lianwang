@@ -127,15 +127,15 @@ export const getContext = cache(async (): Promise<RequestContext | null> => {
   const person = session?.person ?? null;
   if (!person) return { chapter, session, viewer: ANONYMOUS, memberships: [] };
   const memberships = await withContext({ chapterId: chapter.id, personId: person.id }, (tx) =>
-    tx<{ chapter_id: string; role: Role; status: "active" | "pending" | "removed" }[]>`
-      select chapter_id, role, status from memberships where person_id = ${person.id}`,
+    tx<{ chapter_id: string; role: Role; status: "active" | "pending" | "removed"; muted: boolean }[]>`
+      select chapter_id, role, status, muted_at is not null as muted from memberships where person_id = ${person.id}`,
   );
   const [admin] = await db()`select 1 from platform_admins where person_id = ${person.id}`;
   const here = memberships.find((m) => m.chapter_id === chapter.id) ?? null;
   const viewer: Viewer = {
     personId: person.id,
     isPlatformAdmin: Boolean(admin),
-    membership: here ? { role: here.role, status: here.status } : null,
+    membership: here ? { role: here.role, status: here.status, muted: here.muted } : null,
     isActiveMemberAnywhere: memberships.some((m) => m.status === "active"),
   };
   return { chapter, session, viewer, memberships: [...memberships] };

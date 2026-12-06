@@ -6,7 +6,7 @@ export type Viewer = {
   personId: string | null;
   isPlatformAdmin: boolean;
   /** Membership in the chapter this request is for, if any. */
-  membership: { role: Role; status: "active" | "pending" | "removed" } | null;
+  membership: { role: Role; status: "active" | "pending" | "removed"; muted?: boolean } | null;
   /** True when the person is an active member of at least one chapter. */
   isActiveMemberAnywhere: boolean;
 };

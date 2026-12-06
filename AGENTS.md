@@ -35,7 +35,7 @@ tests/           unit, isolation (real Postgres), e2e (Playwright)
 infra/           scripts engineers run against Google Cloud; deploy/ holds the release and backup
                  jobs an installation copies into its own private repository
 docs/            design.md (how it works; update it with every behavior change), runbook.md,
-                 agent-access.md (a proposal, not built)
+                 agent-access.md (how a person's own AI agent connects)
 ```
 
 ## Rules that must not be broken
@@ -116,6 +116,10 @@ docs/            design.md (how it works; update it with every behavior change),
 - A site is one of three kinds (`chapters.kind`): `network` (the network home), `chapter` (public
   pages and a community) and `site` (public pages only: no community, not listed as a chapter,
   edited by platform admins). Lists of chapters filter on `kind === "chapter"`.
+- Agent access (`src/lib/agent.ts`, `/agent/<key>/...`) lets a person's own AI agent read and
+  prepare. It must never send, publish or delete: a prepared item becomes real only when its
+  person submits the ordinary form, through the existing action. Never return an email address
+  or other contact detail from it, and never let a connection outlive seven days.
 - A chapter has two roles, member and admin. Nobody owns a chapter: admins are equals, any admin
   can make or unmake another, and nobody changes their own role (so a chapter always keeps one).
 - Members can do everything in their own community, including organising events. Keep admin-only

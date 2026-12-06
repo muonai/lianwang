@@ -18,11 +18,17 @@ export default async function EditPost({ params, searchParams }: Props) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { error, notice } = flash(await searchParams);
   const { post, pictures } = await withContext({ chapterId: chapter.id, personId: person.id }, async (tx) => ({
-    post: (await tx<PostRow[]>`select id, title, summary, cover_url, external_url, body_md, html, published_at from posts where chapter_id = ${chapter.id} and id = ${id}`)[0],
+    post: (await tx<PostRow[]>`select id, title, summary, cover_url, external_url, body_md, html, now() as published_at from posts where chapter_id = ${chapter.id} and id = ${id}`)[0],
     pictures: await tx<{ id: string; filename: string; storage_key: string }[]>`
       select id, filename, storage_key from assets where chapter_id = ${chapter.id} and in_library order by created_at desc limit 60`,
   }));
   if (!post) notFound();
+  // Opened from 待我确认: the box starts with what the admin's agent prepared, not yet saved.
+  const from = (await searchParams).from ?? "";
+  const [prepared] = /^[0-9a-f-]{36}$/i.test(from)
+    ? await withContext({ chapterId: chapter.id, personId: person.id }, (tx) =>
+        tx<{ payload: { html?: string } }[]>`select payload from agent_items where chapter_id = ${chapter.id} and person_id = ${person.id} and id = ${from} and status = 'waiting'`)
+    : [];
   const host = await getHost();
   const ownHosts = (await db()<{ host: string }[]>`select host from chapter_hosts`).map((h) => h.host);
   return (
@@ -34,6 +40,8 @@ export default async function EditPost({ params, searchParams }: Props) {
       <Notice error={error} notice={notice} />
       <form action={savePostAction} className="grid gap-5">
         <input type="hidden" name="id" value={post.id} />
+        {prepared && <input type="hidden" name="agent_item" value={from} />}
+        {prepared && <p className="notice notice-ok">{tr("下面是你的 AI 助手准备的内容，还没有保存。看一下预览，满意后再保存；不想要就直接离开这个页面。")}</p>}
         <section className="card grid gap-3">
           <div><label className="label" htmlFor="title">{tr("标题")}</label><input id="title" name="title" className="input" defaultValue={post.title} required maxLength={120} /></div>
           <div><label className="label" htmlFor="summary">{tr("摘要")}</label><input id="summary" name="summary" className="input" defaultValue={post.summary} maxLength={300} /></div>
@@ -45,7 +53,7 @@ export default async function EditPost({ params, searchParams }: Props) {
           {!post.html && post.body_md && <p className="muted text-sm">{tr("这条新闻原来的正文是纯文字，仍会照常显示。在下面粘贴新的正文并保存后，就改用新的正文。")}</p>}
         </section>
         <PageEditor
-          initial={post.html}
+          initial={prepared?.payload.html ?? post.html}
           prompt={{
             siteName: chapter.name, siteUrl: urlOn(host), pageTitle: post.title, pageUrl: urlOn(host, `/news/${post.id}`), news: true,
             primaryColor: chapter.settings.primaryColor ?? "#1f5a2e", accentColor: chapter.settings.accentColor ?? "#b8503c",

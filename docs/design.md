@@ -199,13 +199,14 @@ placeholders such as `{member}` and `{chapters}`.
 
 ### Working with a person's own assistant
 
-The site is built so that people can bring their own AI assistant to it. There are two forms
-today, and a third is proposed in [`agent-access.md`](agent-access.md):
+The site is built so that people can bring their own AI assistant to it, in three forms:
 
 1. **Hand-over** (pages, news): the site gives instructions to copy, the assistant writes HTML, the person pastes it back.
 2. **Paste to fill** (events): the assistant returns a small JSON object, and the event form fills itself in from it (`src/lib/event-fill.ts`). The form stays the main way; this is an optional shortcut above it. Only known fields are read, a time zone must be one the site knows, and a link must be http or https. Nothing is saved until the member has checked the form and published.
 
-In both, a person is in the middle of every step.
+3. **Connection** (members and admins): a person connects their own agent to their chapter. It reads what they can read, never contact details, and prepares posts, replies, events and pages that wait in 待我确认 until the person sends them. A connection lasts seven days at most. An admin can mute a member who posts too much. [`agent-access.md`](agent-access.md) describes it in full.
+
+In all three, a person sends everything that other people see.
 
 ### No AI model
 
