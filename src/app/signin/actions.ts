@@ -10,7 +10,7 @@ export async function sendCodeAction(form: FormData) {
   const next = safeNext(String(form.get("next") ?? ""), "/community");
   const email = String(form.get("email") ?? "");
   const chapter = await getChapter();
-  const r = await requestCode(email, chapter?.name ?? tr("校友会"));
+  const r = await requestCode(email, chapter?.name ?? tr("common.chapter"));
   if (!r.ok) redirect(withQuery("/signin", { next, error: r.error }));
   redirect(withQuery("/signin", { next, email: normalizeEmail(email) ?? "", step: "code" }));
 }

@@ -27,18 +27,18 @@ export function normalizeEmail(raw: string): string | null {
 export async function requestCode(rawEmail: string, siteName: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const tr = await getTr();
   const email = normalizeEmail(rawEmail);
-  if (!email) return { ok: false, error: tr("请输入有效的邮箱地址。") };
+  if (!email) return { ok: false, error: tr("signin.enter_a_valid_email_address") };
   const sql = db();
   const [{ n }] = await sql<{ n: number }[]>`
     select count(*)::int as n from verifications where email = ${email} and created_at > now() - interval '1 hour'`;
-  if (n >= MAX_CODES_PER_HOUR) return { ok: false, error: tr("验证码发送过于频繁，请一小时后再试。") };
+  if (n >= MAX_CODES_PER_HOUR) return { ok: false, error: tr("signin.too_many_codes_requested_try_again_in") };
   const code = newCode();
   await sql`insert into verifications (email, code_hash, expires_at)
             values (${email}, ${hashToken(`${email}:${code}`)}, now() + ${`${CODE_MINUTES} minutes`}::interval)`;
   await sendEmail({
     to: email,
-    subject: tr("{0} 登录验证码：{1}", [siteName, code]),
-    text: tr("您的验证码是 {0}，{1} 分钟内有效。\n\n如果这不是您本人的操作，请忽略这封邮件。", [code, CODE_MINUTES]),
+    subject: tr("signin.sign_in_code", [siteName, code]),
+    text: tr("signin.your_code_is_it_is_valid_for", [code, CODE_MINUTES]),
   });
   return { ok: true };
 }
@@ -47,17 +47,17 @@ export async function verifyCode(rawEmail: string, rawCode: string): Promise<{ o
   const tr = await getTr();
   const email = normalizeEmail(rawEmail);
   const code = rawCode.replace(/\D/g, "");
-  if (!email || code.length !== 6) return { ok: false, error: tr("验证码不正确。") };
+  if (!email || code.length !== 6) return { ok: false, error: tr("signin.that_code_is_not_right") };
   const sql = db();
   const [v] = await sql<{ id: string; code_hash: string; attempts: number }[]>`
     select id, code_hash, attempts from verifications
     where email = ${email} and consumed_at is null and expires_at > now()
     order by created_at desc limit 1`;
-  if (!v) return { ok: false, error: tr("验证码已过期，请重新获取。") };
-  if (v.attempts >= MAX_ATTEMPTS) return { ok: false, error: tr("尝试次数过多，请重新获取验证码。") };
+  if (!v) return { ok: false, error: tr("signin.that_code_has_expired_request_a_new") };
+  if (v.attempts >= MAX_ATTEMPTS) return { ok: false, error: tr("signin.too_many_attempts_request_a_new_code") };
   if (!safeEqual(v.code_hash, hashToken(`${email}:${code}`))) {
     await sql`update verifications set attempts = attempts + 1 where id = ${v.id}`;
-    return { ok: false, error: tr("验证码不正确。") };
+    return { ok: false, error: tr("signin.that_code_is_not_right") };
   }
   await sql`update verifications set consumed_at = now() where id = ${v.id}`;
   const [person] = await sql<{ id: string }[]>`select id from persons where email = ${email}`;

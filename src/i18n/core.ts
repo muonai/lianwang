@@ -1,14 +1,20 @@
-// Interface text in two languages. Chinese is the source: screens call
-// tr("中文原文") and the English list is looked up by that text. This file is
-// pure, so it is shared by the server and the browser.
-import en from "./en";
+// Interface text. Screens call tr("area.key"); the text for each language is in
+// locales/<language>.json, English included. This file is pure, so it is shared
+// by the server and the browser.
+//
+// In a locale file:
+//   {0}, {1}            values filled in by the screen
+//   {member} {members} {chapter} {chapters} {community}
+//                       this installation's own words; {Chapter} capitalises
+//   "key#one", "key#other"
+//                       plural forms, chosen by the first value when it is a number
+import { DEFAULT_LANG, LOCALES } from "./locales";
 
-export type Lang = "zh" | "en";
-export const LANGS: { id: Lang; label: string }[] = [
-  { id: "zh", label: "中文" },
-  { id: "en", label: "English" },
-];
-export const langOr = (v: unknown, fallback: Lang = "zh"): Lang => (v === "en" || v === "zh" ? v : fallback);
+export type Lang = keyof typeof LOCALES;
+export { DEFAULT_LANG };
+export const LANGS = (Object.keys(LOCALES) as Lang[]).map((id) => ({ id, label: LOCALES[id].label }));
+export const langOr = (v: unknown, fallback: Lang = DEFAULT_LANG): Lang => (typeof v === "string" && v in LOCALES ? (v as Lang) : fallback);
+export const localeOf = (lang: Lang) => LOCALES[lang].locale;
 
 /**
  * What this installation calls its people, its local groups and its community.
@@ -33,36 +39,38 @@ export function termsOr(v: unknown): Terms {
   return { zh: pick(o.zh, DEFAULT_TERMS.zh), en: pick(o.en, DEFAULT_TERMS.en) };
 }
 
+type Words = Terms["en"];
+// Chinese has one form for one and many. A language without words of its own uses the English ones.
+const wordsFor = (lang: Lang, terms: Terms): Words =>
+  lang === "zh" ? { member: terms.zh.member, members: terms.zh.member, chapter: terms.zh.chapter, chapters: terms.zh.chapter, community: terms.zh.community } : terms.en;
+
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export type Args = readonly (string | number | null | undefined)[];
 
-/** Marks text that is translated later, where it is shown (for lists defined outside any function). */
-export const msg = (s: string) => s;
+/** Marks a key that is translated later, where it is shown (for lists defined outside any function). */
+export const msg = (key: string) => key;
 
-// One file per language other than Chinese, which is the text written in the code.
-// To add a language: add its file here, its entry in LANGS, and its locale in localeOf.
-const DICTS: Partial<Record<Lang, Record<string, string>>> = { en };
-
-export function translate(lang: Lang, terms: Terms, key: string, args: Args = []): string {
-  let s = DICTS[lang]?.[key] ?? key;
-  // The installation's words go in first, so that names and numbers filled in afterwards are left exactly as they are.
-  if (lang === "en") {
-    const w = terms.en;
-    s = s.replace(/\{(member|members|chapter|chapters|community|Member|Members|Chapter|Chapters|Community)\}/g, (_, k: string) => {
-      const base = w[k.toLowerCase() as keyof typeof w];
-      return k[0] === k[0].toUpperCase() ? cap(base) : base;
-    });
-  } else {
-    // Chinese text is written with the default words; swap them if this installation uses others.
-    const z = terms.zh, d = DEFAULT_TERMS.zh;
-    if (z.community !== d.community || z.chapter !== d.chapter || z.member !== d.member) {
-      s = s.split(d.community).join("\u0001").split(d.chapter).join("\u0002").split(d.member).join("\u0003")
-        .split("\u0001").join(z.community).split("\u0002").join(z.chapter).split("\u0003").join(z.member);
-    }
+function lookup(lang: Lang, key: string, args: Args): string {
+  const text = LOCALES[lang].text;
+  const fallback = LOCALES[DEFAULT_LANG].text;
+  if (typeof args[0] === "number") {
+    const form = `${key}#${new Intl.PluralRules(LOCALES[lang].locale).select(args[0])}`;
+    const plural = text[form] ?? text[`${key}#other`] ?? fallback[form] ?? fallback[`${key}#other`];
+    if (plural !== undefined) return plural;
   }
-  return s.replace(/\{(\d+)\}/g, (_, i) => String(args[Number(i)] ?? ""));
+  return text[key] ?? fallback[key] ?? key;
 }
 
-export const localeOf = (lang: Lang) => (lang === "en" ? "en-US" : "zh-CN");
+export function translate(lang: Lang, terms: Terms, key: string, args: Args = []): string {
+  const words = wordsFor(lang, terms);
+  // The installation's words go in first, so that names and numbers filled in afterwards are left exactly as they are.
+  return lookup(lang, key, args)
+    .replace(/\{(member|members|chapter|chapters|community|Member|Members|Chapter|Chapters|Community)\}/g, (_, k: string) => {
+      const base = words[k.toLowerCase() as keyof Words];
+      return k[0] === k[0].toUpperCase() ? cap(base) : base;
+    })
+    .replace(/\{(\d+)\}/g, (_, i) => String(args[Number(i)] ?? ""));
+}
+
 export type Tr = (key: string, args?: Args) => string;

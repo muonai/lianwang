@@ -14,7 +14,7 @@ import { createTopicAction, toggleAttendAction } from "./actions";
 type Item = { at: Date; pinned: boolean } & ({ kind: "topic"; topic: TopicCard } | { kind: "event"; event: EventCard });
 
 /**
- * 动态: the community's home. In a chapter, that chapter's own posts and events
+ * the feed: the community's home. In a chapter, that chapter's own posts and events
  * (never another chapter's) plus global announcements. On the network home,
  * what every chapter shared.
  */
@@ -47,8 +47,8 @@ export default async function Feed({ searchParams }: { searchParams: Promise<Rec
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
       <div className="grid grid-cols-1 gap-4 content-start min-w-0">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold">{tr("动态")}</h1>
-          <a className="btn btn-sm btn-ghost" href="/community/e/new">{tr("发起活动")}</a>
+          <h1 className="text-2xl font-bold">{tr("community.feed")}</h1>
+          <a className="btn btn-sm btn-ghost" href="/community/e/new">{tr("community.organise_an_event")}</a>
         </div>
         <Notice error={error} notice={notice} />
         {data.announcements.map((a) => (
@@ -57,7 +57,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<Rec
               <h2 className="text-lg font-bold">
                 {view.globalOrigin ? <a href={`${view.globalOrigin}/community/t/${a.id}`} style={{ color: "var(--ink)" }}>{a.title}</a> : a.title}
               </h2>
-              <span className="badge"><Icon name="pin" size={13} />{tr("全球公告")}</span>
+              <span className="badge"><Icon name="pin" size={13} />{tr("community.announcement")}</span>
             </div>
             <div className="mt-2"><Markdown>{a.body_md}</Markdown></div>
           </section>
@@ -67,7 +67,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<Rec
           <section className="card" data-testid="welcome-card">
             <div className="flex items-center justify-between gap-3 mb-2">
               <h2 className="text-lg font-bold">{welcome.name}</h2>
-              <span className="badge">{tr("置顶")}</span>
+              <span className="badge">{tr("community.pinned")}</span>
             </div>
             <Markdown>{welcome.body_md}</Markdown>
           </section>
@@ -81,8 +81,8 @@ export default async function Feed({ searchParams }: { searchParams: Promise<Rec
 
       <aside className="grid gap-4 content-start">
         <section className="card">
-          <h2 className="font-bold mb-3">{tr("近期活动")}</h2>
-          {data.events.length === 0 ? <p className="muted text-sm">{tr("暂无活动。")}</p> : (
+          <h2 className="font-bold mb-3">{tr("common.upcoming_events")}</h2>
+          {data.events.length === 0 ? <p className="muted text-sm">{tr("community.no_events_yet")}</p> : (
             <ul className="grid gap-3">
               {data.events.slice(0, 4).map((e) => {
                 const d = eventDate(e.starts_at, e.timezone);
@@ -100,7 +100,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<Rec
           )}
         </section>
         <section className="card">
-          <h2 className="font-bold mb-3">{tr("新加入的校友")}</h2>
+          <h2 className="font-bold mb-3">{tr("community.new_members")}</h2>
           <ul className="grid gap-3">
             {data.members.map((m) => (
               <li key={m.id} className="flex items-center gap-3">
@@ -112,7 +112,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<Rec
               </li>
             ))}
           </ul>
-          <a className="text-sm inline-block mt-3" href="/community/members">{tr("全部成员")}</a>
+          <a className="text-sm inline-block mt-3" href="/community/members">{tr("community.all_members")}</a>
         </section>
       </aside>
     </div>

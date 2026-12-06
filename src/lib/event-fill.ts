@@ -10,10 +10,10 @@ export type EventFields = { title: string; starts_at: string; timezone: string; 
 
 export function eventPrompt(tr: Tr, p: { chapterName: string; zone: string; today: string }): string {
   return [
-    tr("请帮我把一段活动信息整理成表单要用的格式。我会把你的回复粘贴到 {0} 的“发起活动”表单里。", [p.chapterName]),
-    tr("【只输出一个 JSON 代码块】字段如下，不知道的留空字符串，不要编造：\n- title：活动名称，尽量简短\n- start：开始时间，活动所在地的当地时间，格式 YYYY-MM-DDTHH:MM（24 小时制）\n- timezone：活动所在地的时区，只能是这些之一：{0}；拿不准就留空\n- location：地点或地址；线上活动写“线上”\n- summary：一句话介绍，50 字以内\n- details：其余细节，用 Markdown（日程、要带什么、怎么拼车、费用等）\n- signup_url：报名链接，没有就留空", [TIME_ZONES.map((z) => z.id).join("、")]),
-    tr("【参考】今天是 {0}，我们默认的时区是 {1}。“下周六”这样的说法请换算成具体日期；如果原文没有写清日期或时间，请先问我，不要猜。", [p.today, p.zone]),
-    tr("【活动信息】\n（在这里粘贴群里的通知、海报上的文字，或者直接用几句话说明。）"),
+    tr("prompt.please_help_me_turn_some_event_information", [p.chapterName]),
+    tr("prompt.output_one_json_code_block_only_the", [TIME_ZONES.map((z) => z.id).join("、")]),
+    tr("prompt.for_reference_today_is_and_our_usual", [p.today, p.zone]),
+    tr("prompt.the_event_paste_the_announcement_from_your"),
   ].join("\n\n");
 }
 

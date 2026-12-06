@@ -29,15 +29,15 @@ export function EventFill({ chapterName, zone }: { chapterName: string; zone: st
 
   return (
     <details className="card" data-testid="event-fill">
-      <summary className="cursor-pointer font-semibold">{tr("让你的 AI 助手帮忙填表（选用）")}</summary>
+      <summary className="cursor-pointer font-semibold">{tr("community.let_your_ai_assistant_fill_in_the")}</summary>
       <div className="grid gap-3 mt-3">
-        <p className="muted text-sm">{tr("手头有群通知或海报文字？复制下面的说明，连同那段文字一起交给你常用的 AI 助手，再把它的回复粘贴回来，表单就会自动填好。发布前请检查一遍，尤其是日期和时间。")}</p>
-        <div><CopyButton className="btn btn-ghost" text={eventPrompt(tr, { chapterName, zone, today })} label={tr("复制给 AI 的说明")} done={tr("已复制，去粘贴给 AI 吧")} /></div>
-        <textarea className="textarea font-mono text-sm" rows={5} aria-label={tr("AI 的回复")} placeholder={tr("把 AI 的回复粘贴到这里")} value={reply} onChange={(e) => { setReply(e.target.value); setState("idle"); }} />
+        <p className="muted text-sm">{tr("community.have_a_chat_announcement_or_the_text")}</p>
+        <div><CopyButton className="btn btn-ghost" text={eventPrompt(tr, { chapterName, zone, today })} label={tr("common.copy_instructions_for_ai")} done={tr("common.copied_now_paste_it_to_your_ai")} /></div>
+        <textarea className="textarea font-mono text-sm" rows={5} aria-label={tr("community.the_ai_s_reply")} placeholder={tr("community.paste_the_ai_s_reply_here")} value={reply} onChange={(e) => { setReply(e.target.value); setState("idle"); }} />
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className="btn btn-ghost" onClick={fill} disabled={!reply.trim()}>{tr("填入下面的表单")}</button>
-          {state === "filled" && <span className="text-sm" role="status">{tr("已填入。请检查后再发布。")}</span>}
-          {state === "bad" && <span className="text-sm" role="alert" style={{ color: "#8f2020" }}>{tr("没有在回复里找到可用的内容。请把 AI 给出的代码块完整粘贴进来。")}</span>}
+          <button type="button" className="btn btn-ghost" onClick={fill} disabled={!reply.trim()}>{tr("community.fill_in_the_form_below")}</button>
+          {state === "filled" && <span className="text-sm" role="status">{tr("community.filled_in_please_check_it_before_publishing")}</span>}
+          {state === "bad" && <span className="text-sm" role="alert" style={{ color: "#8f2020" }}>{tr("community.nothing_usable_was_found_in_the_reply")}</span>}
         </div>
       </div>
     </details>

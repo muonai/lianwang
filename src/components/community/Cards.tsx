@@ -5,7 +5,7 @@ import { tr } from "@/i18n";
 /* eslint-disable @next/next/no-img-element */
 import type { EventCard, ReplyRow, TopicCard } from "@/lib/community";
 import { eventDate, plainText, timeAgo } from "@/lib/community";
-import { AUDIENCE_LABEL } from "@/lib/spaces";
+import { AUDIENCE_LABEL, labelKey } from "@/lib/spaces";
 import { mapUrl } from "@/lib/ics";
 import { Avatar, Icon } from "@/components/ui";
 import { Markdown } from "@/components/Markdown";
@@ -24,10 +24,10 @@ export type View = { global: boolean; memberBase: string; globalOrigin: string |
 type FormAction = (form: FormData) => void | Promise<void>;
 
 export function AudienceBadge({ audience }: { audience: "network" | "chapter" | "public" }) {
-  if (audience === "public") return <span className="badge badge-quiet"><Icon name="globe" size={12} />{tr("公开")}</span>;
+  if (audience === "public") return <span className="badge badge-quiet"><Icon name="globe" size={12} />{tr("community.public")}</span>;
   return audience === "network"
-    ? <span className="badge badge-quiet" title={tr("各地校友都能看到和回复")}><Icon name="globe" size={12} />{tr(AUDIENCE_LABEL.network)}</span>
-    : <span className="badge" title={tr("仅本会成员能看到和回复")}><Icon name="lock" size={12} />{tr(AUDIENCE_LABEL.chapter)}</span>;
+    ? <span className="badge badge-quiet" title={tr("common.everyone_in_every_chapter_can_see_and")}><Icon name="globe" size={12} />{tr(AUDIENCE_LABEL.network)}</span>
+    : <span className="badge" title={tr("common.only_members_of_this_chapter_can_see")}><Icon name="lock" size={12} />{tr(AUDIENCE_LABEL.chapter)}</span>;
 }
 
 
@@ -47,20 +47,20 @@ export function Byline({ id, name, when, where, memberBase }: { id: string; name
 
 /**
  * The original inside a forward: where it came from, what it is, and a link to
- * it in the global community, where the reader can reply or say 我会去.
+ * it in the global community, where the reader can reply or say I'm going.
  */
 export function ForwardedFrom({ topic, view }: { topic: TopicCard; view: View }) {
   if (!topic.source_topic_id && !topic.source_event_id) return null;
   const box = "mt-3 rounded-xl border p-4";
   if (!topic.source) {
-    return <div className={`${box} muted text-sm`} style={{ borderColor: "var(--line)", background: "var(--wash)" }} data-testid="forwarded">{tr("原内容已删除，或不再对各地校友开放。")}</div>;
+    return <div className={`${box} muted text-sm`} style={{ borderColor: "var(--line)", background: "var(--wash)" }} data-testid="forwarded">{tr("community.the_original_was_deleted_or_is_no")}</div>;
   }
   const { topic: t, event: e } = topic.source;
   const href = `${view.globalOrigin ?? ""}/community/${t ? `t/${t.id}` : `e/${e!.id}`}`;
   const d = e ? eventDate(e.starts_at, e.timezone) : null;
   return (
     <a href={href} className={`${box} block hover:no-underline`} style={{ borderColor: "var(--line)", background: "var(--wash)", color: "var(--ink)" }} data-testid="forwarded">
-      <div className="muted text-sm mb-1">{tr("转发自 ")}{(t ?? e)!.chapter_name}{t ? ` · ${t.author_name}` : ""}</div>
+      <div className="muted text-sm mb-1">{tr("community.forwarded_from")}{(t ?? e)!.chapter_name}{t ? ` · ${t.author_name}` : ""}</div>
       {t && (
         <>
           {t.title && <div className="font-bold">{t.title}</div>}
@@ -76,7 +76,7 @@ export function ForwardedFrom({ topic, view }: { topic: TopicCard; view: View })
           </div>
         </div>
       )}
-      <div className="text-sm mt-2" style={{ color: "var(--brand)" }}>{t ? tr("查看原帖并回复") : tr("查看活动，报名或点“我会去”")}</div>
+      <div className="text-sm mt-2" style={{ color: "var(--brand)" }}>{t ? tr("community.open_the_original_and_reply") : tr("community.open_the_event_to_register_or_say")}</div>
     </a>
   );
 }
@@ -101,21 +101,21 @@ function GroupCardView({ topic, view }: { topic: TopicCard; view: View }) {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h2 className="text-lg font-bold"><a href={href} style={{ color: "var(--ink)" }}>{topic.title}</a></h2>
             <div className="flex flex-wrap justify-end gap-1">
-              <span className="tag">{tr("兴趣小组")}</span>
-              {topic.resolved_at && <span className="badge badge-quiet">{tr("已结束")}</span>}
+              <span className="tag">{tr("common.interest_groups")}</span>
+              {topic.resolved_at && <span className="badge badge-quiet">{tr("community.ended")}</span>}
               {!view.global && <AudienceBadge audience={topic.audience} />}
             </div>
           </div>
           <p className="mt-1 whitespace-pre-line">{intro.length > 140 ? `${intro.slice(0, 140)}…` : intro}</p>
           <div className="muted text-sm mt-2">
             {view.global && <>{topic.chapter_name} · </>}
-            {topic.group_posts !== undefined && <>{tr("{0} 个帖子", [topic.group_posts])} · </>}
-            {tr("发起人 ")}<a href={`${view.memberBase}/${topic.author_id}`} style={{ color: "var(--muted)" }}>{topic.author_name}</a> · {tr("最近更新 ")}{timeAgo(topic.last_activity_at)}
+            {topic.group_posts !== undefined && <>{tr("community.posts", [topic.group_posts])} · </>}
+            {tr("community.organised_by")}<a href={`${view.memberBase}/${topic.author_id}`} style={{ color: "var(--muted)" }}>{topic.author_name}</a> · {tr("community.last_active")}{timeAgo(topic.last_activity_at)}
           </div>
         </div>
       </div>
       <div className="meta-row mt-3 pt-3 border-t" style={{ borderColor: "var(--line)" }}>
-        <a href={href}><Icon name="posts" size={16} />{tr("进入小组")}</a>
+        <a href={href}><Icon name="posts" size={16} />{tr("community.open_group")}</a>
         <ShareButton title={topic.title} path={href} url={shareUrl(view, href, topic.audience === "network")} />
       </div>
     </article>
@@ -138,23 +138,23 @@ export function TopicCardView({ topic, view }: { topic: TopicCard; view: View })
       <div className="flex items-start justify-between gap-3">
         <Byline
           id={topic.author_id} name={topic.author_name} when={topic.created_at} memberBase={view.memberBase}
-          where={view.global ? <>{topic.chapter_name} · {space}</> : <>{topic.source_topic_id || topic.source_event_id ? tr("转发到") : tr("发在")} {space}</>}
+          where={view.global ? <>{topic.chapter_name} · {space}</> : <>{topic.source_topic_id || topic.source_event_id ? tr("community.forwarded_to") : tr("community.posted_in")} {space}</>}
         />
         <div className="flex flex-wrap justify-end gap-1">
-          {topic.pinned && <span className="badge"><Icon name="pin" size={13} />{tr("置顶")}</span>}
-          {topic.resolved_at && <span className="badge badge-quiet">{tr(topic.space_slug === "groups" ? "已结束" : "已解决")}</span>}
+          {topic.pinned && <span className="badge"><Icon name="pin" size={13} />{tr("community.pinned")}</span>}
+          {topic.resolved_at && <span className="badge badge-quiet">{topic.space_slug === "groups" ? tr("community.ended") : tr("community.resolved")}</span>}
           {!view.global && <AudienceBadge audience={topic.audience} />}
         </div>
       </div>
       <div className="mt-3">
         {topic.title && (
           <h2 className="text-lg font-bold mb-1">
-            {topic.label && <span className="tag mr-2 align-middle">{tr(topic.label)}</span>}
+            {topic.label && <span className="tag mr-2 align-middle">{tr(labelKey(topic.label))}</span>}
             <a href={href} style={{ color: "var(--ink)" }}>{topic.title}</a>
           </h2>
         )}
         {long ? (
-          <p className="whitespace-pre-line">{plainText(topic.body_md).slice(0, PREVIEW_CHARS)}… <a href={href}>{tr("阅读全文")}</a></p>
+          <p className="whitespace-pre-line">{plainText(topic.body_md).slice(0, PREVIEW_CHARS)}… <a href={href}>{tr("community.read_more")}</a></p>
         ) : (
           <Markdown>{topic.body_md}</Markdown>
         )}
@@ -162,8 +162,8 @@ export function TopicCardView({ topic, view }: { topic: TopicCard; view: View })
         <ForwardedFrom topic={topic} view={view} />
       </div>
       <div className="meta-row mt-3 pt-3 border-t" style={{ borderColor: "var(--line)" }}>
-        <a href={href}><Icon name="reply" size={16} />{topic.reply_count > 0 ? tr("{0} 条回复", [topic.reply_count]) : tr("回复")}</a>
-        <ShareButton title={topic.title || tr("{0}的帖子", [topic.author_name])} path={href} url={shareUrl(view, href, topic.audience === "network")} />
+        <a href={href}><Icon name="reply" size={16} />{topic.reply_count > 0 ? tr("community.replies", [topic.reply_count]) : tr("community.reply")}</a>
+        <ShareButton title={topic.title || tr("community.post_by", [topic.author_name])} path={href} url={shareUrl(view, href, topic.audience === "network")} />
       </div>
     </article>
   );
@@ -185,31 +185,31 @@ export function EventCardView({ event, back, view, attendAction }: { event: Even
             {view.global && <span className="font-semibold">{event.chapter_name}</span>}
             <span>{d.full}</span>
             <LocalTime iso={event.starts_at.toISOString()} zone={event.timezone} />
-            {event.location && <a href={mapUrl(event.location)} target="_blank" rel="noopener noreferrer" title={tr("在地图中打开")}><Icon name="place" size={15} />{event.location}</a>}
-            {event.organizer_name && <span>{tr("发起人 ")}{event.organizer_name}</span>}
+            {event.location && <a href={mapUrl(event.location)} target="_blank" rel="noopener noreferrer" title={tr("community.open_in_a_map")}><Icon name="place" size={15} />{event.location}</a>}
+            {event.organizer_name && <span>{tr("community.organised_by")}{event.organizer_name}</span>}
             {!view.global && <AudienceBadge audience={event.visibility === "members" ? "chapter" : event.visibility} />}
-            {past && <span>{tr("已结束")}</span>}
+            {past && <span>{tr("community.ended")}</span>}
           </div>
           {event.summary && <p className="mt-2">{event.summary}</p>}
         </div>
       </div>
       <div className="mt-4 pt-3 border-t flex flex-wrap items-center justify-between gap-3" style={{ borderColor: "var(--line)" }}>
         <div className="meta-row">
-          <span data-testid="going-count">{event.going_count > 0 ? tr("{0} 位校友会去", [event.going_count]) : tr("还没有人报名，做第一个吧")}</span>
-          <a href={href}><Icon name="reply" size={16} />{event.reply_count > 0 ? tr("{0} 条回复", [event.reply_count]) : tr("回复")}</a>
+          <span data-testid="going-count">{event.going_count > 0 ? tr("community.going", [event.going_count]) : tr("community.nobody_yet_be_the_first")}</span>
+          <a href={href}><Icon name="reply" size={16} />{event.reply_count > 0 ? tr("community.replies", [event.reply_count]) : tr("community.reply")}</a>
           {/* A public event is shared by its public page, which guests can open without signing in. */}
           {!view.global && event.visibility === "public"
             ? <ShareButton title={event.title} path={`/events/${event.id}`} />
             : <ShareButton title={event.title} path={href} url={shareUrl(view, href, event.visibility !== "members")} />}
-          <a href={`${href}/ics`}><Icon name="events" size={16} />{tr("加入日历")}</a>
+          <a href={`${href}/ics`}><Icon name="events" size={16} />{tr("common.add_to_calendar")}</a>
         </div>
         <div className="flex gap-2">
-          {event.luma_url && <a className="btn btn-sm btn-ghost" href={event.luma_url} target="_blank" rel="noopener noreferrer">{tr("Luma 报名")}</a>}
+          {event.luma_url && <a className="btn btn-sm btn-ghost" href={event.luma_url} target="_blank" rel="noopener noreferrer">{tr("community.register_on_luma")}</a>}
           {!past && (
             <form action={attendAction}>
               <input type="hidden" name="event" value={event.id} />
               <input type="hidden" name="back" value={back} />
-              <button className={`btn btn-sm ${event.going ? "" : "btn-ghost"}`} type="submit" aria-pressed={event.going}>{event.going ? tr("✓ 我会去") : tr("我会去")}</button>
+              <button className={`btn btn-sm ${event.going ? "" : "btn-ghost"}`} type="submit" aria-pressed={event.going}>{event.going ? tr("community.going_2") : tr("community.i_m_going")}</button>
             </form>
           )}
         </div>
@@ -225,7 +225,7 @@ export function ReplyList({ replies, canDelete, deleteAction, back, memberBase }
   back: string;
   memberBase: string;
 }) {
-  if (replies.length === 0) return <p className="muted text-sm">{tr("还没有回复。")}</p>;
+  if (replies.length === 0) return <p className="muted text-sm">{tr("community.no_replies_yet")}</p>;
   return (
     <ul className="grid gap-4" data-testid="replies">
       {replies.map((r) => (
@@ -241,7 +241,7 @@ export function ReplyList({ replies, canDelete, deleteAction, back, memberBase }
               <form action={deleteAction} className="meta-row">
                 <input type="hidden" name="id" value={r.id} />
                 <input type="hidden" name="back" value={back} />
-                <ConfirmSubmit label={tr("删除")} />
+                <ConfirmSubmit label={tr("common.delete")} />
               </form>
             )}
           </div>
@@ -251,7 +251,7 @@ export function ReplyList({ replies, canDelete, deleteAction, back, memberBase }
   );
 }
 
-export function ReplyForm({ action, target, back, avatar, placeholder = tr("写下你的回复…") }: {
+export function ReplyForm({ action, target, back, avatar, placeholder = tr("community.write_a_reply") }: {
   action: FormAction; target: { topic: string } | { event: string }; back: string; avatar: React.ReactNode; placeholder?: string;
 }) {
   return (
@@ -260,8 +260,8 @@ export function ReplyForm({ action, target, back, avatar, placeholder = tr("写�
       {"topic" in target ? <input type="hidden" name="topic" value={target.topic} /> : <input type="hidden" name="event" value={target.event} />}
       <input type="hidden" name="back" value={back} />
       <div className="flex-1 grid gap-2">
-        <textarea name="body" className="textarea !min-h-[4.5rem]" placeholder={placeholder} aria-label={tr("回复内容")} maxLength={3000} required />
-        <div><button className="btn btn-sm" type="submit">{tr("回复")}</button></div>
+        <textarea name="body" className="textarea !min-h-[4.5rem]" placeholder={placeholder} aria-label={tr("community.your_reply")} maxLength={3000} required />
+        <div><button className="btn btn-sm" type="submit">{tr("community.reply")}</button></div>
       </div>
     </form>
   );

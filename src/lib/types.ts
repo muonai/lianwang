@@ -7,7 +7,7 @@ export type ChapterSettings = {
   /** The chapter's own time zone: the default for its events. */
   timezone?: string;
   footerText?: string;
-  /** "zh" or "en". A chapter's own choice; on the network home, the default for the installation. */
+  /** A language code from src/i18n/locales. A chapter's own choice; on the network home, the default for the installation. */
   language?: string;
   /** Network home only: what this installation calls a member, a chapter and the community. */
   terms?: unknown;

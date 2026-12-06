@@ -64,7 +64,7 @@ table.grid-table td { padding: .55rem .6rem; border-bottom: 1px solid var(--line
 .prose code { background: #eef1ef; padding: .1em .3em; border-radius: .25rem; font-size: .9em; }
 .prose a { word-break: break-all; }
 
-/* ---------- 校友社区 ---------- */
+/* ---------- the community ---------- */
 .side-group { font-size: .78rem; font-weight: 700; color: var(--muted); padding: 0 .75rem; margin: 1.1rem 0 .3rem; letter-spacing: .02em; }
 .side-link { display: flex; align-items: center; gap: .65rem; padding: .5rem .75rem; border-radius: .6rem; color: var(--ink); font-size: .95rem; text-decoration: none; }
 .side-link:hover { background: var(--soft); text-decoration: none; }

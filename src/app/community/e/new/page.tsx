@@ -8,7 +8,7 @@ import { communityMember } from "../../member";
 import { createEventAction } from "../../actions";
 
 export async function generateMetadata() {
-  return { title: (await getTr())("发起活动") };
+  return { title: (await getTr())("community.organise_an_event") };
 }
 
 export default async function NewEvent({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -17,10 +17,10 @@ export default async function NewEvent({ searchParams }: { searchParams: Promise
   const { error, notice } = flash(await searchParams);
   return (
     <div className="grid grid-cols-1 gap-4 max-w-5xl">
-      <a className="text-sm" href="/community/s/events">{tr("← 活动")}</a>
+      <a className="text-sm" href="/community/s/events">{tr("community.events")}</a>
       <div>
-        <h1 className="text-2xl font-bold">{tr("发起活动")}</h1>
-        <p className="muted text-sm mt-1">{tr("爬山、聚餐、读书会、看球……任何成员都可以发起。发布后大家可以点“我会去”，在下面回复拼车和细节。")}</p>
+        <h1 className="text-2xl font-bold">{tr("community.organise_an_event")}</h1>
+        <p className="muted text-sm mt-1">{tr("community.a_hike_a_dinner_a_reading_group")}</p>
       </div>
       <Notice error={error} notice={notice} />
       <EventFill chapterName={member.chapter.name} zone={timeZoneOr(member.chapter.settings.timezone)} />

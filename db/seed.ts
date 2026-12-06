@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import postgres from "postgres";
 import { templatePages } from "../src/lib/templates";
 import { insertDefaultSpaces, NETWORK_SPACES } from "../src/lib/spaces";
+import { DEFAULT_TERMS, translate, type Tr } from "../src/i18n/core";
 
 const here = dirname(fileURLToPath(import.meta.url));
 if (!process.env.DATABASE_ADMIN_URL && existsSync(join(here, "..", ".env.local"))) {
@@ -32,6 +33,8 @@ const DONATE = `<p>感谢您对校友会的支持！校友会的活动经费主�
 const people = (list: [string, string][]) =>
   `<ul class="people" data-testid="leaders">\n${list.map(([name, title]) => `  <li class="card"><strong>${name}</strong><div class="muted">${title}</div></li>`).join("\n")}\n</ul>`;
 
+const zh: Tr = (key, args) => translate("zh", DEFAULT_TERMS, key, args);
+
 export async function seed(adminUrl: string) {
   const sql = postgres(adminUrl, { max: 1, onnotice: () => {} });
   try {
@@ -41,7 +44,9 @@ export async function seed(adminUrl: string) {
           insert into chapters (slug, name, kind, template, settings)
           values (${slug}, ${name}, ${kind}, ${template}, ${tx.json(settings as never)}) returning id`)[0].id;
 
+      // This made-up network is a Chinese-language one; the installation's default would be English.
       const global = await chapter("global", NETWORK, "network", "standard", {
+        language: "zh",
         tagline: "联谊互助，回馈母校",
         primaryColor: "#1f5a2e",
         accentColor: "#b8503c",
@@ -87,11 +92,11 @@ export async function seed(adminUrl: string) {
 
       // The second chapter starts from the quick-start template, to be filled in by its own organizer.
       let order = 0;
-      for (const p of templatePages("quick", { name: MED, tagline: "医者仁心" }).pages) await page(med, p.slug, p.title, order++, p.html);
+      for (const p of templatePages("quick", { name: MED, tagline: "医者仁心" }, zh).pages) await page(med, p.slug, p.title, order++, p.html);
 
-      await insertDefaultSpaces(tx, bay, BAY);
-      await insertDefaultSpaces(tx, med, MED);
-      await insertDefaultSpaces(tx, global, NETWORK, NETWORK_SPACES);
+      await insertDefaultSpaces(tx, bay, BAY, undefined, zh);
+      await insertDefaultSpaces(tx, med, MED, undefined, zh);
+      await insertDefaultSpaces(tx, global, NETWORK, NETWORK_SPACES, zh);
 
       await tx`insert into audit_log (chapter_id, actor_kind, action, target) values
         (${bay}, 'system', 'chapter.seeded', 'bay'), (${med}, 'system', 'chapter.seeded', 'med'), (${global}, 'system', 'chapter.seeded', 'global')`;

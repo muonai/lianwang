@@ -6,7 +6,7 @@ export const slugSchema = z
   .string()
   .trim()
   .max(80)
-  .regex(/^[\p{L}\p{N}][\p{L}\p{N}_-]*$/u, msg("网址只能包含文字、数字、连字符和下划线"));
+  .regex(/^[\p{L}\p{N}][\p{L}\p{N}_-]*$/u, msg("slugs.an_address_may_contain_only_letters_numbers"));
 
 /** Paths taken by the app itself; a page cannot use them. */
 export const RESERVED_SLUGS = new Set([

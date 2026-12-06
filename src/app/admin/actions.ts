@@ -50,7 +50,7 @@ export async function createPageAction(form: FormData) {
   const tr = await getTr();
   const title = str(form, "title", 80);
   const slug = parseSlug(str(form, "slug", 80));
-  if (!title || slug === null || slug === "") redirect(withQuery("/admin/pages", { error: tr("请填写标题和有效的网址（不能使用系统保留的名称）。") }));
+  if (!title || slug === null || slug === "") redirect(withQuery("/admin/pages", { error: tr("admin.add_a_title_and_a_valid_address_2") }));
   const id = await asAdmin("content.edit", async (tx, c) => {
     const [dup] = await tx`select 1 from pages where chapter_id = ${c.chapterId} and slug = ${slug}`;
     if (dup) return null;
@@ -62,7 +62,7 @@ export async function createPageAction(form: FormData) {
     await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "page.created", target: slug });
     return row.id;
   });
-  if (!id) redirect(withQuery("/admin/pages", { error: tr("这个网址已经被另一个页面使用。") }));
+  if (!id) redirect(withQuery("/admin/pages", { error: tr("admin.another_page_already_uses_that_address") }));
   redirect(`/admin/pages/${id}`);
 }
 
@@ -85,7 +85,7 @@ async function savePage(form: FormData, status: "published" | "draft") {
   const slug = isHome ? "" : parseSlug(str(form, "slug", 80));
   // The page is stored exactly as pasted. It is shown in a sandboxed frame, never as part of this site.
   const html = String(form.get("html") ?? "").slice(0, 400_000);
-  if (!title || slug === null || (!isHome && slug === "")) redirect(withQuery(back, { error: tr("请填写标题和有效的网址。") }));
+  if (!title || slug === null || (!isHome && slug === "")) redirect(withQuery(back, { error: tr("admin.add_a_title_and_a_valid_address") }));
   const host = await getHost();
   const saved = await asAdmin("content.edit", async (tx, c) => {
     const [dup] = await tx`select 1 from pages where chapter_id = ${c.chapterId} and slug = ${slug} and id <> ${id}`;
@@ -107,9 +107,9 @@ async function savePage(form: FormData, status: "published" | "draft") {
       && (findings.scripts !== was.scripts || findings.loads.join() !== was.loads.join());
     return { news, findings, chapterName: c.chapterName };
   });
-  if (!saved) redirect(withQuery(back, { error: tr("这个网址已经被另一个页面使用。") }));
+  if (!saved) redirect(withQuery(back, { error: tr("admin.another_page_already_uses_that_address") }));
   if (saved.news) await tellPlatformAdmins({ chapterName: saved.chapterName, title, path: `/${encodeURIComponent(slug ?? "")}`, findings: saved.findings });
-  redirect(withQuery(back, { notice: status === "published" ? tr("已保存并发布。") : tr("已保存为草稿。") }));
+  redirect(withQuery(back, { notice: status === "published" ? tr("admin.saved_and_published") : tr("admin.saved_as_a_draft") }));
 }
 
 /** One email to each platform admin about a page or news item that now runs scripts or loads from other websites. */
@@ -122,9 +122,9 @@ async function tellPlatformAdmins(what: { chapterName: string; title: string; pa
   for (const a of admins) {
     await sendEmail({
       to: a.email,
-      subject: tr("{0} 发布了含脚本的页面：{1}", [what.chapterName, what.title]),
-      text: tr("{0} 的管理员发布了页面「{1}」（{2}）。\n\n自动检查：脚本 {3} 处；从这些网站加载内容：{4}。\n\n页面显示在沙盒框里，脚本拿不到访客的登录状态，也不能读写本站数据。请在平台管理里查看，那里可以复制一份说明交给你的 AI 助手帮忙审查：\n{5}", [
-        what.chapterName, what.title, urlOn(host, what.path), what.findings.scripts, what.findings.loads.join("、") || tr("无"),
+      subject: tr("admin.published_a_page_with_scripts", [what.chapterName, what.title]),
+      text: tr("admin.an_admin_of_published_the_page_automatic", [
+        what.chapterName, what.title, urlOn(host, what.path), what.findings.scripts, what.findings.loads.join("、") || tr("common.none"),
         networkHost ? urlOn(networkHost, "/platform") : "/platform",
       ]),
     }).catch(() => {});
@@ -152,7 +152,7 @@ export async function restorePageVersionAction(form: FormData) {
     await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "page.restored", target: now.slug });
     return true;
   });
-  redirect(withQuery(`/admin/pages/${id}`, ok ? { notice: tr("已恢复到所选的版本。") } : { error: tr("没有找到这个版本。") }));
+  redirect(withQuery(`/admin/pages/${id}`, ok ? { notice: tr("admin.the_chosen_version_is_back") } : { error: tr("admin.that_version_was_not_found") }));
 }
 
 export async function deletePageAction(form: FormData) {
@@ -162,7 +162,7 @@ export async function deletePageAction(form: FormData) {
     const [row] = await tx<{ slug: string }[]>`delete from pages where chapter_id = ${c.chapterId} and id = ${id} and slug <> '' returning slug`;
     if (row) await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "page.deleted", target: row.slug });
   });
-  redirect(withQuery("/admin/pages", { notice: tr("页面已删除。") }));
+  redirect(withQuery("/admin/pages", { notice: tr("admin.page_deleted") }));
 }
 
 // ---------- pictures ----------
@@ -189,9 +189,9 @@ export async function deletePictureAction(form: FormData) {
     await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: posted ? "picture.removed_from_library" : "picture.deleted", target: id });
     return { key: posted ? null : row.storage_key };
   });
-  if (!result) redirect(withQuery("/admin/pictures", { error: tr("这张图片还在使用，或者已经不存在，没有删除。") }));
+  if (!result) redirect(withQuery("/admin/pictures", { error: tr("admin.this_picture_is_still_in_use_or") }));
   if (result.key) await deleteObject(result.key).catch(() => {});
-  redirect(withQuery("/admin/pictures", { notice: result.key ? tr("图片已删除。") : tr("已从图片库移出。它来自成员的帖子，帖子里仍然保留。") }));
+  redirect(withQuery("/admin/pictures", { notice: result.key ? tr("admin.picture_deleted") : tr("admin.removed_from_the_picture_library_it_came") }));
 }
 
 // ---------- news ----------
@@ -201,14 +201,14 @@ const urlOrNull = (v: string) => (/^https?:\/\/[^\s]+$/i.test(v) ? v : null);
 export async function createPostAction(form: FormData) {
   const tr = await getTr();
   const title = str(form, "title", 120);
-  if (!title) redirect(withQuery("/admin/posts", { error: tr("请填写标题。") }));
+  if (!title) redirect(withQuery("/admin/posts", { error: tr("admin.add_a_title") }));
   const id = await asAdmin("content.edit", async (tx, c) => {
     const [row] = await tx<{ id: string }[]>`
       insert into posts (chapter_id, title, external_url) values (${c.chapterId}, ${title}, ${urlOrNull(str(form, "external_url", 600))}) returning id`;
     await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "post.created", target: title });
     return row.id;
   });
-  redirect(withQuery(`/admin/posts/${id}`, { notice: tr("新闻已发布。可以在下面补充摘要和正文。") }));
+  redirect(withQuery(`/admin/posts/${id}`, { notice: tr("admin.news_item_published_add_a_summary_and") }));
 }
 
 /** Saves a news item. Its body is HTML, stored as pasted and shown in a sandboxed frame, like a page. */
@@ -218,7 +218,7 @@ export async function savePostAction(form: FormData) {
   const back = `/admin/posts/${id}`;
   const title = str(form, "title", 120);
   const html = String(form.get("html") ?? "").slice(0, 400_000);
-  if (!title) redirect(withQuery(back, { error: tr("请填写标题。") }));
+  if (!title) redirect(withQuery(back, { error: tr("admin.add_a_title") }));
   const saved = await asAdmin("content.edit", async (tx, c) => {
     const [before] = await tx<{ html: string }[]>`select html from posts where chapter_id = ${c.chapterId} and id = ${id}`;
     if (!before) return null;
@@ -234,9 +234,9 @@ export async function savePostAction(form: FormData) {
     const news = c.actorKind === "admin" && needsReview(findings) && (findings.scripts !== was.scripts || findings.loads.join() !== was.loads.join());
     return { news, findings, chapterName: c.chapterName };
   });
-  if (!saved) redirect(withQuery("/admin/posts", { error: tr("没有找到这条新闻。") }));
+  if (!saved) redirect(withQuery("/admin/posts", { error: tr("admin.that_news_item_was_not_found") }));
   if (saved.news) await tellPlatformAdmins({ chapterName: saved.chapterName, title, path: `/news/${id}`, findings: saved.findings });
-  redirect(withQuery(back, { notice: tr("已保存。") }));
+  redirect(withQuery(back, { notice: tr("common.saved") }));
 }
 
 export async function deletePostAction(form: FormData) {
@@ -244,7 +244,7 @@ export async function deletePostAction(form: FormData) {
   await asAdmin("content.edit", async (tx, c) => {
     await tx`delete from posts where chapter_id = ${c.chapterId} and id = ${str(form, "id", 40)}`;
   });
-  redirect(withQuery("/admin/posts", { notice: tr("新闻已删除。") }));
+  redirect(withQuery("/admin/posts", { notice: tr("admin.news_deleted") }));
 }
 
 // ---------- settings ----------
@@ -272,25 +272,25 @@ export async function saveSettingsAction(form: FormData) {
   });
   invalidateHosts();
   // Said in the language just chosen, which is the one the next page is in.
-  redirect(withQuery("/admin/settings", { notice: translator(language, before.terms)("设置已保存。") }));
+  redirect(withQuery("/admin/settings", { notice: translator(language, before.terms)("admin.settings_saved") }));
 }
 
 // ---------- community spaces ----------
 
-/** Adds a posts space to the chapter's community, such as 求职内推 or 亲子. */
+/** Adds a posts space to the chapter's community, such as Jobs or Parents. */
 export async function addSpaceAction(form: FormData) {
   const tr = await getTr();
   const name = str(form, "name", 20);
-  if (!name) redirect(withQuery("/admin/settings", { error: tr("请填写版块名称。") }));
+  if (!name) redirect(withQuery("/admin/settings", { error: tr("admin.give_the_space_a_name") }));
   const shared = form.get("audience") !== "chapter";
   await asAdmin("content.edit", async (tx, c) => {
     await tx`insert into spaces (chapter_id, slug, name, kind, group_label, sort_order, with_title, body_md, max_audience, default_audience)
-             values (${c.chapterId}, ${"s" + crypto.randomUUID().slice(0, 8)}, ${name}, 'posts', '社区',
+             values (${c.chapterId}, ${"s" + crypto.randomUUID().slice(0, 8)}, ${name}, 'posts', 'community',
                      (select coalesce(max(sort_order), 0) + 1 from spaces where chapter_id = ${c.chapterId}), true, ${str(form, "about", 200)},
                      ${shared ? "network" : "chapter"}, ${shared ? "network" : "chapter"})`;
     await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "space.added", target: name });
   });
-  redirect(withQuery("/admin/settings", { notice: tr("已添加版块“{0}”。", [name]) }));
+  redirect(withQuery("/admin/settings", { notice: tr("admin.added_the_space", [name]) }));
 }
 
 /**
@@ -309,7 +309,7 @@ export async function setSpaceAudienceAction(form: FormData) {
     if (space && max === "chapter") await tx`update topics set audience = 'chapter' where chapter_id = ${c.chapterId} and space_id = ${space.id}`;
     await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "space.audience", target: slug, detail: { max, def } });
   });
-  redirect(withQuery("/admin/settings", { notice: tr("已保存。") }));
+  redirect(withQuery("/admin/settings", { notice: tr("common.saved") }));
 }
 
 // ---------- members and invitations ----------
@@ -324,7 +324,7 @@ export async function setRoleAction(form: FormData) {
       where chapter_id = ${c.chapterId} and person_id = ${target} returning id`;
     if (row) await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "member.role", target, detail: { role } });
   });
-  redirect(withQuery("/admin/members", { notice: tr("角色已更新。") }));
+  redirect(withQuery("/admin/members", { notice: tr("admin.role_updated") }));
 }
 
 /** Mutes a member, or lifts it. A muted member cannot post, reply or organise events here; they can still read. */
@@ -338,7 +338,7 @@ export async function setMutedAction(form: FormData) {
       where chapter_id = ${c.chapterId} and person_id = ${target} and status = 'active' returning id`;
     if (row) await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: muted ? "member.muted" : "member.unmuted", target });
   });
-  redirect(withQuery("/admin/members", { notice: muted ? tr("已禁言。对方仍可以浏览，但不能发帖、回复或发起活动。") : tr("已解除禁言。") }));
+  redirect(withQuery("/admin/members", { notice: muted ? tr("admin.muted_they_can_still_read_but_cannot") : tr("admin.unmuted") }));
 }
 
 export async function removeMemberAction(form: FormData) {
@@ -350,7 +350,7 @@ export async function removeMemberAction(form: FormData) {
       where chapter_id = ${c.chapterId} and person_id = ${target} returning id`;
     if (row) await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "member.removed", target });
   });
-  redirect(withQuery("/admin/members", { notice: tr("已移出该成员。") }));
+  redirect(withQuery("/admin/members", { notice: tr("admin.member_removed") }));
 }
 
 /** Approves or declines an application from an alumnus of another chapter. */
@@ -375,11 +375,11 @@ export async function decideJoinRequestAction(form: FormData) {
   if (result && approve) {
     await sendEmail({
       to: result.email,
-      subject: tr("您已加入{0}", [result.chapterName]),
-      text: tr("{0}，您好！\n\n您加入{1}的申请已通过，现在可以进入本会的校友社区：\n\n{2}", [result.name, result.chapterName, urlOn(host, "/community")]),
+      subject: tr("admin.you_have_joined", [result.chapterName]),
+      text: tr("admin.hello_your_application_to_join_was_approved", [result.name, result.chapterName, urlOn(host, "/community")]),
     }).catch(() => {});
   }
-  redirect(withQuery("/admin/members", { notice: result ? (approve ? tr("已批准，对方会收到邮件通知。") : tr("已拒绝。")) : tr("申请不存在。") }));
+  redirect(withQuery("/admin/members", { notice: result ? (approve ? tr("admin.approved_they_will_be_told_by_email") : tr("admin.declined")) : tr("admin.that_application_no_longer_exists") }));
 }
 
 export async function revokeInvitationAction(form: FormData) {
@@ -389,7 +389,7 @@ export async function revokeInvitationAction(form: FormData) {
     await tx`update invitations set revoked_at = now() where chapter_id = ${c.chapterId} and id = ${id} and revoked_at is null`;
     await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "invitation.revoked", target: id });
   });
-  redirect(withQuery("/admin/members", { notice: tr("邀请已撤销。") }));
+  redirect(withQuery("/admin/members", { notice: tr("admin.invitation_revoked") }));
 }
 
 /** A link for a whole WeChat group: a limit and expiry the admin chooses, named so it can be told apart and revoked. */
@@ -399,7 +399,7 @@ export async function createGroupInviteAction(form: FormData) {
   const maxUses = Math.min(Math.max(Number(form.get("max_uses")) || 500, 1), 2000);
   const days = Math.min(Math.max(Number(form.get("days")) || 30, 1), 90);
   const token = await asAdmin("invite.batch", async (tx, c) => {
-    const inv = await createInvitation(tx, { chapterId: c.chapterId, createdBy: c.personId, note: note || tr("群邀请链接"), maxUses, days });
+    const inv = await createInvitation(tx, { chapterId: c.chapterId, createdBy: c.personId, note: note || tr("admin.group_invitation_link"), maxUses, days });
     await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "invitation.group_link", target: note, detail: { maxUses, days } });
     return inv.token;
   });
@@ -411,7 +411,7 @@ export async function previewInvitesAction(form: FormData) {
   const tr = await getTr();
   const text = str(form, "list", 200_000);
   const invitees = parseInviteList(text).slice(0, 500);
-  if (invitees.length === 0) redirect(withQuery("/admin/members", { error: tr("没有找到邮箱地址。") }));
+  if (invitees.length === 0) redirect(withQuery("/admin/members", { error: tr("admin.no_email_addresses_found") }));
   const id = await asAdmin("invite.batch", async (tx, c) => {
     const [row] = await tx<{ id: string }[]>`
       insert into drafts (chapter_id, person_id, kind, input, output)
@@ -452,15 +452,15 @@ export async function sendBatchInvitesAction(form: FormData) {
     try {
       await sendEmail({
         to: inv.email,
-        subject: tr("邀请您加入{0}", [inv.chapterName]),
-        text: tr("{0}您好！\n\n{1}邀请您加入校友录。请点击下面的链接，{2} 天内有效：\n\n{3}\n\n这个链接只能由 {4} 使用一次。", [inv.name ? inv.name + tr("，") : "", inv.chapterName, EMAIL_INVITE_DAYS, urlOn(host, `/join/${inv.token}`), inv.email]),
+        subject: tr("admin.you_are_invited_to_join", [inv.chapterName]),
+        text: tr("admin.hello_invites_you_to_join_open_the", [inv.name ? inv.name + tr("common.comma") : "", inv.chapterName, EMAIL_INVITE_DAYS, urlOn(host, `/join/${inv.token}`), inv.email]),
       });
     } catch {
       failed++;
     }
   }
-  if (total === 0) redirect(withQuery("/admin/members", { error: tr("名单不存在或已发送过。") }));
+  if (total === 0) redirect(withQuery("/admin/members", { error: tr("admin.that_list_no_longer_exists_or_was") }));
   redirect(withQuery("/admin/members", {
-    notice: tr("已发出 {0} 封邀请{1}{2}。", [created.length - failed, total - created.length ? tr("，跳过 {0} 位已是成员的校友", [total - created.length]) : "", failed ? tr("，{0} 封发送失败", [failed]) : ""]),
+    notice: tr("admin.sent_invitations", [created.length - failed, total - created.length ? tr("admin.skipped_who_are_already_members", [total - created.length]) : "", failed ? tr("admin.failed_to_send", [failed]) : ""]),
   }));
 }

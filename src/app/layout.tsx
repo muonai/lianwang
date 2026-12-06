@@ -18,7 +18,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export async function generateMetadata(): Promise<Metadata> {
   const ctx = await getContext();
-  if (!ctx) return { title: tr("未找到站点") };
+  if (!ctx) return { title: tr("site.site_not_found") };
   return {
     title: { default: ctx.chapter.name, template: `%s - ${ctx.chapter.name}` },
     description: ctx.chapter.settings.tagline,
@@ -35,8 +35,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <html lang={locale()} suppressHydrationWarning>
         <body>
           <main className="mx-auto max-w-xl px-4 py-24 text-center">
-            <h1 className="text-2xl font-bold">{tr("未找到站点")}</h1>
-            <p className="muted mt-2">{tr("这个地址还没有对应的校友会网站。")}</p>
+            <h1 className="text-2xl font-bold">{tr("site.site_not_found")}</h1>
+            <p className="muted mt-2">{tr("site.there_is_no_site_at_this_address")}</p>
           </main>
         </body>
       </html>
@@ -45,7 +45,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const { chapter, session, viewer } = ctx;
   const site = await getSiteLanguage();
   const s = chapter.settings;
-  const nav = chapter.kind === "network" ? [{ slug: "", title: tr("各地校友会") }] : await getNav(chapter.id);
+  const nav = chapter.kind === "network" ? [{ slug: "", title: tr("common.chapters") }] : await getNav(chapter.id);
   // A site of public pages only has no community, and so nothing to sign in for.
   const hasCommunity = chapter.kind !== "site";
   // Every chapter site links to the network home and the global community. Just links, no claim.
@@ -55,12 +55,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const items: MainNavItem[] = [
     ...nav.map((n) => ({ href: `/${encodeURIComponent(n.slug)}`, label: n.title })),
     // On the network home the member list is part of the global community.
-    ...(hasCommunity ? [{ href: "/community", label: isNetwork ? tr("全球校友社区") : tr("校友社区"), prefixes: isNetwork ? ["/community", "/directory"] : ["/community"] }] : []),
-    ...(can(viewer, "content.edit") ? [{ href: "/admin", label: tr("管理"), prefixes: ["/admin"] }] : []),
-    ...(isNetwork && viewer.isPlatformAdmin ? [{ href: "/platform", label: tr("平台管理"), prefixes: ["/platform"] }] : []),
+    ...(hasCommunity ? [{ href: "/community", label: isNetwork ? tr("common.global_community") : tr("common.community"), prefixes: isNetwork ? ["/community", "/directory"] : ["/community"] }] : []),
+    ...(can(viewer, "content.edit") ? [{ href: "/admin", label: tr("common.admin"), prefixes: ["/admin"] }] : []),
+    ...(isNetwork && viewer.isPlatformAdmin ? [{ href: "/platform", label: tr("common.platform"), prefixes: ["/platform"] }] : []),
     ...(session?.person
       ? [{ href: "/me", label: session.person.name, prefixes: ["/me"], kind: "person" as const }]
-      : hasCommunity ? [{ href: "/signin", label: tr("登录"), prefixes: ["/signin"], kind: "button" as const }] : []),
+      : hasCommunity ? [{ href: "/signin", label: tr("common.sign_in"), prefixes: ["/signin"], kind: "button" as const }] : []),
   ];
   const style = { "--brand": color(s.primaryColor, "#1f5a2e"), "--accent": color(s.accentColor, "#b8503c") } as CSSProperties;
 
@@ -83,10 +83,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <main className="mx-auto max-w-screen-2xl px-4 py-5 sm:py-8">{children}</main>
         <footer className="mx-auto max-w-screen-2xl px-4 py-8 text-sm muted border-t" style={{ borderColor: "var(--line)" }}>
           <div>{s.footerText || chapter.name}</div>
-          {s.contactEmail && <div>{tr("联系邮箱：")}{s.contactEmail}</div>}
+          {s.contactEmail && <div>{tr("site.contact")}{s.contactEmail}</div>}
           {network && networkHost && (
             <div className="mt-3" data-testid="network-line">
-              <a href={urlOn(networkHost)}>{tr("各地校友会")}</a> · <a href={urlOn(networkHost, "/community")}>{tr("全球校友社区")}</a>
+              <a href={urlOn(networkHost)}>{tr("common.chapters")}</a> · <a href={urlOn(networkHost, "/community")}>{tr("common.global_community")}</a>
             </div>
           )}
         </footer>

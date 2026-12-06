@@ -1,5 +1,5 @@
-import { msg, type Tr } from "@/i18n/core";
-// The spaces every chapter's 校友社区 starts with. A space is a row of data, so
+import { DEFAULT_LANG, DEFAULT_TERMS, msg, translate, type Tr } from "@/i18n/core";
+// The spaces every chapter's the community starts with. A space is a row of data, so
 // a chapter can gain more posts spaces later without new code.
 import type postgres from "postgres";
 
@@ -12,38 +12,51 @@ type SpaceSeed = { slug: string; name: string; kind: SpaceKind; group: string; w
 // The space sets the widest audience its posts may have, and the default. A post
 // can be narrower than its space, never wider.
 export const DEFAULT_SPACES: SpaceSeed[] = [
-  { slug: "welcome", name: msg("欢迎"), kind: "page", group: msg("开始"), withTitle: false, maxAudience: "chapter", defaultAudience: "chapter" },
-  { slug: "hello", name: msg("打个招呼"), kind: "posts", group: msg("开始"), withTitle: false, maxAudience: "network", defaultAudience: "network" },
-  { slug: "forum", name: msg("论坛"), kind: "posts", group: msg("社区"), withTitle: true, maxAudience: "network", defaultAudience: "network" },
-  { slug: "groups", name: msg("兴趣小组"), kind: "posts", group: msg("社区"), withTitle: true, maxAudience: "network", defaultAudience: "network", about: msg("每个帖子介绍一个小组：做什么、谁在组织、怎么加入。日常交流可以放在微信群，把群二维码贴在帖子里。") },
-  { slug: "events", name: msg("活动"), kind: "events", group: msg("社区"), withTitle: false, maxAudience: "network", defaultAudience: "network" },
+  { slug: "welcome", name: msg("starter.welcome"), kind: "page", group: "start", withTitle: false, maxAudience: "chapter", defaultAudience: "chapter" },
+  { slug: "hello", name: msg("common.say_hello"), kind: "posts", group: "start", withTitle: false, maxAudience: "network", defaultAudience: "network" },
+  { slug: "forum", name: msg("common.forum"), kind: "posts", group: "community", withTitle: true, maxAudience: "network", defaultAudience: "network" },
+  { slug: "groups", name: msg("common.interest_groups"), kind: "posts", group: "community", withTitle: true, maxAudience: "network", defaultAudience: "network", about: msg("starter.one_post_per_group_what_it_does") },
+  { slug: "events", name: msg("common.events"), kind: "events", group: "community", withTitle: false, maxAudience: "network", defaultAudience: "network" },
 ];
 
-/** What a forum post is about. A short fixed list, so filters stay useful. */
-export const TOPIC_LABELS = [msg("分享"), msg("求助"), msg("租房"), msg("求职内推"), msg("二手"), msg("创业合作")] as const;
+/**
+ * What a forum post is about. A short fixed list, so filters stay useful. These codes are
+ * what is stored and what appears in addresses; the word shown is `label.<code>` in the locale files.
+ */
+export const TOPIC_LABELS = ["share", "help", "housing", "jobs", "market", "partners"] as const;
+export const labelKey = (code: string) => `label.${code}`;
+
+/**
+ * The headings spaces are listed under in the community menu. A space stores the code;
+ * the word shown is `group.<code>` in the locale files.
+ */
+export const GROUPS = ["start", "community", "me", "network", "shared"] as const;
+export const groupName = (tr: Tr, code: string) => ((GROUPS as readonly string[]).includes(code) ? tr(`group.${code}`) : code);
 export const isLabel = (v: unknown): v is (typeof TOPIC_LABELS)[number] => TOPIC_LABELS.includes(v as never);
 
 /** The network home has one space of its own: announcements by platform admins. */
 export const NETWORK_SPACES: SpaceSeed[] = [
-  { slug: "announcements", name: msg("公告"), kind: "posts", group: "", withTitle: true, maxAudience: "network", defaultAudience: "network", adminsOnly: true },
+  { slug: "announcements", name: msg("common.announcements"), kind: "posts", group: "", withTitle: true, maxAudience: "network", defaultAudience: "network", adminsOnly: true },
 ];
 
-export const AUDIENCE_LABEL: Record<Audience, string> = { network: msg("全部校友会"), chapter: msg("仅本会") };
+export const AUDIENCE_LABEL: Record<Audience, string> = { network: msg("common.all_chapters"), chapter: msg("common.this_chapter_only") };
 export const AUDIENCE_LINE: Record<Audience, string> = {
-  network: msg("各地校友都能看到和回复"),
-  chapter: msg("仅本会成员能看到和回复"),
+  network: msg("common.everyone_in_every_chapter_can_see_and"),
+  chapter: msg("common.only_members_of_this_chapter_can_see"),
 };
 
-const WELCOME = msg("欢迎来到{0}的校友社区！\n\n这里只对本会校友开放，是大家互相认识、分享身边新鲜事、约活动的地方。\n\n**从这里开始**\n\n- 到「打个招呼」介绍一下自己\n- 在「论坛」看看大家在聊什么，也说说你身边发生的事\n- 在「活动」看看近期的聚会，点一下「我会去」\n\n**社区约定**\n\n- 实名交流，互相尊重\n- 不发广告，不转发未经核实的消息\n- 校友的个人信息只在社区内使用，请勿外传");
+const WELCOME = msg("starter.welcome_to_the_community_of_this_space");
 
-export const welcomeText = (chapterName: string, tr: Tr = (k, args = []) => k.replace(/\{(\d+)\}/g, (_, i) => String(args[Number(i)] ?? ""))) => tr(WELCOME, [chapterName]);
+const inDefaultLanguage: Tr = (k, a) => translate(DEFAULT_LANG, DEFAULT_TERMS, k, a);
+
+export const welcomeText = (chapterName: string, tr: Tr = inDefaultLanguage) => tr(WELCOME, [chapterName]);
 
 /**
  * Runs inside a transaction whose chapter context is `chapterId` (or as the database owner).
- * Names and the welcome page are written in the chapter's language; group labels stay as keys.
+ * Names and the welcome page are written in the chapter's language; a group is stored as its code.
  */
 export async function insertDefaultSpaces(tx: postgres.TransactionSql, chapterId: string, chapterName: string, seeds: SpaceSeed[] = DEFAULT_SPACES, tr?: Tr) {
-  const say = tr ?? ((k: string) => k);
+  const say = tr ?? inDefaultLanguage;
   let order = 0;
   for (const s of seeds) {
     await tx`insert into spaces (chapter_id, slug, name, kind, group_label, sort_order, with_title, body_md, max_audience, default_audience, admins_only)

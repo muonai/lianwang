@@ -1,4 +1,4 @@
-// Read-side queries for 校友社区. Every function takes a transaction that is
+// Read-side queries for the community. Every function takes a transaction that is
 // already inside the chapter's context (see withContext in db.ts).
 import type { Tx } from "./db";
 import type { Audience, SpaceKind } from "./spaces";
@@ -73,7 +73,7 @@ export async function listTopics(tx: Tx, chapterId: string, opts: { spaceId?: st
     order by t.pinned desc, t.last_activity_at desc limit ${opts.limit ?? 30}`)];
 }
 
-/** Groups that can still be posted in: introduction posts in 兴趣小组 that are not ended. */
+/** Groups that can still be posted in: introduction posts in interest groups that are not ended. */
 export async function listGroups(tx: Tx, chapterId: string): Promise<{ id: string; title: string }[]> {
   return [...(await tx<{ id: string; title: string }[]>`
     select t.id, t.title from topics t join spaces s on s.id = t.space_id
@@ -176,10 +176,10 @@ export function plainText(md: string): string {
 
 export function timeAgo(date: Date, now: Date = new Date()): string {
   const s = Math.max(0, Math.floor((now.getTime() - date.getTime()) / 1000));
-  if (s < 60) return tr("刚刚");
-  if (s < 3600) return tr("{0}分钟前", [Math.floor(s / 60)]);
-  if (s < 86400) return tr("{0}小时前", [Math.floor(s / 3600)]);
-  if (s < 7 * 86400) return tr("{0}天前", [Math.floor(s / 86400)]);
+  if (s < 60) return tr("community.just_now");
+  if (s < 3600) return tr("community.min_ago", [Math.floor(s / 60)]);
+  if (s < 86400) return tr("community.h_ago", [Math.floor(s / 3600)]);
+  if (s < 7 * 86400) return tr("community.d_ago", [Math.floor(s / 86400)]);
   return new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeZone: "America/Los_Angeles" }).format(date);
 }
 
@@ -188,16 +188,17 @@ export function eventDate(d: Date, zone: string) {
   const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale(), { timeZone: zone, ...o }).format(d);
   return {
     month: part({ month: "short" }),
-    day: part({ day: "numeric" }).replace("日", ""),
+    // The number alone: some languages add a word for "day" that the date tile has no room for.
+    day: String(Number(new Intl.DateTimeFormat("en-US", { timeZone: zone, day: "numeric" }).format(d))),
     full: `${part({ month: "long", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} ${tr(zoneName(zone))}`,
   };
 }
 
-/** "08级" in Chinese, where two digits are the everyday form; the full year in other languages. */
-export const shortYear = (year: number) => tr("{0}级", [lang() === "zh" ? String(year).slice(2) : year]);
+/** The year someone joined the organisation, as a short tag beside their name. {1} is the last two digits, for languages that use them. */
+export const shortYear = (year: number) => tr("common.entered_short", [String(year), String(year).slice(2)]);
 
 /** A short greeting drafted from the profile. The member edits it before posting. */
 export function helloDraft(p: { name: string; admission_year: number | null; major: string | null; intro_md: string }): string {
-  const who = [p.admission_year ? shortYear(p.admission_year) : "", p.major ?? ""].filter(Boolean).join(tr("、") === "、" ? "" : " ");
-  return [who ? tr("大家好，我是{0}的{1}。", [who, p.name]) : tr("大家好，我是{0}。", [p.name]), p.intro_md.trim(), tr("很高兴加入校友社区，请多关照！")].filter(Boolean).join(tr("、") === "、" ? "" : " ");
+  const who = [p.admission_year ? shortYear(p.admission_year) : "", p.major ?? ""].filter(Boolean).join(tr("common.list_comma") === "、" ? "" : " ");
+  return [who ? tr("community.hi_everyone_i_m_2", [who, p.name]) : tr("community.hi_everyone_i_m", [p.name]), p.intro_md.trim(), tr("community.glad_to_be_here")].filter(Boolean).join(tr("common.list_comma") === "、" ? "" : " ");
 }

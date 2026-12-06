@@ -3,7 +3,7 @@ import { isUuid } from "@/lib/community";
 import { eventIcs } from "@/lib/ics";
 import { getChapter, getHost, urlOn } from "@/lib/tenant";
 
-/** 加入日历 for a public event. No sign-in needed. */
+/** Add to calendar for a public event. No sign-in needed. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const chapter = await getChapter();

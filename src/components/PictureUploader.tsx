@@ -19,10 +19,10 @@ export function PictureUploader({ uploadTo, onUploaded }: { uploadTo: string; on
         body.set("file", await shrinkImage(file));
         const res = await fetch(uploadTo, { method: "POST", body });
         const data = (await res.json()) as { url?: string; error?: string };
-        if (!res.ok || !data.url) throw new Error(data.error ?? tr("上传失败"));
+        if (!res.ok || !data.url) throw new Error(data.error ?? tr("common.upload_failed"));
         onUploaded?.({ url: data.url, name: file.name });
       } catch (e) {
-        setError(`${file.name}: ${e instanceof Error ? e.message : tr("上传失败")}`);
+        setError(`${file.name}: ${e instanceof Error ? e.message : tr("common.upload_failed")}`);
       }
       setBusy((n) => n - 1);
     }
@@ -31,7 +31,7 @@ export function PictureUploader({ uploadTo, onUploaded }: { uploadTo: string; on
   return (
     <div className="grid gap-2 justify-items-start">
       <label className="btn">
-        {busy > 0 ? tr("上传中，还剩 {0} 张", [busy]) : tr("上传图片")}
+        {busy > 0 ? tr("editor.uploading_to_go", [busy]) : tr("editor.upload_a_picture")}
         <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden disabled={busy > 0} onChange={(e) => e.target.files?.length && upload(e.target.files)} />
       </label>
       {error && <div className="text-sm" role="alert" style={{ color: "#8f2020" }}>{error}</div>}

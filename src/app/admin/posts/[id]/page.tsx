@@ -23,7 +23,7 @@ export default async function EditPost({ params, searchParams }: Props) {
       select id, filename, storage_key from assets where chapter_id = ${chapter.id} and in_library order by created_at desc limit 60`,
   }));
   if (!post) notFound();
-  // Opened from 待我确认: the box starts with what the admin's agent prepared, not yet saved.
+  // Opened from Waiting for me: the box starts with what the admin's agent prepared, not yet saved.
   const from = (await searchParams).from ?? "";
   const [prepared] = /^[0-9a-f-]{36}$/i.test(from)
     ? await withContext({ chapterId: chapter.id, personId: person.id }, (tx) =>
@@ -34,23 +34,23 @@ export default async function EditPost({ params, searchParams }: Props) {
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{tr("编辑：")}{post.title}</h1>
-        <a href={`/news/${post.id}`} target="_blank" rel="noopener noreferrer">{tr("查看页面")}</a>
+        <h1 className="text-2xl font-bold">{tr("admin.edit")}{post.title}</h1>
+        <a href={`/news/${post.id}`} target="_blank" rel="noopener noreferrer">{tr("admin.view_page")}</a>
       </div>
       <Notice error={error} notice={notice} />
       <form action={savePostAction} className="grid gap-5">
         <input type="hidden" name="id" value={post.id} />
         {prepared && <input type="hidden" name="agent_item" value={from} />}
-        {prepared && <p className="notice notice-ok">{tr("下面是你的 AI 助手准备的内容，还没有保存。看一下预览，满意后再保存；不想要就直接离开这个页面。")}</p>}
+        {prepared && <p className="notice notice-ok">{tr("admin.below_is_what_your_ai_assistant_prepared")}</p>}
         <section className="card grid gap-3">
-          <div><label className="label" htmlFor="title">{tr("标题")}</label><input id="title" name="title" className="input" defaultValue={post.title} required maxLength={120} /></div>
-          <div><label className="label" htmlFor="summary">{tr("摘要")}</label><input id="summary" name="summary" className="input" defaultValue={post.summary} maxLength={300} /></div>
+          <div><label className="label" htmlFor="title">{tr("common.title")}</label><input id="title" name="title" className="input" defaultValue={post.title} required maxLength={120} /></div>
+          <div><label className="label" htmlFor="summary">{tr("admin.summary")}</label><input id="summary" name="summary" className="input" defaultValue={post.summary} maxLength={300} /></div>
           <div>
-            <label className="label" htmlFor="external_url">{tr("原文链接（选填）")}</label>
+            <label className="label" htmlFor="external_url">{tr("admin.link_to_the_original_optional")}</label>
             <input id="external_url" name="external_url" type="url" className="input" defaultValue={post.external_url ?? ""} placeholder="https://" />
-            <p className="muted text-xs mt-1">{tr("这条新闻已经发在别处（例如公众号）时才需要填。填了以后，新闻里会多一个“阅读原文”的链接；如果下面没有写正文，点标题就直接打开原文。")}</p>
+            <p className="muted text-xs mt-1">{tr("admin.only_needed_when_this_news_was_first")}</p>
           </div>
-          {!post.html && post.body_md && <p className="muted text-sm">{tr("这条新闻原来的正文是纯文字，仍会照常显示。在下面粘贴新的正文并保存后，就改用新的正文。")}</p>}
+          {!post.html && post.body_md && <p className="muted text-sm">{tr("admin.this_item_s_original_body_is_plain")}</p>}
         </section>
         <PageEditor
           initial={prepared?.payload.html ?? post.html}
@@ -64,8 +64,8 @@ export default async function EditPost({ params, searchParams }: Props) {
           uploadTo="/admin/upload"
         />
         <div className="flex flex-wrap gap-3 sticky bottom-0 bg-white/95 border-t py-3 px-1" style={{ borderColor: "var(--line)" }}>
-          <button className="btn" type="submit">{tr("保存")}</button>
-          <a className="btn btn-ghost" href="/admin/posts">{tr("返回新闻列表")}</a>
+          <button className="btn" type="submit">{tr("common.save")}</button>
+          <a className="btn btn-ghost" href="/admin/posts">{tr("admin.back_to_the_news_list")}</a>
         </div>
       </form>
     </div>

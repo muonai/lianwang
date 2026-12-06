@@ -3,17 +3,17 @@ import { msg } from "@/i18n/core";
 // not the full database. An event's time is always shown as local time at the
 // event, with the zone named, because that is the time people will turn up at.
 export const TIME_ZONES = [
-  { id: "America/Los_Angeles", label: msg("太平洋时间（旧金山、洛杉矶、西雅图、温哥华）"), short: msg("太平洋时间") },
-  { id: "America/Denver", label: msg("山地时间（丹佛、盐湖城）"), short: msg("山地时间") },
-  { id: "America/Chicago", label: msg("中部时间（芝加哥、休斯敦、达拉斯）"), short: msg("中部时间") },
-  { id: "America/New_York", label: msg("东部时间（纽约、波士顿、华盛顿、多伦多）"), short: msg("东部时间") },
-  { id: "Pacific/Honolulu", label: msg("夏威夷时间"), short: msg("夏威夷时间") },
-  { id: "Europe/London", label: msg("伦敦时间"), short: msg("伦敦时间") },
-  { id: "Europe/Paris", label: msg("中欧时间（巴黎、柏林、阿姆斯特丹）"), short: msg("中欧时间") },
-  { id: "Asia/Shanghai", label: msg("北京时间"), short: msg("北京时间") },
-  { id: "Asia/Tokyo", label: msg("东京时间"), short: msg("东京时间") },
-  { id: "Asia/Singapore", label: msg("新加坡时间"), short: msg("新加坡时间") },
-  { id: "Australia/Sydney", label: msg("悉尼时间"), short: msg("悉尼时间") },
+  { id: "America/Los_Angeles", label: msg("time.pacific_time_san_francisco_los_angeles"), short: msg("time.pacific_time") },
+  { id: "America/Denver", label: msg("time.mountain_time_denver_salt_lake_city"), short: msg("time.mountain_time") },
+  { id: "America/Chicago", label: msg("time.central_time_chicago_houston_dallas"), short: msg("time.central_time") },
+  { id: "America/New_York", label: msg("time.eastern_time_new_york_boston_washington"), short: msg("time.eastern_time") },
+  { id: "Pacific/Honolulu", label: msg("time.hawaii_time"), short: msg("time.hawaii_time") },
+  { id: "Europe/London", label: msg("time.london_time"), short: msg("time.london_time") },
+  { id: "Europe/Paris", label: msg("time.central_european_time_paris_berlin_amsterdam"), short: msg("time.central_european_time") },
+  { id: "Asia/Shanghai", label: msg("time.beijing_time"), short: msg("time.beijing_time") },
+  { id: "Asia/Tokyo", label: msg("time.tokyo_time"), short: msg("time.tokyo_time") },
+  { id: "Asia/Singapore", label: msg("time.singapore_time"), short: msg("time.singapore_time") },
+  { id: "Australia/Sydney", label: msg("time.sydney_time"), short: msg("time.sydney_time") },
 ] as const;
 
 export const DEFAULT_TIME_ZONE = "America/Los_Angeles";

@@ -6,13 +6,13 @@ export function HowToJoin({ chapter }: { chapter: Chapter }) {
   const email = chapter.settings.contactEmail;
   if (chapter.kind === "network") {
     return (
-      <>{tr("加入任何一个校友会后即可进入。校友会采用邀请制：可以在当地校友会的微信群里请校友发一个邀请链接，或者发邮件给当地校友会的管理邮箱。")}<a href="/">{tr("查看各地校友会")}</a></>
+      <>{tr("ui.join_any_chapter_to_get_in_joining")}<a href="/">{tr("ui.see_all_chapters")}</a></>
     );
   }
   return (
     <>
-      {tr("校友会采用邀请制：可以在本会的微信群里请任何一位已加入的校友发一个邀请链接")}
-      {email ? <>{tr("，或者发邮件到 ")}<a href={`mailto:${email}`}>{email}</a>{tr(" 说明您的年级和专业")}</> : tr("，或者联系本会理事")}{tr("。")}
+      {tr("ui.joining_is_by_invitation_ask_any_member")}
+      {email ? <>{tr("ui.or_email")}<a href={`mailto:${email}`}>{email}</a>{tr("ui.with_a_few_words_about_yourself")}</> : tr("ui.or_contact_this_chapter_s_organisers")}{tr("common.period")}
     </>
   );
 }

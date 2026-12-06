@@ -8,14 +8,14 @@ import { CommunityIntro } from "@/components/community/Intro";
 import { communityMember, networkViewer } from "./member";
 
 export async function generateMetadata() {
-  if (await networkViewer()) return { title: tr("全球校友社区") };
-  if (await communityMember()) return { title: tr("校友社区") };
+  if (await networkViewer()) return { title: tr("common.global_community") };
+  if (await communityMember()) return { title: tr("common.community") };
   // Not signed in: a link to something shared with every chapter may show its title.
   const linked = (await currentPath("")).match(/^\/community\/(t|e)\/([0-9a-f-]{36})/i);
   const [teaser] = linked
     ? await db()<{ title: string }[]>`select title from shared_teaser(${linked[1] === "t" ? linked[2] : null}, ${linked[1] === "e" ? linked[2] : null})`
     : [];
-  return { title: teaser?.title ?? tr("校友社区") };
+  return { title: teaser?.title ?? tr("common.community") };
 }
 
 /**

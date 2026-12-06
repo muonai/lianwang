@@ -59,24 +59,24 @@ export async function createTopicAction(form: FormData) {
   const result = await asMember(async (tx, m) => {
     const [space] = await tx<{ id: string; with_title: boolean; max_audience: string; admins_only: boolean }[]>`
       select id, with_title, max_audience, admins_only from spaces where chapter_id = ${m.chapterId} and slug = ${slug} and kind = 'posts'`;
-    if (m.muted) return tr("你在本会已被管理员禁言，暂时不能发帖、回复或发起活动。");
-    if (!space || (space.admins_only && !m.isAdmin)) return tr("找不到这个版块。");
+    if (m.muted) return tr("community.an_admin_has_muted_you_in_this");
+    if (!space || (space.admins_only && !m.isAdmin)) return tr("community.that_space_does_not_exist");
     // A post can be narrower than its space, never wider.
     const audience = space.max_audience === "network" && form.get("audience") !== "chapter" ? "network" : "chapter";
-    if (!body || (space.with_title && !title)) return slug === "groups" ? tr("请填写小组名称和介绍。") : space.with_title ? tr("请填写标题和正文。") : tr("请填写内容。");
+    if (!body || (space.with_title && !title)) return slug === "groups" ? tr("community.add_a_group_name_and_a_description") : space.with_title ? tr("community.add_a_title_and_some_text") : tr("community.write_something_first");
     const [{ n }] = await tx<{ n: number }[]>`
       select count(*)::int as n from topics where chapter_id = ${m.chapterId} and author_id = ${m.personId} and created_at > now() - interval '1 hour'`;
-    if (n >= TOPICS_PER_HOUR) return tr("发帖太频繁了，请稍后再试。");
+    if (n >= TOPICS_PER_HOUR) return tr("community.you_are_posting_too_often_try_again");
     const label = isLabel(form.get("label")) ? String(form.get("label")) : null;
     // Only a forum post can belong to a group. The database checks the group is one of this chapter's.
     const group = slug === "forum" && isUuid(text(form, "group", 40)) ? text(form, "group", 40) : null;
-    if (group && !(await listGroups(tx, m.chapterId)).some((g) => g.id === group)) return tr("这个小组已结束，不再接受新帖子。");
+    if (group && !(await listGroups(tx, m.chapterId)).some((g) => g.id === group)) return tr("community.this_group_has_ended_and_takes_no");
     await tx`insert into topics (chapter_id, space_id, author_id, title, body_md, images, audience, label, group_id)
              values (${m.chapterId}, ${space.id}, ${m.personId}, ${space.with_title ? title : ""}, ${body}, ${tx.json(imagesOf(form) as never)}, ${audience}, ${label}, ${group})`;
     await settleAgentItem(tx, m, form.get("agent_item"));
     return null;
   });
-  redirect(withQuery(back, result ? { error: result } : { notice: slug === "groups" ? tr("小组已创建。现在可以在小组里发帖，或把它分享到微信群。") : tr("已发布。") }));
+  redirect(withQuery(back, result ? { error: result } : { notice: slug === "groups" ? tr("community.group_created_you_can_now_post_in") : tr("community.posted") }));
 }
 
 /**
@@ -94,7 +94,7 @@ export async function updateTopicAction(form: FormData) {
   const images = form.getAll("image").map(String).filter((v) => IMAGE_PATH.test(v)).slice(0, MAX_IMAGES);
   const saved = await asMember(async (tx, m) => {
     const [row] = await tx<{ author_id: string; is_group: boolean }[]>`
-      update topics t set body_md = ${body}, title = case when t.title = '' then '' else ${title || tr("（无标题）")} end,
+      update topics t set body_md = ${body}, title = case when t.title = '' then '' else ${title || tr("community.untitled")} end,
                           images = ${tx.json(images as never)}, updated_at = now()
       from spaces s
       where s.id = t.space_id and t.chapter_id = ${m.chapterId} and t.id = ${id} and t.deleted_at is null
@@ -107,7 +107,7 @@ export async function updateTopicAction(form: FormData) {
     }
     return row;
   });
-  redirect(withQuery(back, saved ? { notice: saved.is_group ? tr("小组信息已保存。") : tr("已保存。") } : { error: tr("无法保存。") }));
+  redirect(withQuery(back, saved ? { notice: saved.is_group ? tr("community.group_details_saved") : tr("common.saved") } : { error: tr("community.that_could_not_be_saved") }));
 }
 
 /** Authors delete their own posts; admins can delete any, and that is written to the audit log. */
@@ -124,7 +124,7 @@ export async function deleteTopicAction(form: FormData) {
       await audit(tx, { chapterId: m.chapterId, actorId: m.personId, actorKind: m.actorKind, action: "topic.deleted", target: id });
     }
   });
-  redirect(withQuery(backOf(form), { notice: tr("帖子已删除。") }));
+  redirect(withQuery(backOf(form), { notice: tr("community.post_deleted") }));
 }
 
 export async function pinTopicAction(form: FormData) {
@@ -161,10 +161,10 @@ export async function setAudienceAction(form: FormData) {
     }
     return Boolean(row);
   });
-  redirect(withQuery(`/community/t/${id}`, done ? { notice: to === "network" ? tr("现在各地校友都能看到和回复。") : tr("现在仅本会成员能看到和回复。") } : { error: tr("无法更改。") }));
+  redirect(withQuery(`/community/t/${id}`, done ? { notice: to === "network" ? tr("community.everyone_in_every_chapter_can_now_see") : tr("community.only_members_of_this_chapter_can_now") } : { error: tr("community.that_could_not_be_changed") }));
 }
 
-/** 已解决: the author (or an admin) marks a question or listing as done. */
+/** Resolved: the author (or an admin) marks a question or listing as done. */
 /** An admin marks a photo from a post as one of the site's own pictures, so it can be used on public pages. */
 export async function addToLibraryAction(form: FormData) {
   const tr = await getTr();
@@ -178,7 +178,7 @@ export async function addToLibraryAction(form: FormData) {
         return Boolean(row);
       })
     : false;
-  redirect(withQuery("/community/photos", done ? { notice: tr("已加入图片库。到“管理 → 图片”可以复制它的地址。") } : { error: tr("这张照片不是在本会上传的，不能加入图片库。") }));
+  redirect(withQuery("/community/photos", done ? { notice: tr("community.added_to_the_picture_library_copy_its") } : { error: tr("community.this_photo_was_not_uploaded_in_this") }));
 }
 
 export async function toggleResolvedAction(form: FormData) {
@@ -197,19 +197,19 @@ export async function createReplyAction(form: FormData) {
   const eventId = text(form, "event", 40);
   const body = text(form, "body", 3000);
   const back = backOf(form);
-  if ((!isUuid(topicId) && !isUuid(eventId)) || !body) redirect(withQuery(back, { error: tr("请填写回复内容。") }));
+  if ((!isUuid(topicId) && !isUuid(eventId)) || !body) redirect(withQuery(back, { error: tr("community.write_a_reply_first") }));
   const error = await asMember(async (tx, m) => {
     const [{ n }] = await tx<{ n: number }[]>`
       select count(*)::int as n from replies where chapter_id = ${m.chapterId} and author_id = ${m.personId} and created_at > now() - interval '1 hour'`;
-    if (m.muted) return tr("你在本会已被管理员禁言，暂时不能发帖、回复或发起活动。");
-    if (n >= REPLIES_PER_HOUR) return tr("回复太频繁了，请稍后再试。");
+    if (m.muted) return tr("community.an_admin_has_muted_you_in_this");
+    if (n >= REPLIES_PER_HOUR) return tr("community.you_are_replying_too_often_try_again");
     if (isUuid(topicId)) {
       const [t] = await tx`update topics set last_activity_at = now() where chapter_id = ${m.chapterId} and id = ${topicId} and deleted_at is null returning id`;
-      if (!t) return tr("帖子不存在。");
+      if (!t) return tr("community.that_post_no_longer_exists");
       await tx`insert into replies (chapter_id, topic_id, author_id, body_md) values (${m.chapterId}, ${topicId}, ${m.personId}, ${body})`;
     } else {
       const [e] = await tx`select id from events where chapter_id = ${m.chapterId} and id = ${eventId}`;
-      if (!e) return tr("活动不存在。");
+      if (!e) return tr("community.that_event_no_longer_exists");
       await tx`insert into replies (chapter_id, event_id, author_id, body_md) values (${m.chapterId}, ${eventId}, ${m.personId}, ${body})`;
     }
     await settleAgentItem(tx, m, form.get("agent_item"));
@@ -243,7 +243,7 @@ export async function deleteReplyAction(form: FormData) {
   redirect(backOf(form));
 }
 
-/** 我会去: a social signal among members. Registration itself stays on Luma. */
+/** I'm going: a social signal among members. Registration itself stays on Luma. */
 export async function toggleAttendAction(form: FormData) {
   const eventId = text(form, "event", 40);
   if (!isUuid(eventId)) redirect("/community");
@@ -283,7 +283,7 @@ export async function createEventAction(form: FormData) {
   const tr = await getTr();
   const ctx = await getContext();
   const f = eventFields(form, Boolean(ctx && can(ctx.viewer, "community.moderate")), timeZoneOr(ctx?.chapter.settings.timezone));
-  if (!f.title || !f.local) redirect(withQuery("/community/e/new", { error: tr("请填写活动名称和时间。") }));
+  if (!f.title || !f.local) redirect(withQuery("/community/e/new", { error: tr("community.add_a_name_and_a_time") }));
   const id = await asMember(async (tx, m) => {
     if (m.muted) return null;
     const [row] = await tx<{ id: string }[]>`
@@ -296,9 +296,9 @@ export async function createEventAction(form: FormData) {
     await settleAgentItem(tx, m, form.get("agent_item"));
     return row.id;
   });
-  if (!id) redirect(withQuery("/community/e/new", { error: tr("你在本会已被管理员禁言，暂时不能发帖、回复或发起活动。") }));
+  if (!id) redirect(withQuery("/community/e/new", { error: tr("community.an_admin_has_muted_you_in_this") }));
   invalidateSite((await getContext())!.chapter.id);
-  redirect(withQuery(`/community/e/${id}`, { notice: tr("活动已发布。分享到微信群，让更多校友看到。") }));
+  redirect(withQuery(`/community/e/${id}`, { notice: tr("community.event_published_share_it_in_a_wechat") }));
 }
 
 export async function updateEventAction(form: FormData) {
@@ -307,14 +307,14 @@ export async function updateEventAction(form: FormData) {
   if (!isUuid(id)) redirect("/community");
   const ctx = await getContext();
   const f = eventFields(form, Boolean(ctx && can(ctx.viewer, "community.moderate")), timeZoneOr(ctx?.chapter.settings.timezone));
-  if (!f.title || !f.local) redirect(withQuery(`/community/e/${id}`, { edit: "1", error: tr("请填写活动名称和时间。") }));
+  if (!f.title || !f.local) redirect(withQuery(`/community/e/${id}`, { edit: "1", error: tr("community.add_a_name_and_a_time") }));
   await asMember(async (tx, m) => {
     await tx`update events set title = ${f.title}, starts_at = (${f.local}::text::timestamp at time zone ${f.zone}), timezone = ${f.zone},
                location = ${f.location}, luma_url = ${f.luma}, summary = ${f.summary}, details_md = ${f.details}, visibility = ${f.visibility}, cover_url = ${f.cover}
              where chapter_id = ${m.chapterId} and id = ${id} and (created_by = ${m.personId} or ${m.isAdmin})`;
   });
   invalidateSite(ctx!.chapter.id);
-  redirect(withQuery(`/community/e/${id}`, { notice: tr("已保存。") }));
+  redirect(withQuery(`/community/e/${id}`, { notice: tr("common.saved") }));
 }
 
 /** The organiser cancels their own event; an admin can remove any, and that is logged. */
@@ -331,11 +331,11 @@ export async function deleteEventAction(form: FormData) {
     }
   });
   invalidateSite((await getContext())!.chapter.id);
-  redirect(withQuery("/community/s/events", { notice: tr("活动已取消。") }));
+  redirect(withQuery("/community/s/events", { notice: tr("community.event_cancelled") }));
 }
 
 /**
- * 申请加入 for someone who is already a member of another chapter. They do not
+ * Apply to join for someone who is already a member of another chapter. They do not
  * need to prove they are an alumnus again, but this chapter's admins decide.
  * (An invitation from a member of this chapter still admits them at once.)
  */
@@ -354,11 +354,11 @@ export async function requestJoinAction() {
   if (to) {
     await sendEmail({
       to,
-      subject: tr("{0} 申请加入{1}", [person.name, ctx.chapter.name]),
-      text: tr("{0}（{1}级 {2}）已经是其他校友会的成员，现在申请加入{3}。\n\n请管理员到“管理 → 成员与邀请”批准或拒绝。", [person.name, person.admission_year ?? "?", person.major ?? "", ctx.chapter.name]),
+      subject: tr("community.applied_to_join", [person.name, ctx.chapter.name]),
+      text: tr("community.is_already_a_member_of_another_chapter", [person.name, person.admission_year ?? "?", person.major ?? "", ctx.chapter.name]),
     }).catch(() => {});
   }
-  redirect(withQuery("/community", { notice: tr("申请已提交，本会管理员批准后您就能进入。") }));
+  redirect(withQuery("/community", { notice: tr("community.application_submitted_you_will_get_in_once") }));
 }
 
 /** Admins rename a space and, for a page space, edit what it says. */
@@ -367,14 +367,14 @@ export async function saveSpaceAction(form: FormData) {
   const slug = text(form, "slug", 80);
   const name = text(form, "name", 20);
   const back = `/community/s/${slug}`;
-  if (!name) redirect(withQuery(back, { edit: "1", error: tr("名称不能为空。") }));
+  if (!name) redirect(withQuery(back, { edit: "1", error: tr("community.a_name_is_required") }));
   await asMember(async (tx, m) => {
     if (!m.isAdmin) return;
     await tx`update spaces set name = ${name}, body_md = case when kind in ('page', 'posts') then ${text(form, "body", 20000)} else body_md end
              where chapter_id = ${m.chapterId} and slug = ${slug}`;
     await audit(tx, { chapterId: m.chapterId, actorId: m.personId, actorKind: m.actorKind, action: "space.saved", target: slug });
   });
-  redirect(withQuery(back, { notice: tr("已保存。") }));
+  redirect(withQuery(back, { notice: tr("common.saved") }));
 }
 
 // ---------- what a person's AI agent prepared ----------
@@ -385,7 +385,7 @@ export async function discardAgentItemAction(form: FormData) {
     await tx`update agent_items set status = 'discarded', decided_at = now()
              where chapter_id = ${m.chapterId} and person_id = ${m.personId} and id = ${text(form, "id", 40)} and status = 'waiting'`;
   });
-  redirect(withQuery("/community/waiting", { notice: tr("已丢弃。") }));
+  redirect(withQuery("/community/waiting", { notice: tr("community.discarded") }));
 }
 
 /**
@@ -420,5 +420,5 @@ export async function openPreparedAction(form: FormData) {
     await tx`update agent_items set payload = payload || ${tx.json({ id: row.id } as never)} where id = ${id}`;
     return `/admin/pages/${row.id}?from=${id}`;
   });
-  redirect(to ?? withQuery("/community/waiting", { error: tr("这一项已经处理过了。") }));
+  redirect(to ?? withQuery("/community/waiting", { error: tr("community.this_item_has_already_been_dealt_with") }));
 }

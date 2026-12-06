@@ -11,7 +11,7 @@ import { Notice, flash } from "@/components/Notice";
 import { createPersonalInviteAction, revokeOwnInviteAction } from "../actions";
 
 export async function generateMetadata() {
-  return { title: (await getTr())("邀请校友") };
+  return { title: (await getTr())("common.invite_members") };
 }
 
 export default async function Invite({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -31,22 +31,22 @@ export default async function Invite({ searchParams }: { searchParams: Promise<R
   return (
     <div className="mx-auto max-w-2xl grid gap-6">
       <section className="card">
-        <h1 className="text-xl font-bold mb-2">{tr("邀请校友加入")}{chapter.name}</h1>
+        <h1 className="text-xl font-bold mb-2">{tr("me.invite_members_to")}{chapter.name}</h1>
         <Notice error={error} notice={notice} />
-        <p className="text-sm mb-4">{tr("生成一个邀请链接，发给您认识的校友。每个链接最多可邀请 ")}{PERSONAL_MAX_USES}{tr(" 人，")}{PERSONAL_DAYS}{tr(" 天内有效。对方加入后，系统会记录是您邀请的。")}</p>
+        <p className="text-sm mb-4">{tr("me.create_an_invitation_link_and_send_it")}{PERSONAL_MAX_USES}{tr("me.people_and_lasts")}{PERSONAL_DAYS}{tr("me.days_the_record_will_show_that_you")}</p>
         {link && (
           <div className="notice notice-ok mb-4">
-            <div className="text-sm mb-1">{tr("新的邀请链接（只显示这一次，请现在复制）：")}</div>
+            <div className="text-sm mb-1">{tr("me.your_new_invitation_link_shown_only_once")}</div>
             <code data-testid="invite-link" className="block break-all select-all text-sm">{link}</code>
           </div>
         )}
-        <form action={createPersonalInviteAction}><button className="btn" type="submit">{tr("生成邀请链接")}</button></form>
+        <form action={createPersonalInviteAction}><button className="btn" type="submit">{tr("me.create_invitation_link")}</button></form>
       </section>
       {invitations.length > 0 && (
         <section className="card overflow-x-auto">
-          <h2 className="font-bold mb-2">{tr("我生成的链接")}</h2>
+          <h2 className="font-bold mb-2">{tr("me.links_i_created")}</h2>
           <table className="grid-table">
-            <thead><tr><th>{tr("生成时间")}</th><th>{tr("已使用")}</th><th>{tr("状态")}</th><th></th></tr></thead>
+            <thead><tr><th>{tr("common.created")}</th><th>{tr("common.used")}</th><th>{tr("common.status")}</th><th></th></tr></thead>
             <tbody>
               {invitations.map((inv) => {
                 const state = invitationState(inv);
@@ -56,7 +56,7 @@ export default async function Invite({ searchParams }: { searchParams: Promise<R
                     <td>{inv.used_count} / {inv.max_uses}</td>
                     <td>{tr(STATE_LABEL[state])}</td>
                     <td>{state === "valid" && (
-                      <form action={revokeOwnInviteAction}><input type="hidden" name="id" value={inv.id} /><ConfirmSubmit className="btn btn-sm btn-danger" label={tr("撤销")} question={tr("撤销后这个链接立即失效。")} /></form>
+                      <form action={revokeOwnInviteAction}><input type="hidden" name="id" value={inv.id} /><ConfirmSubmit className="btn btn-sm btn-danger" label={tr("common.revoke")} question={tr("common.the_link_stops_working_at_once")} /></form>
                     )}</td>
                   </tr>
                 );

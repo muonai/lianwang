@@ -9,12 +9,12 @@ export async function handleImageUpload(req: Request, action: Action, opts: { li
   const ctx = await getContext();
   const tr = await getTr();
   const person = ctx?.session?.person;
-  if (!ctx || !person || !can(ctx.viewer, action)) return Response.json({ error: tr("没有权限") }, { status: 403 });
+  if (!ctx || !person || !can(ctx.viewer, action)) return Response.json({ error: tr("upload.not_allowed") }, { status: 403 });
   const file = (await req.formData()).get("file");
-  if (!(file instanceof File)) return Response.json({ error: tr("没有收到文件") }, { status: 400 });
+  if (!(file instanceof File)) return Response.json({ error: tr("upload.no_file_received") }, { status: 400 });
   const ext = IMAGE_TYPES[file.type];
-  if (!ext) return Response.json({ error: tr("只支持 PNG、JPG、WebP、GIF 图片") }, { status: 400 });
-  if (file.size > MAX_UPLOAD_BYTES) return Response.json({ error: tr("图片不能超过 {0}MB", [MAX_UPLOAD_MB]) }, { status: 400 });
+  if (!ext) return Response.json({ error: tr("upload.only_png_jpg_webp_and_gif_pictures") }, { status: 400 });
+  if (file.size > MAX_UPLOAD_BYTES) return Response.json({ error: tr("upload.pictures_must_be_mb_or_smaller", [MAX_UPLOAD_MB]) }, { status: 400 });
   const id = crypto.randomUUID();
   const key = `${ctx.chapter.id}/${id}.${ext}`;
   await putObject(key, new Uint8Array(await file.arrayBuffer()), file.type);

@@ -1,5 +1,6 @@
 "use client";
 import { useTr } from "@/i18n/client";
+import { groupName } from "@/lib/spaces";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -10,7 +11,7 @@ const TABS = ["/community", "/community/s/forum", "/community/s/groups", "/commu
 
 function isCurrent(pathname: string, href: string) {
   if (!href.startsWith("/") || href === "/") return false;
-  // 动态 and 我的档案 have other items beneath their addresses, so they match exactly.
+  // the feed and My profile have other items beneath their addresses, so they match exactly.
   return href === "/community" || href === "/me" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 }
 
@@ -23,11 +24,11 @@ export function SideNav({ items }: { items: NavItem[] }) {
   const chips = useRef<HTMLDivElement>(null);
   useEffect(() => { chips.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: "center", block: "nearest" }); }, [pathname]);
   return (
-    <nav aria-label={tr("社区导航")}>
+    <nav aria-label={tr("community.community_navigation")}>
       <div className="hidden lg:block">
         {groups.map((g) => (
           <div key={g}>
-            {g && <div className="side-group">{tr(g)}</div>}
+            {g && <div className="side-group">{groupName(tr, g)}</div>}
             {items.filter((i) => i.group === g).map((i) => (
               <a key={i.href} href={i.href} className="side-link" aria-current={isCurrent(pathname, i.href) ? "page" : undefined}>
                 {i.icon}
@@ -49,7 +50,7 @@ export function SideNav({ items }: { items: NavItem[] }) {
         {TABS.map((href) => items.find((i) => i.href === href)).filter((i) => i !== undefined).map((i) => (
           <a key={i.href} href={i.href} aria-current={isCurrent(pathname, i.href) ? "page" : undefined}>
             {i.icon}
-            <span>{i.href === "/me" ? tr("我的") : i.label}</span>
+            <span>{i.href === "/me" ? tr("community.me") : i.label}</span>
           </a>
         ))}
       </div>
