@@ -5,9 +5,9 @@ import { requireCan } from "@/lib/guard";
 import { invitationState, STATE_LABEL, type Invitation } from "@/lib/invitations";
 import { getHost, urlOn } from "@/lib/tenant";
 import { Notice, flash } from "@/components/Notice";
-import { createGroupInviteAction, decideJoinRequestAction, previewInvitesAction, removeMemberAction, revokeInvitationAction, sendBatchInvitesAction, setRoleAction } from "../actions";
+import { createGroupInviteAction, decideJoinRequestAction, previewInvitesAction, removeMemberAction, revokeInvitationAction, sendBatchInvitesAction, setMutedAction, setRoleAction } from "../actions";
 
-type MemberRow = { person_id: string; name: string; admission_year: number | null; major: string | null; role: string; joined_at: Date; inviter: string | null };
+type MemberRow = { person_id: string; name: string; admission_year: number | null; major: string | null; role: string; joined_at: Date; inviter: string | null; muted: boolean };
 
 export default async function AdminMembers({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -26,7 +26,7 @@ export default async function AdminMembers({ searchParams }: { searchParams: Pro
           select output from drafts where chapter_id = ${chapter.id} and id = ${previewId} and kind = 'invite_list' and status = 'drafted'`)[0]?.output ?? null)
       : null,
     members: [...(await tx<MemberRow[]>`
-      select m.person_id, p.name, p.admission_year, p.major, m.role, m.joined_at, i.name as inviter
+      select m.person_id, p.name, p.admission_year, p.major, m.role, m.joined_at, i.name as inviter, m.muted_at is not null as muted
       from memberships m join persons p on p.id = m.person_id left join persons i on i.id = m.invited_by
       where m.chapter_id = ${chapter.id} and m.status = 'active' order by m.joined_at desc`)],
     invitations: [...(await tx<(Invitation & { creator: string | null })[]>`
@@ -112,7 +112,7 @@ export default async function AdminMembers({ searchParams }: { searchParams: Pro
           <tbody>
             {members.map((m) => (
               <tr key={m.person_id}>
-                <td className="font-semibold"><a href={`/directory/${m.person_id}`}>{m.name}</a></td>
+                <td className="font-semibold"><a href={`/directory/${m.person_id}`}>{m.name}</a>{m.muted && <span className="text-xs font-normal ml-2 px-2 py-0.5 rounded-full border" style={{ borderColor: "var(--line)" }} data-testid="muted">{tr("已禁言")}</span>}</td>
                 <td>{[m.admission_year ? tr("{0}级", [m.admission_year]) : null, m.major].filter(Boolean).join(" · ")}</td>
                 <td>{m.inviter ?? (m.role === "admin" ? "—" : tr("申请加入，管理员批准"))}</td>
                 <td className="whitespace-nowrap">{m.joined_at.toLocaleDateString(locale())}</td>
@@ -124,6 +124,11 @@ export default async function AdminMembers({ searchParams }: { searchParams: Pro
                         <input type="hidden" name="person_id" value={m.person_id} />
                         <input type="hidden" name="role" value={m.role === "admin" ? "member" : "admin"} />
                         <button className="btn btn-sm btn-ghost" type="submit">{m.role === "admin" ? tr("取消管理员") : tr("设为管理员")}</button>
+                      </form>
+                      <form action={setMutedAction}>
+                        <input type="hidden" name="person_id" value={m.person_id} />
+                        <input type="hidden" name="muted" value={m.muted ? "0" : "1"} />
+                        <button className="btn btn-sm btn-ghost" type="submit">{m.muted ? tr("解除禁言") : tr("禁言")}</button>
                       </form>
                       <form action={removeMemberAction}>
                         <input type="hidden" name="person_id" value={m.person_id} />

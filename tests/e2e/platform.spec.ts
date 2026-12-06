@@ -95,7 +95,7 @@ test("a visitor who opens 校友社区 gets an introduction and a sign-in button
 test("a member signs in and lands on the feed, which opens with the welcome", async ({ browser }) => {
   const admin = await signedIn(browser, "bay", ADMIN);
   await expect(admin.getByRole("heading", { name: "动态" })).toBeVisible();
-  await expect(admin.getByRole("navigation", { name: "社区导航" }).getByRole("link")).toHaveText(["动态", "欢迎", "打个招呼", "论坛", "兴趣小组", "活动", "照片", "成员", "我的档案", "邀请校友", "全球校友社区"]);
+  await expect(admin.getByRole("navigation", { name: "社区导航" }).getByRole("link")).toHaveText(["动态", "欢迎", "打个招呼", "论坛", "兴趣小组", "活动", "照片", "成员", "我的档案", "邀请校友", "连接 AI 助手", "全球校友社区"]);
   await expect(admin.getByTestId("welcome-card")).toContainText("欢迎来到示例大学湾区校友会的校友社区");
   await expect(admin.getByRole("heading", { name: "新加入的校友" })).toBeVisible();
 });
@@ -1418,4 +1418,200 @@ test("a site of public pages only: no community, no sign-in link, not listed as 
   const tabs = onSite.getByRole("navigation", { name: "管理导航" });
   await expect(tabs.getByRole("link", { name: "页面" })).toBeVisible();
   await expect(tabs.getByRole("link", { name: "成员与邀请" })).toHaveCount(0);
+});
+
+// ---------- agent access: a person's own AI agent, connected to their chapter ----------
+
+/** Asks the site the way an agent would, from a page on that site, and returns status, text and the fingerprint. */
+async function ask(p: Page, url: string, init?: { method?: string; body?: unknown; etag?: string }) {
+  return p.evaluate(async ([u, i]) => {
+    const res = await fetch(u, {
+      method: i?.method ?? "GET",
+      headers: { ...(i?.body ? { "Content-Type": "application/json" } : {}), ...(i?.etag ? { "If-None-Match": i.etag } : {}) },
+      body: i?.body ? JSON.stringify(i.body) : undefined,
+    });
+    return { status: res.status, text: await res.text(), etag: res.headers.get("etag") ?? "" };
+  }, [url, init] as const);
+}
+
+async function connect(p: Page, where: string, name: string, canPrepare: boolean): Promise<string> {
+  await p.goto(site(where, "/me/agents"));
+  await p.getByLabel("给这个连接起个名字").fill(name);
+  if (canPrepare) await p.getByLabel("也允许它替我准备帖子、回复和活动（都要我确认后才会发出）").check();
+  await p.getByRole("button", { name: "新建连接" }).click();
+  const link = await p.getByTestId("agent-link").locator("code").innerText();
+  expect(link).toMatch(new RegExp(`^http://${where}\\.localhost:3100/agent/[A-Za-z0-9_-]{20,}$`));
+  return link;
+}
+
+test("a member connects their own agent: it reads what they can read, efficiently, and nothing private", async ({ browser }) => {
+  const member = await signedIn(browser, "bay", MED_ADMIN); // an ordinary member of 湾区
+  const link = await connect(member, "bay", "我的早间助手", true);
+  await expect(member.getByTestId("agent-connections")).toContainText("我的早间助手");
+  await expect(member.getByTestId("agent-connections")).toContainText("可以读，也可以准备");
+
+  // The address itself tells the agent who it acts for, the rules, and what it can ask.
+  const about = await ask(member, link);
+  expect(about.status).toBe(200);
+  for (const part of ["医学院管理员", "示例大学湾区校友会", "cannot send, publish or delete", "/events", "?since=", "/prepare", "forum"]) expect(about.text).toContain(part);
+  expect(about.text).not.toContain("/site"); // an admin's agent only
+
+  // Coming events, with the time given three ways and whether its person is going.
+  const events = await ask(member, `${link}/events`);
+  const list = JSON.parse(events.text) as { title: string; starts_at: string; time_zone: string; local_time: string; you_are_going: boolean; url: string | null }[];
+  const reading = list.find((e) => e.title === "读书会：三月共读")!;
+  expect(reading).toMatchObject({ starts_at: "2027-03-14T18:00:00.000Z", time_zone: "America/New_York", local_time: "2027-03-14T14:00", you_are_going: false });
+  // "Nothing new since" is an empty list, and an answer the agent already has costs nothing.
+  expect((await ask(member, `${link}/events?since=2100-01-01T00:00:00Z`)).text).toBe("[]");
+  expect((await ask(member, `${link}/events`, { etag: events.etag })).status).toBe(304);
+  expect((await ask(member, `${link}/calendar.ics`)).text).toContain("SUMMARY:读书会：三月共读");
+
+  // Posts and news, never an email address.
+  const posts = await ask(member, `${link}/posts`);
+  expect(JSON.parse(posts.text).length).toBeGreaterThan(0);
+  expect(posts.text).toContain("周末金门公园野餐");
+  for (const answer of [about, events, posts, await ask(member, `${link}/news`), await ask(member, `${link}/pages`)]) expect(answer.text).not.toContain("@example.org");
+  // What only an admin's agent may read is refused, in a sentence.
+  const site_ = await ask(member, `${link}/site`);
+  expect(site_.status).toBe(403);
+  expect(JSON.parse(site_.text).error).toContain("Only an admin");
+
+  // The key works on its own chapter's address and nowhere else.
+  const elsewhere = await signedIn(browser, "med", MED_ADMIN);
+  await elsewhere.goto(site("med", "/community"));
+  expect((await ask(elsewhere, link.replace("bay.localhost", "med.localhost"))).status).toBe(404);
+});
+
+test("an agent prepares; its person reviews in the ordinary form and sends", async ({ browser }) => {
+  const member = await signedIn(browser, "bay", MED_ADMIN);
+  const link = await connect(member, "bay", "发帖助手", true);
+
+  const made = await ask(member, `${link}/prepare`, { method: "POST", body: { kind: "post", title: "周六谁一起爬山", text: "打算去 Mission Peak，早上八点出发。" } });
+  expect(made.status).toBe(201);
+  expect(JSON.parse(made.text)).toMatchObject({ status: "waiting" });
+  expect((await ask(member, `${link}/posts`)).text).not.toContain("周六谁一起爬山"); // nobody can see it yet
+
+  // A mark in the menu says something is waiting; the member opens it, changes it, and sends it.
+  await member.goto(site("bay", "/community"));
+  await member.getByRole("navigation", { name: "社区导航" }).getByRole("link", { name: "待我确认（1）" }).first().click();
+  await expect(member.getByTestId("waiting")).toContainText("周六谁一起爬山");
+  await expect(member.getByTestId("waiting")).toContainText("发帖助手");
+  await member.getByRole("link", { name: "查看并发出" }).click();
+  const form = member.getByTestId("prepared-post");
+  await expect(form.getByLabel("标题")).toHaveValue("周六谁一起爬山");
+  await form.getByLabel("正文").fill("打算去 Mission Peak，早上八点出发，可以拼车。");
+  await form.getByRole("button", { name: "发布" }).click();
+  await expect(member.getByRole("status")).toHaveText("已发布。");
+  await expect(member.getByTestId("topic").filter({ hasText: "周六谁一起爬山" })).toContainText("可以拼车");
+  await expect(member.getByRole("navigation", { name: "社区导航" }).getByRole("link", { name: /待我确认/ })).toHaveCount(0);
+
+  // An event and "I'm going" wait the same way; nothing is sent without the member.
+  const events = JSON.parse((await ask(member, `${link}/events`)).text) as { id: string; title: string }[];
+  const picnic = events.find((e) => e.title === "读书会：三月共读")!;
+  expect((await ask(member, `${link}/prepare`, { method: "POST", body: { kind: "going", event_id: picnic.id } })).status).toBe(201);
+  expect((await ask(member, `${link}/prepare`, { method: "POST", body: { kind: "event", title: "周日羽毛球", start: "2027-04-04 10:00", time_zone: "America/Los_Angeles", location: "Sunnyvale", summary: "双打，新手欢迎。" } })).status).toBe(201);
+  expect((JSON.parse((await ask(member, `${link}/events`)).text) as { title: string; you_are_going: boolean }[]).find((e) => e.title === "读书会：三月共读")!.you_are_going).toBe(false);
+
+  await member.goto(site("bay", "/community/waiting"));
+  await member.getByTestId("waiting").getByRole("listitem").filter({ hasText: "读书会：三月共读" }).getByRole("link", { name: "查看并发出" }).click();
+  await member.getByTestId("prepared-going").getByRole("button", { name: "我会去" }).click();
+  await expect(member.getByTestId("going-list")).toContainText("医学院管理员");
+
+  await member.goto(site("bay", "/community/waiting"));
+  await member.getByRole("link", { name: "查看并发出" }).click();
+  const eventForm = member.getByTestId("event-form");
+  await expect(eventForm.getByLabel("活动名称")).toHaveValue("周日羽毛球");
+  await expect(eventForm.getByLabel("时间", { exact: true })).toHaveValue("2027-04-04T10:00");
+  await eventForm.getByRole("button", { name: "发布活动" }).click();
+  await expect(member.getByTestId("event")).toContainText("周日羽毛球");
+  await member.goto(site("bay", "/community/waiting"));
+  await expect(member.getByText("没有等待确认的内容。")).toBeVisible();
+
+  // A bad request is refused in one sentence the agent can act on.
+  const bad = await ask(member, `${link}/prepare`, { method: "POST", body: { kind: "event", title: "没有时间的活动" } });
+  expect(bad.status).toBe(400);
+  expect(JSON.parse(bad.text).error).toContain("do not guess");
+  // A read-only connection cannot prepare at all.
+  const readOnly = await connect(member, "bay", "只读助手", false);
+  expect((await ask(member, `${readOnly}/prepare`, { method: "POST", body: { kind: "post", title: "x", text: "y" } })).status).toBe(403);
+});
+
+test("an admin mutes a member: neither they nor their agent can post until it is lifted", async ({ browser }) => {
+  const member = await signedIn(browser, "bay", MED_ADMIN);
+  const link = await connect(member, "bay", "话多的助手", true);
+  const admin = await signedIn(browser, "bay", ADMIN);
+  await admin.goto(site("bay", "/admin/members"));
+  const row = admin.getByTestId("members").getByRole("row").filter({ has: admin.getByRole("link", { name: "医学院管理员", exact: true }) });
+  await row.getByRole("button", { name: "禁言", exact: true }).click();
+  await expect(admin.getByRole("status")).toHaveText("已禁言。对方仍可以浏览，但不能发帖、回复或发起活动。");
+  await expect(row.getByTestId("muted")).toBeVisible();
+
+  const refused = await ask(member, `${link}/prepare`, { method: "POST", body: { kind: "post", title: "又一个帖子", text: "……" } });
+  expect(refused.status).toBe(403);
+  expect(JSON.parse(refused.text).error).toContain("muted");
+  expect((await ask(member, `${link}/events`)).status).toBe(200); // reading still works
+
+  // The member themselves is told why.
+  await member.goto(site("bay", "/community"));
+  await member.getByRole("button", { name: "发个帖子…" }).click();
+  const composer = member.getByTestId("composer");
+  await composer.getByLabel("标题").fill("试试看");
+  await composer.getByLabel("正文").fill("还能发吗？");
+  await composer.getByRole("button", { name: "发布" }).click();
+  await expect(member.locator(".notice-err")).toContainText("你在本会已被管理员禁言");
+
+  await row.getByRole("button", { name: "解除禁言" }).click();
+  await expect(admin.getByRole("status")).toHaveText("已解除禁言。");
+  expect((await ask(member, `${link}/prepare`, { method: "POST", body: { kind: "post", title: "又一个帖子", text: "……" } })).status).toBe(201);
+});
+
+test("an admin's agent drafts a page; the admin previews and publishes it; an ended connection is refused", async ({ browser, page }) => {
+  const admin = await signedIn(browser, "bay", ADMIN);
+  const link = await connect(admin, "bay", "建站助手", true);
+
+  // What it needs to write a page that fits the site.
+  const about = JSON.parse((await ask(admin, `${link}/site`)).text) as { name: string; base_styles: string; page_rules: string; pictures: { name: string }[] };
+  expect(about.name).toBe("示例大学湾区校友会");
+  expect(about.base_styles).toContain(".columns-2");
+  expect(about.page_rules).toContain("<site-embed");
+  expect(about.pictures.map((p) => p.name)).toContain("emblem.png");
+
+  const made = await ask(admin, `${link}/prepare`, { method: "POST", body: { kind: "page", title: "春季野餐", address: "picnic", html: '<section class="center"><h2>四月十日，中央公园</h2></section>' } });
+  expect(made.status).toBe(201);
+  expect((await page.goto(site("bay", "/picnic")))?.status()).toBe(404); // nothing exists yet
+
+  await admin.goto(site("bay", "/community/waiting"));
+  await admin.getByTestId("waiting").getByRole("listitem").filter({ hasText: "春季野餐" }).getByRole("button", { name: "打开预览" }).click();
+  await expect(admin.getByText("下面是你的 AI 助手准备的内容，还没有保存。")).toBeVisible();
+  await expect(admin.getByLabel("页面内容（HTML）")).toHaveValue('<section class="center"><h2>四月十日，中央公园</h2></section>');
+  expect((await page.goto(site("bay", "/picnic")))?.status()).toBe(404); // a draft until the admin publishes
+  await admin.getByRole("button", { name: "保存并发布" }).click();
+  await expect(admin.getByRole("status")).toHaveText("已保存并发布。");
+  await page.goto(site("bay", "/picnic"));
+  await expect(body(page).getByRole("heading", { name: "四月十日，中央公园" })).toBeVisible();
+  await admin.goto(site("bay", "/community/waiting"));
+  await expect(admin.getByTestId("waiting").getByRole("listitem").filter({ hasText: "春季野餐" })).toHaveCount(0);
+
+  // The same operations are offered as the Model Context Protocol, at one more address.
+  const rpc = async (method: string, params: unknown, id = 1) => JSON.parse((await ask(admin, `${link}/mcp`, { method: "POST", body: { jsonrpc: "2.0", id, method, params } })).text);
+  const hello = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
+  expect(hello.result).toMatchObject({ protocolVersion: "2025-06-18", serverInfo: { name: "lianwang" }, capabilities: { tools: {} } });
+  expect(hello.result.instructions).toContain("示例大学湾区校友会");
+  const names = ((await rpc("tools/list", {})).result.tools as { name: string }[]).map((t) => t.name);
+  expect(names).toEqual(expect.arrayContaining(["list_events", "list_posts", "read_site", "prepare"]));
+  const called = await rpc("tools/call", { name: "list_events", arguments: {} });
+  expect(called.result.content[0].text).toContain("读书会：三月共读");
+  const refused = await rpc("tools/call", { name: "prepare", arguments: { kind: "event", title: "没有时间" } });
+  expect(refused.result.isError).toBe(true);
+  expect((await ask(admin, `${link}/mcp`, { method: "POST", body: { jsonrpc: "2.0", method: "notifications/initialized" } })).status).toBe(202);
+
+  // The owner ends the connection, and the agent is told what happened and what to do.
+  await admin.goto(site("bay", "/me/agents"));
+  const mine = admin.getByTestId("agent-connections").getByRole("listitem").filter({ hasText: "建站助手" });
+  await mine.getByRole("button", { name: "结束连接" }).click();
+  await mine.getByRole("button", { name: "确认结束连接" }).click();
+  await expect(admin.getByRole("status")).toHaveText("连接已结束，这个助手不能再访问了。");
+  const after = await ask(admin, `${link}/events`);
+  expect(after.status).toBe(401);
+  expect(JSON.parse(after.text).error).toContain("ended by its owner");
 });

@@ -21,6 +21,8 @@ const FIXTURES: Record<string, (chapterId: string) => Record<string, unknown>> =
   memberships: (c) => ({ chapter_id: c, person_id: outsider }),
   pages: (c) => ({ chapter_id: c, slug: `p-${Math.random()}`, title: "x" }),
   page_versions: (c) => ({ chapter_id: c, page_id: ids[c].page, title: "x", html: "<p>x</p>" }),
+  agent_connections: (c) => ({ chapter_id: c, person_id: person, name: "x", key_hash: `k-${c}-${Math.random()}`, expires_at: new Date(Date.now() + 86400000) }),
+  agent_items: (c) => ({ chapter_id: c, person_id: person, kind: "post", payload: "{}" }),
   posts: (c) => ({ chapter_id: c, title: "x" }),
   events: (c) => ({ chapter_id: c, title: "x", starts_at: new Date() }),
   assets: (c) => ({ chapter_id: c, filename: "a.png", content_type: "image/png", size: 1, storage_key: "k" }),
@@ -188,6 +190,21 @@ describe("memberships and the directory", () => {
     expect(stranger).toHaveLength(0);
     const anonymous = await as({ chapterId: bay }, (tx) => tx`select * from directory_memberships()`);
     expect(anonymous).toHaveLength(0);
+  });
+});
+
+describe("agent connections", () => {
+  it("cannot be made, or renewed, to last longer than seven days", async () => {
+    const row = (days: number) => ({ chapter_id: bay, person_id: person, name: "x", key_hash: `cap-${days}-${Math.random()}`, expires_at: new Date(Date.now() + days * 86400000) });
+    await owner`insert into agent_connections ${owner(row(7))}`;
+    await expect(owner`insert into agent_connections ${owner(row(8))}`).rejects.toThrow(/check constraint/);
+    await expect(owner`update agent_connections set expires_at = now() + interval '30 days' where chapter_id = ${bay}`).rejects.toThrow(/check constraint/);
+  });
+
+  it("and what an agent prepared stays inside its chapter, like everything else", async () => {
+    await owner`insert into agent_items (chapter_id, person_id, kind, payload) values (${med}, ${person}, 'post', '{"title": "secret draft"}')`;
+    const seen = await as({ chapterId: bay, personId: person }, (tx) => tx`select 1 from agent_items where payload->>'title' = 'secret draft'`);
+    expect(seen).toHaveLength(0);
   });
 });
 

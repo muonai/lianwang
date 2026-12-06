@@ -15,6 +15,7 @@ import { createInvitation, EMAIL_INVITE_DAYS } from "@/lib/invitations";
 import { parseInviteList } from "@/lib/invite-list";
 import { sendEmail } from "@/lib/email";
 import { deleteObject } from "@/lib/storage";
+import { settleAgentItem } from "@/lib/agent";
 import { timeZoneOr } from "@/lib/timezones";
 import { langOr, translator } from "@/i18n";
 import { getSiteLanguage } from "@/lib/language";
@@ -96,6 +97,7 @@ async function savePage(form: FormData, status: "published" | "draft") {
              show_in_nav = ${form.get("show_in_nav") === "on"}, nav_order = ${Number(form.get("nav_order")) || 0},
              updated_by = ${c.personId}, updated_at = now()
              where chapter_id = ${c.chapterId} and id = ${id}`;
+    await settleAgentItem(tx, c, form.get("agent_item"));
     const hosts = (await tx<{ host: string }[]>`select host from chapter_hosts`).map((h) => h.host);
     const findings = inspectPage(html, hosts);
     await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "page.saved", target: slug, detail: { status, scripts: findings.scripts, loads: findings.loads } });
@@ -220,8 +222,11 @@ export async function savePostAction(form: FormData) {
   const saved = await asAdmin("content.edit", async (tx, c) => {
     const [before] = await tx<{ html: string }[]>`select html from posts where chapter_id = ${c.chapterId} and id = ${id}`;
     if (!before) return null;
-    await tx`update posts set title = ${title}, summary = ${str(form, "summary", 300)}, external_url = ${urlOrNull(str(form, "external_url", 600))}, html = ${html}
+    // A news item an agent prepared stays unpublished until this first save.
+    await tx`update posts set title = ${title}, summary = ${str(form, "summary", 300)}, external_url = ${urlOrNull(str(form, "external_url", 600))}, html = ${html},
+                              published_at = case when published_at = 'infinity' then now() else published_at end
              where chapter_id = ${c.chapterId} and id = ${id}`;
+    await settleAgentItem(tx, c, form.get("agent_item"));
     const hosts = (await tx<{ host: string }[]>`select host from chapter_hosts`).map((h) => h.host);
     const findings = inspectPage(html, hosts);
     const was = inspectPage(before.html, hosts);
@@ -320,6 +325,20 @@ export async function setRoleAction(form: FormData) {
     if (row) await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "member.role", target, detail: { role } });
   });
   redirect(withQuery("/admin/members", { notice: tr("角色已更新。") }));
+}
+
+/** Mutes a member, or lifts it. A muted member cannot post, reply or organise events here; they can still read. */
+export async function setMutedAction(form: FormData) {
+  const tr = await getTr();
+  const muted = form.get("muted") === "1";
+  const target = str(form, "person_id", 40);
+  await asAdmin("members.manage", async (tx, c) => {
+    if (target === c.personId) return;
+    const [row] = await tx`update memberships set muted_at = ${muted ? tx`now()` : null}
+      where chapter_id = ${c.chapterId} and person_id = ${target} and status = 'active' returning id`;
+    if (row) await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: muted ? "member.muted" : "member.unmuted", target });
+  });
+  redirect(withQuery("/admin/members", { notice: muted ? tr("已禁言。对方仍可以浏览，但不能发帖、回复或发起活动。") : tr("已解除禁言。") }));
 }
 
 export async function removeMemberAction(form: FormData) {

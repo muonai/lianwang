@@ -9,6 +9,7 @@ import { audit } from "@/lib/audit";
 import { withQuery } from "@/lib/guard";
 import { profileFromForm, profileIncomplete } from "@/lib/profile";
 import { getProfileFields } from "@/lib/language";
+import { CONNECTION_DAYS, MAX_CONNECTIONS, createConnection } from "@/lib/agent";
 
 export async function updateProfileAction(form: FormData) {
   const tr = await getTr();
@@ -50,4 +51,52 @@ export async function revokeOwnInviteAction(form: FormData) {
              where chapter_id = ${ctx.chapter.id} and id = ${id} and created_by = ${person.id} and revoked_at is null`;
   });
   redirect(withQuery("/me/invite", { notice: tr("邀请链接已撤销。") }));
+}
+
+// ---------- connecting an AI agent ----------
+
+/** Makes a connection for the person's own agent. The key is shown once, on the next page. */
+export async function createAgentConnectionAction(form: FormData) {
+  const tr = await getTr();
+  const ctx = await getContext();
+  const person = ctx?.session?.person;
+  if (!ctx || !person) redirect("/signin?next=/me/agents");
+  if (ctx.chapter.kind !== "chapter" || ctx.viewer.membership?.status !== "active") redirect("/me");
+  const name = String(form.get("name") ?? "").trim().slice(0, 60) || tr("我的 AI 助手");
+  const key = await withContext({ chapterId: ctx.chapter.id, personId: person.id }, async (tx) => {
+    const [{ n }] = await tx<{ n: number }[]>`
+      select count(*)::int as n from agent_connections where chapter_id = ${ctx.chapter.id} and person_id = ${person.id} and revoked_at is null and expires_at > now()`;
+    if (n >= MAX_CONNECTIONS) return null;
+    const made = await createConnection(tx, { chapterId: ctx.chapter.id, personId: person.id, name, canPrepare: form.get("can_prepare") === "on" });
+    await audit(tx, { chapterId: ctx.chapter.id, actorId: person.id, actorKind: "member", action: "agent.connected", target: name });
+    return made;
+  });
+  if (!key) redirect(withQuery("/me/agents", { error: tr("最多同时保留 {0} 个连接。请先结束不用的。", [MAX_CONNECTIONS]) }));
+  redirect(withQuery("/me/agents", { key }));
+}
+
+/** Gives a connection another seven days, counted from now. It can never run longer than that. */
+export async function renewAgentConnectionAction(form: FormData) {
+  const tr = await getTr();
+  const ctx = await getContext();
+  const person = ctx?.session?.person;
+  if (!ctx || !person) redirect("/signin?next=/me/agents");
+  await withContext({ chapterId: ctx.chapter.id, personId: person.id }, (tx) =>
+    tx`update agent_connections set expires_at = now() + ${`${CONNECTION_DAYS} days`}::interval
+       where chapter_id = ${ctx.chapter.id} and person_id = ${person.id} and id = ${String(form.get("id") ?? "")} and revoked_at is null`,
+  );
+  redirect(withQuery("/me/agents", { notice: tr("已续期 {0} 天。", [CONNECTION_DAYS]) }));
+}
+
+export async function endAgentConnectionAction(form: FormData) {
+  const tr = await getTr();
+  const ctx = await getContext();
+  const person = ctx?.session?.person;
+  if (!ctx || !person) redirect("/signin?next=/me/agents");
+  await withContext({ chapterId: ctx.chapter.id, personId: person.id }, async (tx) => {
+    const [row] = await tx<{ name: string }[]>`update agent_connections set revoked_at = now()
+       where chapter_id = ${ctx.chapter.id} and person_id = ${person.id} and id = ${String(form.get("id") ?? "")} and revoked_at is null returning name`;
+    if (row) await audit(tx, { chapterId: ctx.chapter.id, actorId: person.id, actorKind: "member", action: "agent.ended", target: row.name });
+  });
+  redirect(withQuery("/me/agents", { notice: tr("连接已结束，这个助手不能再访问了。") }));
 }

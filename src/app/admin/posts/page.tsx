@@ -10,7 +10,7 @@ export default async function AdminPosts({ searchParams }: { searchParams: Promi
   const { chapter, person } = await requireCan("content.edit", "/admin/posts");
   const { error, notice } = flash(await searchParams);
   const posts = await withContext({ chapterId: chapter.id, personId: person.id }, (tx) =>
-    tx<PostRow[]>`select id, title, summary, external_url, published_at from posts where chapter_id = ${chapter.id} order by published_at desc limit 100`,
+    tx<PostRow[]>`select id, title, summary, external_url, published_at from posts where chapter_id = ${chapter.id} and published_at <> 'infinity' order by published_at desc limit 100`,
   );
   return (
     <div className="grid gap-6">

@@ -28,6 +28,12 @@ export default async function EditPage({ params, searchParams }: Props) {
   }));
   if (!page) notFound();
   const isHome = page.slug === "";
+  // Opened from 待我确认: the box starts with what the admin's agent prepared, not yet saved.
+  const from = (await searchParams).from ?? "";
+  const [prepared] = /^[0-9a-f-]{36}$/i.test(from)
+    ? await withContext({ chapterId: chapter.id, personId: person.id }, (tx) =>
+        tx<{ payload: { html?: string } }[]>`select payload from agent_items where chapter_id = ${chapter.id} and person_id = ${person.id} and id = ${from} and status = 'waiting'`)
+    : [];
   const host = await getHost();
   const ownHosts = (await db()<{ host: string }[]>`select host from chapter_hosts`).map((h) => h.host);
   const when = new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short", timeZone: chapter.settings.timezone ?? "America/Los_Angeles" });
@@ -41,6 +47,8 @@ export default async function EditPage({ params, searchParams }: Props) {
       <form action={publishPageAction} className="grid gap-5">
         <input type="hidden" name="id" value={page.id} />
         <input type="hidden" name="is_home" value={isHome ? "1" : "0"} />
+        {prepared && <input type="hidden" name="agent_item" value={from} />}
+        {prepared && <p className="notice notice-ok">{tr("下面是你的 AI 助手准备的内容，还没有保存。看一下预览，满意后再保存；不想要就直接离开这个页面。")}</p>}
         <section className="card grid gap-3 sm:grid-cols-2">
           <div><label className="label" htmlFor="title">{tr("标题")}</label><input id="title" name="title" className="input" defaultValue={page.title} required maxLength={80} /></div>
           <div>
@@ -51,7 +59,7 @@ export default async function EditPage({ params, searchParams }: Props) {
           <label className="flex items-center gap-2 self-end pb-2"><input type="checkbox" name="show_in_nav" defaultChecked={page.show_in_nav} />{tr(" 显示在导航栏")}</label>
         </section>
         <PageEditor
-          initial={page.html}
+          initial={prepared?.payload.html ?? page.html}
           prompt={{
             siteName: chapter.name, siteUrl: urlOn(host), pageTitle: page.title, pageUrl: urlOn(host, `/${page.slug}`),
             primaryColor: chapter.settings.primaryColor ?? "#1f5a2e", accentColor: chapter.settings.accentColor ?? "#b8503c",
