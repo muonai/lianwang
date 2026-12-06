@@ -314,5 +314,15 @@ const en: Record<string, string> = {
   "【背景】页面显示在一个沙盒框里：其中的脚本拿不到访客的登录状态，不能读写本站的数据，也不能改动框外的内容。它仍然可以向其他网站发送请求、显示任何内容、消耗访客设备的资源。": "[Background] The page is shown in a sandboxed frame: its scripts cannot see a visitor's sign-in, cannot read or write this site's data, and cannot change anything outside the frame. They can still send requests to other websites, show any content, and use up the visitor's device.",
   "【请你回答】\n1. 这些脚本和外部内容各自做什么？\n2. 对访客有哪些风险（隐私、误导或钓鱼、性能、依赖的网站不可靠）？\n3. 你的建议：保留、修改，还是下线？\n4. 如果建议修改，请给出修改后的完整 HTML，放在一个代码块里。\n请用非工程师也看得懂的话。": "[Please answer]\n1. What does each script and each piece of outside content do?\n2. What are the risks to visitors (privacy, misleading or phishing content, performance, relying on an unreliable website)?\n3. Your advice: keep it, change it, or unpublish it?\n4. If you advise a change, give the complete changed HTML in one code block.\nPlease use words a non-engineer can follow.",
   "【页面源码】": "[Page source]",
+  "这张图片还在使用，或者已经不存在，没有删除。": "This picture is still in use, or no longer exists; nothing was deleted.",
+  "图片已删除。": "Picture deleted.",
+  "网站页面要用的图片先上传到这里，可以一次选多张。上传后复制地址，交给你的 AI 助手，或者粘贴到设置里的会徽地址。手机拍的照片会自动缩小；支持 PNG、JPG、WebP、GIF。成员在帖子里发的图片不在这里。": "Upload the pictures your pages need here; you can choose several at once. Then copy a picture's address to give to your AI assistant, or to paste into the emblem address in the settings. Phone photos are made smaller automatically; PNG, JPG, WebP and GIF are accepted. Pictures {members} attach to posts are not shown here.",
+  "还没有图片。": "No pictures yet.",
+  "会徽": "the emblem",
+  "用在：{0}": "Used in: {0}",
+  "复制地址": "Copy address",
+  "会徽图片地址（先在“管理 → 图片”里上传，再把地址粘贴到这里）": "Emblem picture address (upload it under Admin → Pictures first, then paste its address here)",
+  "管理全部图片": "Manage all pictures",
+  "上传中，还剩 {0} 张": "Uploading, {0} to go",
 };
 export default en;

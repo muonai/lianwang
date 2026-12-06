@@ -17,7 +17,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       <Notice error={error} notice={notice} />
       <form action={saveSettingsAction} className="card grid gap-3">
         <div><label className="label" htmlFor="tagline">{tr("口号")}</label><input id="tagline" name="tagline" className="input" defaultValue={s.tagline ?? ""} maxLength={120} /></div>
-        <div><label className="label" htmlFor="logoUrl">{tr("会徽图片地址（可先在任一页面的图片块里上传，再把地址粘贴到这里）")}</label><input id="logoUrl" name="logoUrl" className="input" defaultValue={s.logoUrl ?? ""} /></div>
+        <div><label className="label" htmlFor="logoUrl">{tr("会徽图片地址（先在“管理 → 图片”里上传，再把地址粘贴到这里）")}</label><input id="logoUrl" name="logoUrl" className="input" defaultValue={s.logoUrl ?? ""} /></div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className="label" htmlFor="primaryColor">{tr("主色")}</label><input id="primaryColor" name="primaryColor" type="color" className="input !p-1 h-10" defaultValue={s.primaryColor ?? "#1f5a2e"} /></div>
           <div><label className="label" htmlFor="accentColor">{tr("辅色")}</label><input id="accentColor" name="accentColor" type="color" className="input !p-1 h-10" defaultValue={s.accentColor ?? "#b8503c"} /></div>

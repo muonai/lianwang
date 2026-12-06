@@ -1,12 +1,13 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useTr } from "@/i18n/client";
-import { shrinkImage } from "@/lib/shrink-image";
 import { inspectPage, needsReview } from "@/lib/page-html";
 import { pagePrompt, type PromptInput } from "@/lib/page-prompt";
 import { CopyButton } from "./CopyButton";
 import { PageView } from "./PageView";
 import { PageFindingsNote } from "./PageFindingsNote";
+import { PictureGrid } from "./PictureGrid";
+import { PictureUploader } from "./PictureUploader";
 
 type Props = {
   initial: string;
@@ -28,7 +29,6 @@ export function PageEditor({ initial, prompt, pictures: initialPictures, ownHost
   const [pictures, setPictures] = useState(initialPictures);
   const [preview, setPreview] = useState(false);
   const [narrow, setNarrow] = useState(true);
-  const [error, setError] = useState("");
   const origin = prompt.siteUrl.replace(/\/$/, "");
   const findings = useMemo(() => inspectPage(html, ownHosts), [html, ownHosts]);
   // The live lists are filled in by the site; the preview only marks where they go.
@@ -38,20 +38,6 @@ export function PageEditor({ initial, prompt, pictures: initialPictures, ownHost
     [html, tr],
   );
 
-  async function upload(file: File) {
-    setError("");
-    try {
-      const body = new FormData();
-      body.set("file", await shrinkImage(file));
-      const res = await fetch(uploadTo, { method: "POST", body });
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !data.url) throw new Error(data.error ?? tr("上传失败"));
-      setPictures((list) => [{ url: origin + data.url, name: file.name }, ...list]);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : tr("上传失败"));
-    }
-  }
-
   return (
     <div className="grid gap-5">
       <section className="card grid gap-3">
@@ -60,16 +46,10 @@ export function PageEditor({ initial, prompt, pictures: initialPictures, ownHost
         <div><CopyButton text={pagePrompt(tr, { ...prompt, pictures, html })} label={tr("复制给 AI 的说明")} done={tr("已复制，去粘贴给 AI 吧")} /></div>
         <details>
           <summary className="cursor-pointer text-sm">{tr("页面要用的图片（{0}）", [pictures.length])}</summary>
-          <div className="grid gap-2 mt-2">
-            <p className="muted text-sm">{tr("先把图片上传到这里，说明里会自动带上它们的地址。")}</p>
-            <label className="btn btn-ghost btn-sm justify-self-start">
-              {tr("上传图片")}
-              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-            </label>
-            {error && <div className="text-sm" role="alert" style={{ color: "#8f2020" }}>{error}</div>}
-            <ul className="grid gap-1 text-sm" data-testid="page-pictures">
-              {pictures.slice(0, 30).map((p) => <li key={p.url} className="break-all"><code>{p.url}</code> <span className="muted">{p.name}</span></li>)}
-            </ul>
+          <div className="grid gap-3 mt-2">
+            <p className="muted text-sm">{tr("先把图片上传到这里，说明里会自动带上它们的地址。")} <a href="/admin/pictures" target="_blank" rel="noopener noreferrer">{tr("管理全部图片")}</a></p>
+            <PictureUploader uploadTo={uploadTo} onUploaded={(p) => setPictures((list) => [{ url: origin + p.url, name: p.name }, ...list])} />
+            <PictureGrid pictures={pictures.slice(0, 30)} actions={(p) => <CopyButton className="btn btn-sm btn-ghost" text={p.url} label={tr("复制地址")} done={tr("已复制")} />} />
           </div>
         </details>
       </section>

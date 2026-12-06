@@ -14,6 +14,7 @@ import { invalidateHosts, getHost, hostForChapter, listChapters, urlOn } from "@
 import { createInvitation, EMAIL_INVITE_DAYS } from "@/lib/invitations";
 import { parseInviteList } from "@/lib/invite-list";
 import { sendEmail } from "@/lib/email";
+import { deleteObject } from "@/lib/storage";
 import { timeZoneOr } from "@/lib/timezones";
 import { langOr, translator } from "@/i18n";
 import { getSiteLanguage } from "@/lib/language";
@@ -155,6 +156,26 @@ export async function deletePageAction(form: FormData) {
     if (row) await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "page.deleted", target: row.slug });
   });
   redirect(withQuery("/admin/pages", { notice: tr("页面已删除。") }));
+}
+
+// ---------- pictures ----------
+
+/** Deletes a picture from the site's library, unless a page of this site or its emblem still uses it. */
+export async function deletePictureAction(form: FormData) {
+  const tr = await getTr();
+  const id = str(form, "id", 40);
+  const ctx = await getContext();
+  const logo = ctx?.chapter.settings.logoUrl ?? "";
+  const key = await asAdmin("content.edit", async (tx, c) => {
+    const [used] = await tx`select 1 from pages where chapter_id = ${c.chapterId} and position(${id} in html) > 0 limit 1`;
+    if (used || logo.includes(id)) return null;
+    const [row] = await tx<{ storage_key: string }[]>`delete from assets where chapter_id = ${c.chapterId} and id = ${id} and in_library returning storage_key`;
+    if (row) await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "picture.deleted", target: id });
+    return row?.storage_key ?? null;
+  });
+  if (!key) redirect(withQuery("/admin/pictures", { error: tr("这张图片还在使用，或者已经不存在，没有删除。") }));
+  await deleteObject(key).catch(() => {});
+  redirect(withQuery("/admin/pictures", { notice: tr("图片已删除。") }));
 }
 
 // ---------- news and events ----------

@@ -142,6 +142,48 @@ test("a chapter admin pastes in a new home page, previews it, publishes it, and 
   await expect(body(page).getByText("欢迎各位校友回家。")).toBeVisible();
 });
 
+test("an admin keeps the site's pictures in one place: upload several, copy an address, delete what is unused", async ({ browser }) => {
+  const admin = await signedIn(browser, "bay", ADMIN);
+  await admin.goto(site("bay", "/admin/pictures"));
+  await expect(admin.getByText("还没有图片。")).toBeVisible();
+  // A 1x1 PNG, twice under two names.
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  await admin.locator('input[type="file"]').setInputFiles([{ name: "emblem.png", mimeType: "image/png", buffer: png }, { name: "team.png", mimeType: "image/png", buffer: png }]);
+  const grid = admin.getByTestId("pictures");
+  await expect(grid.getByRole("listitem")).toHaveCount(2);
+  await expect(grid).toContainText("emblem.png");
+
+  // The address is what an AI assistant, a page or the settings need.
+  await admin.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const emblem = grid.getByRole("listitem").filter({ hasText: "emblem.png" });
+  await emblem.getByRole("button", { name: "复制地址" }).click();
+  const address = await admin.evaluate(() => navigator.clipboard.readText());
+  expect(address).toMatch(/^http:\/\/bay\.localhost:3100\/files\/[0-9a-f-]{36}\.png$/);
+  expect(await admin.evaluate(async (url) => (await fetch(url)).headers.get("content-type"), address)).toBe("image/png");
+
+  // The page editor offers the same pictures and puts them into the instructions for the assistant.
+  await admin.goto(site("bay", "/admin/pages"));
+  await admin.getByRole("row", { name: /理事会成员/ }).getByRole("link", { name: "编辑" }).click();
+  await admin.getByText("页面要用的图片（2）").click();
+  await expect(admin.getByTestId("pictures")).toContainText("team.png");
+  await admin.getByRole("button", { name: "复制给 AI 的说明" }).click();
+  expect(await admin.evaluate(() => navigator.clipboard.readText())).toContain(address);
+
+  // A picture a page uses cannot be deleted; an unused one can.
+  const box = admin.getByLabel("页面内容（HTML）");
+  await box.fill(`<img class="photo" src="${address}" alt="会徽">\n${await box.inputValue()}`);
+  await admin.getByRole("button", { name: "保存并发布" }).click();
+  await expect(admin.getByRole("status")).toHaveText("已保存并发布。");
+  await admin.goto(site("bay", "/admin/pictures"));
+  await expect(emblem.getByTestId("used-in")).toHaveText("用在：理事会成员");
+  await expect(emblem.getByRole("button", { name: "删除" })).toHaveCount(0);
+  const team = grid.getByRole("listitem").filter({ hasText: "team.png" });
+  await team.getByRole("button", { name: "删除" }).click();
+  await team.getByRole("button", { name: "确认删除" }).click();
+  await expect(admin.getByRole("status")).toHaveText("图片已删除。");
+  await expect(grid.getByRole("listitem")).toHaveCount(1);
+});
+
 test("a page may run its own scripts, sealed off from the site; the admin is warned and platform admins are told", async ({ browser, page }) => {
   const admin = await signedIn(browser, "med", MED_ADMIN);
   const since = mark();

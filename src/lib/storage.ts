@@ -1,6 +1,6 @@
 // File storage for uploaded images. Local disk in development, a Google Cloud
 // Storage bucket in production (called from the server with the service's own identity).
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 // Room for an animated picture; phone photos are scaled down in the browser before they are sent.
@@ -38,6 +38,17 @@ export async function putObject(key: string, body: Uint8Array, contentType: stri
     { method: "POST", headers: { Authorization: `Bearer ${await gcsToken()}`, "Content-Type": contentType }, body: Buffer.from(body) },
   );
   if (!res.ok) throw new Error(`upload failed: ${res.status}`);
+}
+
+export async function deleteObject(key: string): Promise<void> {
+  if ((process.env.STORAGE_DRIVER ?? "local") === "local") {
+    await rm(localPath(key), { force: true });
+    return;
+  }
+  const res = await fetch(`https://storage.googleapis.com/storage/v1/b/${process.env.GCS_BUCKET}/o/${encodeURIComponent(key)}`, {
+    method: "DELETE", headers: { Authorization: `Bearer ${await gcsToken()}` },
+  });
+  if (!res.ok && res.status !== 404) throw new Error(`delete failed: ${res.status}`);
 }
 
 export async function getObject(key: string): Promise<Uint8Array | null> {

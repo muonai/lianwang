@@ -3,6 +3,10 @@
 -- column is no longer read; it is dropped in a later release.
 alter table pages add column html text not null default '';
 
+-- The site's own pictures: uploaded by an admin for pages, the emblem and so on, and
+-- managed under 管理 → 图片. Pictures members attach to posts are not part of it.
+alter table assets add column in_library boolean not null default false;
+
 -- What a page was before each save, so a paste that went wrong can be undone.
 create table page_versions (
   id          uuid primary key default gen_random_uuid(),

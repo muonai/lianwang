@@ -24,7 +24,7 @@ export default async function EditPage({ params, searchParams }: Props) {
       select v.id, v.saved_at, p.name as by from page_versions v left join persons p on p.id = v.saved_by
       where v.chapter_id = ${chapter.id} and v.page_id = ${id} order by v.saved_at desc`,
     pictures: await tx<{ id: string; filename: string; storage_key: string }[]>`
-      select id, filename, storage_key from assets where chapter_id = ${chapter.id} order by created_at desc limit 60`,
+      select id, filename, storage_key from assets where chapter_id = ${chapter.id} and in_library order by created_at desc limit 60`,
   }));
   if (!page) notFound();
   const isHome = page.slug === "";

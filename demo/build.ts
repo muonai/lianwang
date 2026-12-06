@@ -255,6 +255,7 @@ ${cover ? `<img class="photo" src="${cover}" alt="旧金山湾区">` : ""}
   <site-news limit="3"></site-news>
 </section>`;
       await tx`update pages set html = ${home} where chapter_id = ${chapters.bay} and slug = ''`;
+      if (cover) await tx`update assets set in_library = true where chapter_id = ${chapters.bay} and ${cover} like '%' || id::text || '%'`;
 
       // One page with a small script, to show how the platform reports it: a countdown to the gala.
       await tx`insert into pages (chapter_id, slug, title, html, status, show_in_nav, nav_order) values (${chapters.bay}, '新春联欢', '新春联欢', ${`<section class="center">
