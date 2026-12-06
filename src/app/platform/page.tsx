@@ -6,6 +6,9 @@ import { requireCan } from "@/lib/guard";
 import { urlOn } from "@/lib/tenant";
 import { TIME_ZONES } from "@/lib/timezones";
 import { Notice, flash } from "@/components/Notice";
+import { inspectPage, needsReview, type PageFindings } from "@/lib/page-html";
+import { reviewPrompt } from "@/lib/page-prompt";
+import { CopyButton } from "@/components/CopyButton";
 import { createChapterAction, savePlatformSettingsAction } from "./actions";
 import { getProfileFields, getSiteLanguage } from "@/lib/language";
 
@@ -33,6 +36,18 @@ export default async function Platform({ searchParams }: { searchParams: Promise
     );
     counts.set(c.id, n);
   }
+  // Published pages that run scripts or load from other websites, for a platform admin to look over.
+  const allHosts = chapters.flatMap((c) => c.hosts);
+  const flagged: { chapter: ChapterRow; id: string; slug: string; title: string; html: string; findings: PageFindings }[] = [];
+  for (const c of chapters) {
+    const pages = await withContext({ chapterId: c.id, personId: person.id }, (tx) =>
+      tx<{ id: string; slug: string; title: string; html: string }[]>`select id, slug, title, html from pages where chapter_id = ${c.id} and status = 'published'`,
+    );
+    for (const p of pages) {
+      const findings = inspectPage(p.html, allHosts);
+      if (needsReview(findings)) flagged.push({ chapter: c, ...p, findings });
+    }
+  }
 
   return (
     <div className="grid gap-6">
@@ -55,6 +70,35 @@ export default async function Platform({ searchParams }: { searchParams: Promise
             ))}
           </tbody>
         </table>
+      </section>
+      <section className="card overflow-x-auto" data-testid="scripted-pages">
+        <h2 className="font-bold mb-1">{tr("含脚本或外部内容的页面")}</h2>
+        <p className="muted text-sm mb-3">{tr("各站管理员可以在页面里放脚本。页面显示在沙盒框里，脚本拿不到访客的登录状态，也不能读写本站数据；但它仍可能误导访客或把访问记录交给第三方。平台不替你判断：复制一份说明，交给你自己的 AI 助手审查，再决定保留、修改还是下线。")}</p>
+        {flagged.length === 0 ? <p className="muted">{tr("目前没有这样的页面。")}</p> : (
+          <table className="grid-table">
+            <thead><tr><th>{tr("站点")}</th><th>{tr("页面")}</th><th>{tr("脚本")}</th><th>{tr("加载自")}</th><th></th></tr></thead>
+            <tbody>
+              {flagged.map((f) => {
+                const host = f.chapter.hosts[0];
+                const url = host ? urlOn(host, `/${encodeURIComponent(f.slug)}`) : "#";
+                return (
+                  <tr key={f.id}>
+                    <td>{f.chapter.name}</td>
+                    <td><a href={url}>{f.title}</a></td>
+                    <td>{f.findings.scripts}</td>
+                    <td>{f.findings.loads.join("、") || tr("无")}</td>
+                    <td>
+                      <span className="flex flex-wrap gap-2">
+                        <CopyButton className="btn btn-sm btn-ghost" label={tr("复制给 AI 的审查说明")} done={tr("已复制")} text={reviewPrompt(tr, { siteName: f.chapter.name, pageTitle: f.title, pageUrl: url, findings: f.findings, html: f.html })} />
+                        {host && <a className="btn btn-sm btn-ghost" href={urlOn(host, `/admin/pages/${f.id}`)}>{tr("去编辑")}</a>}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
       </section>
       <section className="card max-w-2xl">
         <h2 className="font-bold mb-1">{tr("新建校友会")}</h2>

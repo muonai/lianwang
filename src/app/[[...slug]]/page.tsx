@@ -4,7 +4,10 @@ import { notFound } from "next/navigation";
 import { requireSite } from "@/lib/guard";
 import { getPublicPage, listEvents } from "@/lib/site";
 import { hostForChapter, getHost, listChapters, urlOn } from "@/lib/tenant";
-import { Blocks } from "@/components/Blocks";
+import { PageView } from "@/components/PageView";
+import { escapeHtml } from "@/lib/page-html";
+import { fillPlaceholders, hasPlaceholder } from "@/lib/page-render";
+import { getSiteLanguage } from "@/lib/language";
 
 type Props = { params: Promise<{ slug?: string[] }> };
 
@@ -65,14 +68,15 @@ export default async function Page({ params }: Props) {
   }
   const page = await getPublicPage(chapter.id, slug);
   if (!page) notFound();
-  // The home page always shows upcoming public events, even if nobody added an event list to it.
-  const blocks = slug === "" && !page.blocks.some((b) => b.type === "events") && (await listEvents(chapter.id, 3)).some((e) => e.starts_at.getTime() > Date.now())
-    ? [...page.blocks, { type: "events" as const, heading: tr("近期活动"), limit: 3 }]
-    : page.blocks;
+  // The home page always shows upcoming public events, even if the page does not ask for them.
+  const html = slug === "" && !hasPlaceholder(page.html, "events") && (await listEvents(chapter.id, 3)).some((e) => e.starts_at.getTime() > Date.now())
+    ? `${page.html}\n<section><h2>${escapeHtml(tr("近期活动"))}</h2><site-events limit="3"></site-events></section>`
+    : page.html;
+  const { lang } = await getSiteLanguage();
   return (
-    <article className="grid gap-8">
+    <article className="grid gap-6">
       {slug && <h1 className="text-2xl font-bold">{page.title}</h1>}
-      <Blocks blocks={blocks} chapterId={chapter.id} />
+      <PageView html={await fillPlaceholders(html, chapter.id)} title={page.title} lang={lang} primaryColor={chapter.settings.primaryColor} accentColor={chapter.settings.accentColor} />
     </article>
   );
 }

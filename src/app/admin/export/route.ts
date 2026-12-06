@@ -14,7 +14,7 @@ export async function GET() {
     return {
       exported_at: new Date().toISOString(),
       chapter: { slug: ctx.chapter.slug, name: ctx.chapter.name, template: ctx.chapter.template, settings: ctx.chapter.settings },
-      pages: await tx`select slug, title, blocks, status, show_in_nav, nav_order, updated_at from pages where chapter_id = ${id} order by nav_order`,
+      pages: await tx`select slug, title, html, status, show_in_nav, nav_order, updated_at from pages where chapter_id = ${id} order by nav_order`,
       posts: await tx`select title, summary, external_url, body_md, published_at from posts where chapter_id = ${id} order by published_at`,
       events: await tx`select title, starts_at, location, luma_url, summary from events where chapter_id = ${id} order by starts_at`,
       members: await tx`

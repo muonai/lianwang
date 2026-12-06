@@ -90,7 +90,7 @@ visitor sees a short introduction, the member count, a sign-in button and how to
 - **Phones first**: most visits come from a link tapped in a chat app. On a phone the header is one line plus a menu row that scrolls sideways, the community's main places (feed, forum, groups, events, me) sit in a bar fixed at the bottom, and the rest are a row of chips. There is no separate app. On a wide screen the page grows to 1,536 px, with the reading column capped so lines stay readable.
 - **Video and links**: video is not uploaded. A YouTube, Bilibili or Vimeo link pasted on its own line plays in place, wherever Markdown is used (posts, replies, event details, pages). Only those three players are ever embedded. Any other pasted address becomes a link.
 - **Photos**: one photo is shown whole, never cropped, so a QR code stays usable; several are a grid of squares. Tapping one opens it full screen, with swipe between photos. A phone photo is scaled down in the browser before upload, so it sends quickly and stays under the 8 MB limit. Animated GIFs are kept as they are and play in the post.
-- **Confirming**: deleting, removing a member, revoking a link, declining an application, cancelling an event and applying a site draft each ask once more, in the page itself, before anything happens.
+- **Confirming**: deleting, removing a member, revoking a link, declining an application, cancelling an event and restoring an earlier version of a page each ask once more, in the page itself, before anything happens.
 - **Reaching people**: the platform sends no feed notifications. Every post and event has a share button that copies its title and link for pasting into a chat group.
 - **Time zones**: each chapter has one, the default for its events, and each event records its own. A time is shown as local time at the event with the zone named. A reader elsewhere also sees their own time.
 - **Adding spaces**: an admin adds a posts space from settings and chooses how widely it is shared. No code.
@@ -117,8 +117,15 @@ admins are responsible for it.
 
 ### Chapter sites and admin
 
-- **Pages** are lists of typed blocks: banner, text, picture, people, event list, news list, WeChat groups, donate, links, photos. Templates are presets of the same blocks.
-- **Quick draft**: an organiser pastes a description, or the address of their current site, and gets a draft site to review. It is made by plain rules, not a model.
+- **Pages** are plain HTML that the chapter's admin pastes in, usually written with their own AI assistant. The admin has full control: any markup, styles and scripts.
+  1. In 管理 → 页面 the admin clicks 复制给 AI 的说明. The copied text carries the site's name and colours, its base styles, the pictures already uploaded, the page as it is now, and a request that the assistant explain the risks of any script or outside content before adding it.
+  2. They paste it into any assistant, say what they want (or give a link to a page to follow), and iterate there.
+  3. They paste the result back, look at the preview at phone and computer width, and publish.
+  4. The last 20 versions of each page are kept, with a button to restore one.
+- **A page is shown in a sealed frame** (`PageFrame`, a sandboxed `iframe` without `allow-same-origin`), between the site's own header and footer. Its scripts run, but as a stranger to the site: no sign-in cookie, no way to call the site as the visitor, no access outside the frame. This is the safety boundary; the HTML itself is not cleaned.
+- **Two live lists** can be asked for in a page, and the site fills them in: `<site-events>` and `<site-news>`.
+- **Another website inside a page** (a calendar, a map, a form, a video) is asked for with `<site-embed src="https://…">`. Frames written inside the sealed page mostly fail, so the site shows an embed as an ordinary frame of that website's own, between the parts of the page.
+- **Scripts are reported, not forbidden.** On every save the site records in the audit log how many scripts a page has and which websites it loads from, tells the admin in plain words, and marks the page in the page list. When a chapter admin publishes new scripts or outside content, platform admins get one email, and the platform console lists such pages with a button that copies review instructions for the platform admin's own AI assistant. The platform itself does not judge or fix pages.
 - **Public events** each have a page anyone can open, with add-to-calendar.
 - **Admin screens**: pages, news, events, members and applications, invitations, community spaces, settings, a full data export, and a log of every change by admins and platform admins.
 
@@ -156,7 +163,7 @@ in the app depends on that choice beyond the two drivers above.
 
 ### Data and isolation
 
-- **Chapter tables** carry a `chapter_id`: memberships, invitations, pages, news, events, attendees, spaces, posts, replies, files, site drafts, audit log. Each has a row-level security policy: a request sees only rows of the chapter it stated at the start of its transaction (`withContext()` in `src/lib/db.ts`).
+- **Chapter tables** carry a `chapter_id`: memberships, invitations, pages, news, events, attendees, spaces, posts, replies, files, page versions, invitation-list drafts, audit log. Each has a row-level security policy: a request sees only rows of the chapter it stated at the start of its transaction (`withContext()` in `src/lib/db.ts`).
 - **Global tables**: chapters and their addresses, people, sessions, sign-in codes, platform admins. A person has one account and one membership per chapter.
 - **The app's database role** owns no tables and cannot bypass the policies. A query that forgets its chapter filter returns nothing from other chapters.
 
@@ -188,10 +195,11 @@ placeholders such as `{member}` and `{chapters}`.
 
 ### No AI model
 
-Nothing in the product calls an AI model. The profile is a short form, and drafting a site
-uses plain rules. When a draft is made from the address of an existing site, that page is
-fetched with internal addresses blocked and a size cap. If a model is ever added, it may only
-draft, and a person confirms before anything is saved.
+Nothing in the product calls an AI model. The profile is a short form. Pages are written with
+an AI assistant, but it is the admin's own, outside the product: the site only hands over
+instructions to copy and takes back HTML. Reviewing a page with scripts works the same way for
+platform admins. If a model is ever added to the product, it may only draft, and a person confirms
+before anything is saved.
 
 ### Pipeline and tests
 
@@ -225,9 +233,12 @@ backups; moving it is a database restore, the same steps as recovery in the runb
 ## Part 3 · Known gaps
 
 - Not yet tried inside WeChat's own browser: joining, opening a shared link, staying signed in.
-- Sending through Resend and storing files in Google Cloud Storage are untested; the local drivers are what the tests use. The release job has not run yet.
+- Sending through Resend and storing files in Google Cloud Storage have no automated tests; the local drivers are what the tests use.
+- A page's content sits in a frame, which search engines may index less well than ordinary page text. The title and description are outside the frame.
+- A page's script cannot reach the site or its members' data, but it can still show misleading content or report visits to another website. That is visible (the log, the mark, the email to platform admins) but not prevented.
+- A script in one part of a page cannot reach another part when an embed sits between them, because each part is a frame of its own.
+- The unused `pages.blocks` column is still in the database; a later release drops it.
 - Dates on news and on older posts are shown in Pacific time rather than the chapter's zone.
 - A space cannot be deleted from the screen.
 - Expired sessions are not cleaned up.
-- Quick draft recognises officer titles in Chinese only.
 - The English text has not been reviewed by a second reader.

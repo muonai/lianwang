@@ -3,13 +3,14 @@ import { withContext } from "@/lib/db";
 import { requireCan } from "@/lib/guard";
 import { Notice, flash } from "@/components/Notice";
 import type { PageRow } from "@/lib/types";
+import { inspectPage, needsReview } from "@/lib/page-html";
 import { createPageAction } from "../actions";
 
 export default async function AdminPages({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { chapter, person } = await requireCan("content.edit", "/admin/pages");
   const { error, notice } = flash(await searchParams);
   const pages = await withContext({ chapterId: chapter.id, personId: person.id }, (tx) =>
-    tx<PageRow[]>`select id, slug, title, status, show_in_nav, nav_order, updated_at from pages
+    tx<PageRow[]>`select id, slug, title, html, status, show_in_nav, nav_order, updated_at from pages
                   where chapter_id = ${chapter.id} order by nav_order, title`,
   );
   return (
@@ -22,7 +23,7 @@ export default async function AdminPages({ searchParams }: { searchParams: Promi
           <tbody>
             {pages.map((p) => (
               <tr key={p.id}>
-                <td className="font-semibold">{p.title}</td>
+                <td className="font-semibold">{p.title}{needsReview(inspectPage(p.html)) && <span className="text-xs font-normal ml-2 px-2 py-0.5 rounded-full border" style={{ borderColor: "var(--line)" }} data-testid="has-scripts">{tr("含脚本或外部内容")}</span>}</td>
                 <td>/{p.slug}</td>
                 <td>{p.status === "published" ? tr("已发布") : tr("草稿")}</td>
                 <td>{p.show_in_nav ? tr("显示（{0}）", [p.nav_order]) : tr("隐藏")}</td>

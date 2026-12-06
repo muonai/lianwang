@@ -9,7 +9,7 @@ export async function generateMetadata() {
 
 const TABS = [
   ["/admin", msg("概览")], ["/admin/pages", msg("页面")], ["/admin/posts", msg("新闻")], ["/admin/events", msg("活动")],
-  ["/admin/members", msg("成员与邀请")], ["/admin/setup", msg("快速起草")], ["/admin/settings", msg("设置")],
+  ["/admin/members", msg("成员与邀请")], ["/admin/settings", msg("设置")],
 ] as const;
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {

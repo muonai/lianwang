@@ -6,17 +6,17 @@ import { getContext } from "@/lib/auth";
 import { can, isChapterAdmin, type Action } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { withQuery } from "@/lib/guard";
-import { blocksSchema, RESERVED_SLUGS, slugSchema } from "@/lib/blocks";
+import { RESERVED_SLUGS, slugSchema } from "@/lib/slugs";
+import { inspectPage, needsReview } from "@/lib/page-html";
+import { db } from "@/lib/db";
 import { invalidateSite } from "@/lib/site";
-import { invalidateHosts, getHost, urlOn } from "@/lib/tenant";
+import { invalidateHosts, getHost, hostForChapter, listChapters, urlOn } from "@/lib/tenant";
 import { createInvitation, EMAIL_INVITE_DAYS } from "@/lib/invitations";
 import { parseInviteList } from "@/lib/invite-list";
 import { sendEmail } from "@/lib/email";
-import { draftSite } from "@/lib/site-draft";
 import { timeZoneOr } from "@/lib/timezones";
 import { langOr, translator } from "@/i18n";
 import { getSiteLanguage } from "@/lib/language";
-import type { SiteDraft } from "@/lib/templates";
 
 /** Runs a chapter-admin change: permission check, chapter-scoped transaction, cache invalidation. */
 type AdminCtx = { chapterId: string; personId: string; chapterName: string; actorKind: "admin" | "platform" };
@@ -72,6 +72,8 @@ export async function saveDraftPageAction(form: FormData) {
   return savePage(form, "draft");
 }
 
+const VERSIONS_KEPT = 20;
+
 async function savePage(form: FormData, status: "published" | "draft") {
   const tr = await getTr();
   const id = str(form, "id", 40);
@@ -79,25 +81,70 @@ async function savePage(form: FormData, status: "published" | "draft") {
   const title = str(form, "title", 80);
   const isHome = form.get("is_home") === "1";
   const slug = isHome ? "" : parseSlug(str(form, "slug", 80));
-  let blocks;
-  try {
-    blocks = blocksSchema.parse(JSON.parse(String(form.get("blocks") ?? "[]")));
-  } catch {
-    redirect(withQuery(back, { error: tr("内容格式有误，未保存。") }));
-  }
+  // The page is stored exactly as pasted. It is shown in a sandboxed frame, never as part of this site.
+  const html = String(form.get("html") ?? "").slice(0, 400_000);
   if (!title || slug === null || (!isHome && slug === "")) redirect(withQuery(back, { error: tr("请填写标题和有效的网址。") }));
-  const ok = await asAdmin("content.edit", async (tx, c) => {
+  const host = await getHost();
+  const saved = await asAdmin("content.edit", async (tx, c) => {
     const [dup] = await tx`select 1 from pages where chapter_id = ${c.chapterId} and slug = ${slug} and id <> ${id}`;
-    if (dup) return false;
-    await tx`update pages set title = ${title}, slug = ${slug}, blocks = ${tx.json(blocks as never)}, status = ${status},
+    if (dup) return null;
+    const [before] = await tx<{ title: string; html: string; status: string }[]>`select title, html, status from pages where chapter_id = ${c.chapterId} and id = ${id}`;
+    if (!before) return null;
+    if (before.html !== html) await keepVersion(tx, c, id, before);
+    await tx`update pages set title = ${title}, slug = ${slug}, html = ${html}, status = ${status},
              show_in_nav = ${form.get("show_in_nav") === "on"}, nav_order = ${Number(form.get("nav_order")) || 0},
              updated_by = ${c.personId}, updated_at = now()
              where chapter_id = ${c.chapterId} and id = ${id}`;
-    await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "page.saved", target: slug, detail: { status } });
+    const hosts = (await tx<{ host: string }[]>`select host from chapter_hosts`).map((h) => h.host);
+    const findings = inspectPage(html, hosts);
+    await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "page.saved", target: slug, detail: { status, scripts: findings.scripts, loads: findings.loads } });
+    // Tell platform admins once, when a chapter admin publishes scripts or outside content that were not there before.
+    const was = inspectPage(before.status === "published" ? before.html : "", hosts);
+    const news = status === "published" && c.actorKind === "admin" && needsReview(findings)
+      && (findings.scripts !== was.scripts || findings.loads.join() !== was.loads.join());
+    return { news, findings, chapterName: c.chapterName };
+  });
+  if (!saved) redirect(withQuery(back, { error: tr("这个网址已经被另一个页面使用。") }));
+  if (saved.news) {
+    const network = (await listChapters()).find((c) => c.kind === "network");
+    const networkHost = network ? await hostForChapter(network.id, host) : null;
+    const admins = await db()<{ email: string }[]>`select p.email from platform_admins a join persons p on p.id = a.person_id`;
+    for (const a of admins) {
+      await sendEmail({
+        to: a.email,
+        subject: tr("{0} 发布了含脚本的页面：{1}", [saved.chapterName, title]),
+        text: tr("{0} 的管理员发布了页面「{1}」（{2}）。\n\n自动检查：脚本 {3} 处；从这些网站加载内容：{4}。\n\n页面显示在沙盒框里，脚本拿不到访客的登录状态，也不能读写本站数据。请在平台管理里查看，那里可以复制一份说明交给你的 AI 助手帮忙审查：\n{5}", [
+          saved.chapterName, title, urlOn(host, `/${encodeURIComponent(slug ?? "")}`), saved.findings.scripts, saved.findings.loads.join("、") || tr("无"),
+          networkHost ? urlOn(networkHost, "/platform") : "/platform",
+        ]),
+      }).catch(() => {});
+    }
+  }
+  redirect(withQuery(back, { notice: status === "published" ? tr("已保存并发布。") : tr("已保存为草稿。") }));
+}
+
+/** Keeps what a page was, and drops versions beyond the newest twenty. */
+async function keepVersion(tx: Tx, c: AdminCtx, pageId: string, before: { title: string; html: string }) {
+  await tx`insert into page_versions (chapter_id, page_id, title, html, saved_by) values (${c.chapterId}, ${pageId}, ${before.title}, ${before.html}, ${c.personId})`;
+  await tx`delete from page_versions where chapter_id = ${c.chapterId} and page_id = ${pageId} and id not in (
+             select id from page_versions where chapter_id = ${c.chapterId} and page_id = ${pageId} order by saved_at desc limit ${VERSIONS_KEPT})`;
+}
+
+/** Puts an earlier version back. The content it replaces becomes a version itself, so this can be undone too. */
+export async function restorePageVersionAction(form: FormData) {
+  const tr = await getTr();
+  const id = str(form, "id", 40);
+  const version = str(form, "version", 40);
+  const ok = await asAdmin("content.edit", async (tx, c) => {
+    const [old] = await tx<{ html: string }[]>`select html from page_versions where chapter_id = ${c.chapterId} and page_id = ${id} and id = ${version}`;
+    const [now] = await tx<{ title: string; html: string; slug: string }[]>`select title, html, slug from pages where chapter_id = ${c.chapterId} and id = ${id}`;
+    if (!old || !now) return false;
+    await keepVersion(tx, c, id, now);
+    await tx`update pages set html = ${old.html}, updated_by = ${c.personId}, updated_at = now() where chapter_id = ${c.chapterId} and id = ${id}`;
+    await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "page.restored", target: now.slug });
     return true;
   });
-  if (!ok) redirect(withQuery(back, { error: tr("这个网址已经被另一个页面使用。") }));
-  redirect(withQuery(back, { notice: status === "published" ? tr("已保存并发布。") : tr("已保存为草稿。") }));
+  redirect(withQuery(`/admin/pages/${id}`, ok ? { notice: tr("已恢复到所选的版本。") } : { error: tr("没有找到这个版本。") }));
 }
 
 export async function deletePageAction(form: FormData) {
@@ -363,51 +410,4 @@ export async function sendBatchInvitesAction(form: FormData) {
   redirect(withQuery("/admin/members", {
     notice: tr("已发出 {0} 封邀请{1}{2}。", [created.length - failed, total - created.length ? tr("，跳过 {0} 位已是成员的校友", [total - created.length]) : "", failed ? tr("，{0} 封发送失败", [failed]) : ""]),
   }));
-}
-
-// ---------- drafting a site from a description ----------
-
-export async function draftSiteAction(form: FormData) {
-  const tr = await getTr();
-  const description = str(form, "description", 20_000);
-  const template = form.get("template") === "standard" ? "standard" : "quick";
-  if (description.length < 10) redirect(withQuery("/admin/setup", { error: tr("请先介绍一下校友会，或粘贴现有网站的地址。") }));
-  const ctx = await getContext();
-  if (!ctx || !can(ctx.viewer, "content.edit")) redirect("/");
-  const draft: SiteDraft = await draftSite({ name: ctx.chapter.name, description, template }, tr);
-  const id = await asAdmin("content.edit", async (tx, c) => {
-    const [row] = await tx<{ id: string }[]>`
-      insert into drafts (chapter_id, person_id, kind, input, output)
-      values (${c.chapterId}, ${c.personId}, 'site', ${description}, ${tx.json(draft as never)}) returning id`;
-    return row.id;
-  });
-  redirect(withQuery("/admin/setup", { draft: id }));
-}
-
-/** Applies a reviewed site draft: its pages replace pages at the same address and are published. */
-export async function applySiteDraftAction(form: FormData) {
-  const tr = await getTr();
-  const id = str(form, "draft", 40);
-  const applied = await asAdmin("content.edit", async (tx, c) => {
-    const [row] = await tx<{ output: SiteDraft }[]>`
-      select output from drafts where chapter_id = ${c.chapterId} and id = ${id} and kind = 'site' and status = 'drafted'`;
-    if (!row) return false;
-    let order = 0;
-    for (const page of row.output.pages) {
-      const blocks = blocksSchema.parse(page.blocks);
-      await tx`insert into pages (chapter_id, slug, title, blocks, status, show_in_nav, nav_order, updated_by)
-               values (${c.chapterId}, ${page.slug}, ${page.title}, ${tx.json(blocks as never)}, 'published', ${page.show_in_nav}, ${order}, ${c.personId})
-               on conflict (chapter_id, slug) do update set title = excluded.title, blocks = excluded.blocks, status = 'published',
-                 show_in_nav = excluded.show_in_nav, nav_order = excluded.nav_order, updated_by = excluded.updated_by, updated_at = now()`;
-      order++;
-    }
-    if (row.output.tagline) {
-      await tx`update chapters set settings = settings || ${tx.json({ tagline: row.output.tagline } as never)} where id = ${c.chapterId}`;
-    }
-    await tx`update drafts set status = 'accepted' where chapter_id = ${c.chapterId} and id = ${id}`;
-    await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "site.draft_applied", target: id });
-    return true;
-  });
-  invalidateHosts();
-  redirect(withQuery("/admin/pages", applied ? { notice: tr("草稿已应用并发布，您可以继续修改每个页面。") } : { error: tr("草稿不存在或已使用。") }));
 }

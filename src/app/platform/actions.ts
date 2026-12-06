@@ -60,8 +60,8 @@ export async function createChapterAction(form: FormData) {
     await tx`insert into chapter_hosts (host, chapter_id, is_primary) values (${host}, ${chapterId}, true)`;
     let order = 0;
     for (const p of templatePages(template, { name }, say).pages) {
-      await tx`insert into pages (chapter_id, slug, title, blocks, status, show_in_nav, nav_order)
-               values (${chapterId}, ${p.slug}, ${p.title}, ${tx.json(p.blocks as never)}, 'published', ${p.show_in_nav}, ${order++})`;
+      await tx`insert into pages (chapter_id, slug, title, html, status, show_in_nav, nav_order)
+               values (${chapterId}, ${p.slug}, ${p.title}, ${p.html}, 'published', ${p.show_in_nav}, ${order++})`;
     }
     await audit(tx, { chapterId, actorId: admin.id, actorKind: "platform", action: "chapter.created", target: slug, detail: { host, kind, adminEmail } });
     if (kind === "site") return null;

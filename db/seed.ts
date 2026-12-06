@@ -6,7 +6,6 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import postgres from "postgres";
-import { blocksSchema } from "../src/lib/blocks";
 import { templatePages } from "../src/lib/templates";
 import { insertDefaultSpaces, NETWORK_SPACES } from "../src/lib/spaces";
 
@@ -21,14 +20,17 @@ const MED = "示例大学医学院湾区校友会";
 
 const ABOUT = `${BAY}成立于2008年，由在旧金山湾区工作和生活的示例大学校友组成，是在美国注册的非营利组织，宗旨是联谊互助，回馈母校。本会也是${NETWORK}的发起方，负责联网平台的日常运营，与各地校友会共建共享。`;
 
-const DONATE_MD = `感谢您对校友会的支持！校友会的活动经费主要来自校友捐助。
+const DONATE = `<p>感谢您对校友会的支持！校友会的活动经费主要来自校友捐助。</p>
+<p><strong>捐助方式</strong></p>
+<ul>
+  <li>Zelle：bay@example.org</li>
+  <li>支票：Payable to Example University Alumni Bay Area</li>
+</ul>
+<p>如需收据或有任何问题，请发邮件至 bay@example.org。</p>`;
 
-**捐助方式**
-
-- Zelle：bay@example.org
-- 支票：Payable to Example University Alumni Bay Area
-
-如需收据或有任何问题，请发邮件至 bay@example.org。`;
+/** A page of names and titles, the way an admin's assistant would write it. */
+const people = (list: [string, string][]) =>
+  `<ul class="people" data-testid="leaders">\n${list.map(([name, title]) => `  <li class="card"><strong>${name}</strong><div class="muted">${title}</div></li>`).join("\n")}\n</ul>`;
 
 export async function seed(adminUrl: string) {
   const sql = postgres(adminUrl, { max: 1, onnotice: () => {} });
@@ -74,22 +76,18 @@ export async function seed(adminUrl: string) {
       await tx`insert into memberships (chapter_id, person_id, role) values (${bay}, ${admin}, 'admin')`;
       await tx`insert into memberships (chapter_id, person_id, role) values (${med}, ${medAdmin}, 'admin')`;
 
-      const page = async (chapter_id: string, slug: string, title: string, nav_order: number, blocks: unknown[]) =>
-        tx`insert into pages (chapter_id, slug, title, blocks, status, show_in_nav, nav_order)
-           values (${chapter_id}, ${slug}, ${title}, ${tx.json(blocksSchema.parse(blocks) as never)}, 'published', true, ${nav_order})`;
-      const people = (list: [string, string][]) => list.map(([name, title]) => ({ name, title, year: "", link: "" }));
+      const page = async (chapter_id: string, slug: string, title: string, nav_order: number, html: string) =>
+        tx`insert into pages (chapter_id, slug, title, html, status, show_in_nav, nav_order)
+           values (${chapter_id}, ${slug}, ${title}, ${html}, 'published', true, ${nav_order})`;
 
-      await page(bay, "", "简介", 0, [{ type: "text", heading: "", markdown: ABOUT }]);
-      await page(bay, "理事会成员", "理事会成员", 1, [{ type: "leaders", heading: "", people: people([["林一鸣", "会长"], ["周晓雯", "副会长"], ["何志远", "秘书长"], ["吴佳琪", "财务"]]) }]);
-      await page(bay, "董事会成员", "董事会成员", 2, [{ type: "leaders", heading: "", people: people([["陈国栋", "董事长"], ["黄美玲", "董事"], ["赵文博", "董事"]]) }]);
-      await page(bay, "捐助校友会", "捐助校友会", 3, [
-        { type: "text", heading: "", markdown: DONATE_MD },
-        { type: "text", heading: `关于${BAY}`, markdown: ABOUT },
-      ]);
+      await page(bay, "", "简介", 0, `<p>${ABOUT}</p>`);
+      await page(bay, "理事会成员", "理事会成员", 1, people([["林一鸣", "会长"], ["周晓雯", "副会长"], ["何志远", "秘书长"], ["吴佳琪", "财务"]]));
+      await page(bay, "董事会成员", "董事会成员", 2, people([["陈国栋", "董事长"], ["黄美玲", "董事"], ["赵文博", "董事"]]));
+      await page(bay, "捐助校友会", "捐助校友会", 3, `${DONATE}\n<section>\n  <h2>关于${BAY}</h2>\n  <p>${ABOUT}</p>\n</section>`);
 
       // The second chapter starts from the quick-start template, to be filled in by its own organizer.
       let order = 0;
-      for (const p of templatePages("quick", { name: MED, tagline: "医者仁心" }).pages) await page(med, p.slug, p.title, order++, p.blocks);
+      for (const p of templatePages("quick", { name: MED, tagline: "医者仁心" }).pages) await page(med, p.slug, p.title, order++, p.html);
 
       await insertDefaultSpaces(tx, bay, BAY);
       await insertDefaultSpaces(tx, med, MED);
