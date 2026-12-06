@@ -124,6 +124,8 @@ admins are responsible for it.
   3. They paste the result back, look at the preview at phone and computer width, and publish.
   4. The last 20 versions of each page are kept, with a button to restore one.
 - **Pictures for pages** are kept in the site's picture library (管理 → 图片): upload several at once, see thumbnails, copy a picture's address, delete one that no page or emblem uses. The page editor shows the same pictures with a tick on each: ticked pictures have their addresses put into the instructions for the assistant. Up to twelve pictures are all ticked to begin with; beyond that only the ones the page already uses, and anything uploaded while editing. A photo from a member's post is not in the library until an admin taps 用到网站页面 on it in 照片; removing such a picture from the library leaves the post untouched.
+- **Events have one home, the community.** Any member organises one there; an admin may also mark it public, which puts it on the public site. The admin screens have no event form of their own.
+- **News** is written the same way: a title first, then a summary and a body, with the same editor, frame, pictures and reporting as a page. The instructions ask the assistant to propose the title and summary too. Older items keep their Markdown body until someone edits them. A link to where the news was first published, such as a WeChat article, is optional: it adds a link on the item, and only an item with no body of its own opens that link directly.
 - **A page is shown in a sealed frame** (`PageFrame`, a sandboxed `iframe` without `allow-same-origin`), between the site's own header and footer. Its scripts run, but as a stranger to the site: no sign-in cookie, no way to call the site as the visitor, no access outside the frame. This is the safety boundary; the HTML itself is not cleaned.
 - **Two live lists** can be asked for in a page, and the site fills them in: `<site-events>` and `<site-news>`.
 - **Another website inside a page** (a calendar, a map, a form, a video) is asked for with `<site-embed src="https://…">`. Frames written inside the sealed page mostly fail, so the site shows an embed as an ordinary frame of that website's own, between the parts of the page.
@@ -194,6 +196,16 @@ Chinese is the source language and is written in the code as `tr("中文")`. Eng
 file, `src/i18n/en.ts`, keyed by that Chinese text. A test fails when an entry is missing.
 Another language is one more file. The installation's own words are filled in through
 placeholders such as `{member}` and `{chapters}`.
+
+### Working with a person's own assistant
+
+The site is built so that people can bring their own AI assistant to it. There are two forms
+today, and a third is proposed in [`agent-access.md`](agent-access.md):
+
+1. **Hand-over** (pages, news): the site gives instructions to copy, the assistant writes HTML, the person pastes it back.
+2. **Paste to fill** (events): the assistant returns a small JSON object, and the event form fills itself in from it (`src/lib/event-fill.ts`). The form stays the main way; this is an optional shortcut above it. Only known fields are read, a time zone must be one the site knows, and a link must be http or https. Nothing is saved until the member has checked the form and published.
+
+In both, a person is in the middle of every step.
 
 ### No AI model
 

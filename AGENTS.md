@@ -34,7 +34,8 @@ demo/build.ts    the demo: three chapters, made-up members and content for every
 tests/           unit, isolation (real Postgres), e2e (Playwright)
 infra/           scripts engineers run against Google Cloud; deploy/ holds the release and backup
                  jobs an installation copies into its own private repository
-docs/            design.md (how it works; update it with every behavior change), runbook.md
+docs/            design.md (how it works; update it with every behavior change), runbook.md,
+                 agent-access.md (a proposal, not built)
 ```
 
 ## Rules that must not be broken

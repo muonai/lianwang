@@ -74,6 +74,10 @@ export type PostRow = {
   cover_url: string | null;
   external_url: string | null;
   body_md: string;
+  /** The body as HTML, shown in a sandboxed frame. Empty on older items, which have body_md. */
+  html: string;
+  /** In lists: whether the item has a body of its own to open. */
+  has_body?: boolean;
   published_at: Date;
 };
 

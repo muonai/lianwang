@@ -37,7 +37,7 @@ export function listPosts(chapterId: string, limit: number): Promise<PostRow[]> 
   return cached(`site:${chapterId}:posts:${limit}`, PUBLIC_TTL_MS, () =>
     withContext({ chapterId }, async (tx) => [
       ...(await tx<PostRow[]>`
-        select id, title, summary, cover_url, external_url, body_md, published_at from posts
+        select id, title, summary, cover_url, external_url, body_md, published_at, (html <> '' or body_md <> '') as has_body from posts
         where chapter_id = ${chapterId} and published_at <= now()
         order by published_at desc limit ${limit}`),
     ]),
@@ -49,7 +49,7 @@ export function getPost(chapterId: string, id: string): Promise<PostRow | null> 
   return cached(`site:${chapterId}:post:${id}`, PUBLIC_TTL_MS, () =>
     withContext({ chapterId }, async (tx) => {
       const [row] = await tx<PostRow[]>`
-        select id, title, summary, cover_url, external_url, body_md, published_at from posts
+        select id, title, summary, cover_url, external_url, body_md, html, published_at from posts
         where chapter_id = ${chapterId} and id = ${id} and published_at <= now()`;
       return row ?? null;
     }),

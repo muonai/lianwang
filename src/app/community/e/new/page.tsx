@@ -2,6 +2,7 @@ import { tr } from "@/i18n";
 import { getTr } from "@/i18n/server";
 import { Notice, flash } from "@/components/Notice";
 import { EventForm } from "@/components/community/EventForm";
+import { EventFill } from "@/components/community/EventFill";
 import { timeZoneOr } from "@/lib/timezones";
 import { communityMember } from "../../member";
 import { createEventAction } from "../../actions";
@@ -22,6 +23,7 @@ export default async function NewEvent({ searchParams }: { searchParams: Promise
         <p className="muted text-sm mt-1">{tr("爬山、聚餐、读书会、看球……任何成员都可以发起。发布后大家可以点“我会去”，在下面回复拼车和细节。")}</p>
       </div>
       <Notice error={error} notice={notice} />
+      <EventFill chapterName={member.chapter.name} zone={timeZoneOr(member.chapter.settings.timezone)} />
       <EventForm action={createEventAction} canPublic={member.isAdmin} cancelHref="/community/s/events" zone={timeZoneOr(member.chapter.settings.timezone)} />
     </div>
   );

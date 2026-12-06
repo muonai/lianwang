@@ -20,12 +20,15 @@ ${ev.summary ? `<div>${e(ev.summary)}</div>` : ""}
 ${ev.luma_url ? `<p><a class="button" href="${e(ev.luma_url)}" target="_blank" rel="noopener noreferrer">${e(tr("报名"))}</a></p>` : ""}</li>`).join("")}</ul>`;
 }
 
+/** A news item opens on this site. Only one with no body of its own goes straight to where it was first published. */
+const link = (p: { id: string; external_url: string | null; has_body?: boolean }) => (p.external_url && !p.has_body ? p.external_url : `/news/${p.id}`);
+
 async function newsHtml(chapterId: string, limit: number): Promise<string> {
   const posts = await listPosts(chapterId, limit);
   if (posts.length === 0) return `<p class="muted">${e(tr("暂无消息。"))}</p>`;
   const date = new Intl.DateTimeFormat(locale(), { dateStyle: "long", timeZone: "America/Los_Angeles" });
   return `<ul class="list" data-testid="site-news">${posts.map((p) => `<li class="card">
-<a href="${e(p.external_url || `/news/${p.id}`)}"${p.external_url ? ' target="_blank" rel="noopener noreferrer"' : ""}><strong>${e(p.title)}</strong></a>
+<a href="${e(link(p))}"${link(p).startsWith("/") ? "" : ' target="_blank" rel="noopener noreferrer"'}><strong>${e(p.title)}</strong></a>
 <div class="muted">${e(date.format(p.published_at))}</div>
 ${p.summary ? `<div>${e(p.summary)}</div>` : ""}</li>`).join("")}</ul>`;
 }

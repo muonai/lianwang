@@ -7,7 +7,7 @@ import { can, isChapterAdmin, type Action } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { withQuery } from "@/lib/guard";
 import { RESERVED_SLUGS, slugSchema } from "@/lib/slugs";
-import { inspectPage, needsReview } from "@/lib/page-html";
+import { inspectPage, needsReview, type PageFindings } from "@/lib/page-html";
 import { db } from "@/lib/db";
 import { invalidateSite } from "@/lib/site";
 import { invalidateHosts, getHost, hostForChapter, listChapters, urlOn } from "@/lib/tenant";
@@ -106,22 +106,27 @@ async function savePage(form: FormData, status: "published" | "draft") {
     return { news, findings, chapterName: c.chapterName };
   });
   if (!saved) redirect(withQuery(back, { error: tr("这个网址已经被另一个页面使用。") }));
-  if (saved.news) {
-    const network = (await listChapters()).find((c) => c.kind === "network");
-    const networkHost = network ? await hostForChapter(network.id, host) : null;
-    const admins = await db()<{ email: string }[]>`select p.email from platform_admins a join persons p on p.id = a.person_id`;
-    for (const a of admins) {
-      await sendEmail({
-        to: a.email,
-        subject: tr("{0} 发布了含脚本的页面：{1}", [saved.chapterName, title]),
-        text: tr("{0} 的管理员发布了页面「{1}」（{2}）。\n\n自动检查：脚本 {3} 处；从这些网站加载内容：{4}。\n\n页面显示在沙盒框里，脚本拿不到访客的登录状态，也不能读写本站数据。请在平台管理里查看，那里可以复制一份说明交给你的 AI 助手帮忙审查：\n{5}", [
-          saved.chapterName, title, urlOn(host, `/${encodeURIComponent(slug ?? "")}`), saved.findings.scripts, saved.findings.loads.join("、") || tr("无"),
-          networkHost ? urlOn(networkHost, "/platform") : "/platform",
-        ]),
-      }).catch(() => {});
-    }
-  }
+  if (saved.news) await tellPlatformAdmins({ chapterName: saved.chapterName, title, path: `/${encodeURIComponent(slug ?? "")}`, findings: saved.findings });
   redirect(withQuery(back, { notice: status === "published" ? tr("已保存并发布。") : tr("已保存为草稿。") }));
+}
+
+/** One email to each platform admin about a page or news item that now runs scripts or loads from other websites. */
+async function tellPlatformAdmins(what: { chapterName: string; title: string; path: string; findings: PageFindings }) {
+  const tr = await getTr();
+  const host = await getHost();
+  const network = (await listChapters()).find((c) => c.kind === "network");
+  const networkHost = network ? await hostForChapter(network.id, host) : null;
+  const admins = await db()<{ email: string }[]>`select p.email from platform_admins a join persons p on p.id = a.person_id`;
+  for (const a of admins) {
+    await sendEmail({
+      to: a.email,
+      subject: tr("{0} 发布了含脚本的页面：{1}", [what.chapterName, what.title]),
+      text: tr("{0} 的管理员发布了页面「{1}」（{2}）。\n\n自动检查：脚本 {3} 处；从这些网站加载内容：{4}。\n\n页面显示在沙盒框里，脚本拿不到访客的登录状态，也不能读写本站数据。请在平台管理里查看，那里可以复制一份说明交给你的 AI 助手帮忙审查：\n{5}", [
+        what.chapterName, what.title, urlOn(host, what.path), what.findings.scripts, what.findings.loads.join("、") || tr("无"),
+        networkHost ? urlOn(networkHost, "/platform") : "/platform",
+      ]),
+    }).catch(() => {});
+  }
 }
 
 /** Keeps what a page was, and drops versions beyond the newest twenty. */
@@ -187,7 +192,7 @@ export async function deletePictureAction(form: FormData) {
   redirect(withQuery("/admin/pictures", { notice: result.key ? tr("图片已删除。") : tr("已从图片库移出。它来自成员的帖子，帖子里仍然保留。") }));
 }
 
-// ---------- news and events ----------
+// ---------- news ----------
 
 const urlOrNull = (v: string) => (/^https?:\/\/[^\s]+$/i.test(v) ? v : null);
 
@@ -195,12 +200,38 @@ export async function createPostAction(form: FormData) {
   const tr = await getTr();
   const title = str(form, "title", 120);
   if (!title) redirect(withQuery("/admin/posts", { error: tr("请填写标题。") }));
-  await asAdmin("content.edit", async (tx, c) => {
-    await tx`insert into posts (chapter_id, title, summary, external_url, body_md)
-             values (${c.chapterId}, ${title}, ${str(form, "summary", 300)}, ${urlOrNull(str(form, "external_url", 600))}, ${str(form, "body_md", 20000)})`;
+  const id = await asAdmin("content.edit", async (tx, c) => {
+    const [row] = await tx<{ id: string }[]>`
+      insert into posts (chapter_id, title, external_url) values (${c.chapterId}, ${title}, ${urlOrNull(str(form, "external_url", 600))}) returning id`;
     await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "post.created", target: title });
+    return row.id;
   });
-  redirect(withQuery("/admin/posts", { notice: tr("新闻已发布。") }));
+  redirect(withQuery(`/admin/posts/${id}`, { notice: tr("新闻已发布。可以在下面补充摘要和正文。") }));
+}
+
+/** Saves a news item. Its body is HTML, stored as pasted and shown in a sandboxed frame, like a page. */
+export async function savePostAction(form: FormData) {
+  const tr = await getTr();
+  const id = str(form, "id", 40);
+  const back = `/admin/posts/${id}`;
+  const title = str(form, "title", 120);
+  const html = String(form.get("html") ?? "").slice(0, 400_000);
+  if (!title) redirect(withQuery(back, { error: tr("请填写标题。") }));
+  const saved = await asAdmin("content.edit", async (tx, c) => {
+    const [before] = await tx<{ html: string }[]>`select html from posts where chapter_id = ${c.chapterId} and id = ${id}`;
+    if (!before) return null;
+    await tx`update posts set title = ${title}, summary = ${str(form, "summary", 300)}, external_url = ${urlOrNull(str(form, "external_url", 600))}, html = ${html}
+             where chapter_id = ${c.chapterId} and id = ${id}`;
+    const hosts = (await tx<{ host: string }[]>`select host from chapter_hosts`).map((h) => h.host);
+    const findings = inspectPage(html, hosts);
+    const was = inspectPage(before.html, hosts);
+    await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "post.saved", target: title, detail: { scripts: findings.scripts, loads: findings.loads } });
+    const news = c.actorKind === "admin" && needsReview(findings) && (findings.scripts !== was.scripts || findings.loads.join() !== was.loads.join());
+    return { news, findings, chapterName: c.chapterName };
+  });
+  if (!saved) redirect(withQuery("/admin/posts", { error: tr("没有找到这条新闻。") }));
+  if (saved.news) await tellPlatformAdmins({ chapterName: saved.chapterName, title, path: `/news/${id}`, findings: saved.findings });
+  redirect(withQuery(back, { notice: tr("已保存。") }));
 }
 
 export async function deletePostAction(form: FormData) {
@@ -209,33 +240,6 @@ export async function deletePostAction(form: FormData) {
     await tx`delete from posts where chapter_id = ${c.chapterId} and id = ${str(form, "id", 40)}`;
   });
   redirect(withQuery("/admin/posts", { notice: tr("新闻已删除。") }));
-}
-
-export async function createEventAction(form: FormData) {
-  const tr = await getTr();
-  const title = str(form, "title", 120);
-  // Wall-clock time in the zone chosen on the form. Sent as text: typed as a timestamp, the
-  // driver would reinterpret it in the server's own time zone.
-  const zone = timeZoneOr(form.get("timezone"));
-  const local = str(form, "starts_at", 20);
-  if (!title || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) redirect(withQuery("/admin/events", { error: tr("请填写标题和时间。") }));
-  await asAdmin("content.edit", async (tx, c) => {
-    await tx`insert into events (chapter_id, created_by, title, starts_at, timezone, location, luma_url, summary, visibility, details_md)
-             values (${c.chapterId}, ${c.personId}, ${title}, (${local}::text::timestamp at time zone ${zone}), ${zone},
-                     ${str(form, "location", 200)}, ${urlOrNull(str(form, "luma_url", 600))}, ${str(form, "summary", 500)},
-                     ${["public", "network", "members"].includes(String(form.get("visibility"))) ? String(form.get("visibility")) : "public"},
-                     ${str(form, "details_md", 10000)})`;
-    await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "event.created", target: title });
-  });
-  redirect(withQuery("/admin/events", { notice: tr("活动已添加。") }));
-}
-
-export async function deleteEventAction(form: FormData) {
-  const tr = await getTr();
-  await asAdmin("content.edit", async (tx, c) => {
-    await tx`delete from events where chapter_id = ${c.chapterId} and id = ${str(form, "id", 40)}`;
-  });
-  redirect(withQuery("/admin/events", { notice: tr("活动已删除。") }));
 }
 
 // ---------- settings ----------
