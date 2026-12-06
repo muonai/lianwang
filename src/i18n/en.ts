@@ -324,5 +324,15 @@ const en: Record<string, string> = {
   "会徽图片地址（先在“管理 → 图片”里上传，再把地址粘贴到这里）": "Emblem picture address (upload it under Admin → Pictures first, then paste its address here)",
   "管理全部图片": "Manage all pictures",
   "上传中，还剩 {0} 张": "Uploading, {0} to go",
+  "已从图片库移出。它来自成员的帖子，帖子里仍然保留。": "Removed from the picture library. It came from a post, which still has it.",
+  "已加入图片库。到“管理 → 图片”可以复制它的地址。": "Added to the picture library. Copy its address under Admin → Pictures.",
+  "这张照片不是在本会上传的，不能加入图片库。": "This photo was not uploaded in this {chapter}, so it cannot be added to the picture library.",
+  "大家在帖子里发的照片都在这里。想分享照片，发个帖子就行。": "Every photo posted here is gathered on this page. To share photos, just post them.",
+  "还没有照片。": "No photos yet.",
+  "用到网站页面": "Use on site pages",
+  "更早的照片": "Earlier photos",
+  "查看照片：{0}": "View photo: {0}",
+  "{0} 发的照片": "Photo posted by {0}",
+  "查看帖子": "Open the post",
 };
 export default en;

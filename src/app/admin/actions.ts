@@ -160,22 +160,31 @@ export async function deletePageAction(form: FormData) {
 
 // ---------- pictures ----------
 
-/** Deletes a picture from the site's library, unless a page of this site or its emblem still uses it. */
+/**
+ * Deletes a picture from the site's library, unless a page of this site or its emblem still uses it.
+ * A picture that came from a member's post only leaves the library; the post keeps it.
+ */
 export async function deletePictureAction(form: FormData) {
   const tr = await getTr();
   const id = str(form, "id", 40);
   const ctx = await getContext();
   const logo = ctx?.chapter.settings.logoUrl ?? "";
-  const key = await asAdmin("content.edit", async (tx, c) => {
+  const result = await asAdmin("content.edit", async (tx, c) => {
     const [used] = await tx`select 1 from pages where chapter_id = ${c.chapterId} and position(${id} in html) > 0 limit 1`;
     if (used || logo.includes(id)) return null;
-    const [row] = await tx<{ storage_key: string }[]>`delete from assets where chapter_id = ${c.chapterId} and id = ${id} and in_library returning storage_key`;
-    if (row) await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "picture.deleted", target: id });
-    return row?.storage_key ?? null;
+    const [posted] = await tx`
+      select 1 from topics where chapter_id = ${c.chapterId} and position(${id} in images::text) > 0
+      union all select 1 from events where chapter_id = ${c.chapterId} and position(${id} in coalesce(cover_url, '')) > 0 limit 1`;
+    const [row] = posted
+      ? await tx<{ storage_key: string }[]>`update assets set in_library = false where chapter_id = ${c.chapterId} and id = ${id} and in_library returning storage_key`
+      : await tx<{ storage_key: string }[]>`delete from assets where chapter_id = ${c.chapterId} and id = ${id} and in_library returning storage_key`;
+    if (!row) return null;
+    await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: posted ? "picture.removed_from_library" : "picture.deleted", target: id });
+    return { key: posted ? null : row.storage_key };
   });
-  if (!key) redirect(withQuery("/admin/pictures", { error: tr("这张图片还在使用，或者已经不存在，没有删除。") }));
-  await deleteObject(key).catch(() => {});
-  redirect(withQuery("/admin/pictures", { notice: tr("图片已删除。") }));
+  if (!result) redirect(withQuery("/admin/pictures", { error: tr("这张图片还在使用，或者已经不存在，没有删除。") }));
+  if (result.key) await deleteObject(result.key).catch(() => {});
+  redirect(withQuery("/admin/pictures", { notice: result.key ? tr("图片已删除。") : tr("已从图片库移出。它来自成员的帖子，帖子里仍然保留。") }));
 }
 
 // ---------- news and events ----------

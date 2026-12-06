@@ -90,6 +90,7 @@ visitor sees a short introduction, the member count, a sign-in button and how to
 - **Phones first**: most visits come from a link tapped in a chat app. On a phone the header is one line plus a menu row that scrolls sideways, the community's main places (feed, forum, groups, events, me) sit in a bar fixed at the bottom, and the rest are a row of chips. There is no separate app. On a wide screen the page grows to 1,536 px, with the reading column capped so lines stay readable.
 - **Video and links**: video is not uploaded. A YouTube, Bilibili or Vimeo link pasted on its own line plays in place, wherever Markdown is used (posts, replies, event details, pages). Only those three players are ever embedded. Any other pasted address becomes a link.
 - **Photos**: one photo is shown whole, never cropped, so a QR code stays usable; several are a grid of squares. Tapping one opens it full screen, with swipe between photos. A phone photo is scaled down in the browser before upload, so it sends quickly and stays under the 8 MB limit. Animated GIFs are kept as they are and play in the post.
+- **照片** in the community menu is a view, not an album: it gathers the photos of the chapter's posts into one grid, newest first, 24 posts to a page. A tap shows the photo large with the post's title, who posted it and a link to the post. Nothing is uploaded there, so a photo is seen by exactly the people who can see its post, and removing it means editing or deleting the post.
 - **Confirming**: deleting, removing a member, revoking a link, declining an application, cancelling an event and restoring an earlier version of a page each ask once more, in the page itself, before anything happens.
 - **Reaching people**: the platform sends no feed notifications. Every post and event has a share button that copies its title and link for pasting into a chat group.
 - **Time zones**: each chapter has one, the default for its events, and each event records its own. A time is shown as local time at the event with the zone named. A reader elsewhere also sees their own time.
@@ -122,6 +123,7 @@ admins are responsible for it.
   2. They paste it into any assistant, say what they want (or give a link to a page to follow), and iterate there.
   3. They paste the result back, look at the preview at phone and computer width, and publish.
   4. The last 20 versions of each page are kept, with a button to restore one.
+- **Pictures for pages** are kept in the site's picture library (管理 → 图片): upload several at once, see thumbnails, copy a picture's address, delete one that no page or emblem uses. The page editor shows the same pictures and puts their addresses into the instructions for the assistant. A photo from a member's post is not in the library until an admin taps 用到网站页面 on it in 照片; removing such a picture from the library leaves the post untouched.
 - **A page is shown in a sealed frame** (`PageFrame`, a sandboxed `iframe` without `allow-same-origin`), between the site's own header and footer. Its scripts run, but as a stranger to the site: no sign-in cookie, no way to call the site as the visitor, no access outside the frame. This is the safety boundary; the HTML itself is not cleaned.
 - **Two live lists** can be asked for in a page, and the site fills them in: `<site-events>` and `<site-news>`.
 - **Another website inside a page** (a calendar, a map, a form, a video) is asked for with `<site-embed src="https://…">`. Frames written inside the sealed page mostly fail, so the site shows an embed as an ordinary frame of that website's own, between the parts of the page.
@@ -234,6 +236,8 @@ backups; moving it is a database restore, the same steps as recovery in the runb
 
 - Not yet tried inside WeChat's own browser: joining, opening a shared link, staying signed in.
 - Sending through Resend and storing files in Google Cloud Storage have no automated tests; the local drivers are what the tests use.
+- The photo grids show each picture at its uploaded size (at most 2000 pixels a side); there are no small thumbnail copies yet, so a long grid costs more data than it should.
+- The picture library's "in use" check sees only that site's own pages. A picture used only by another site's page can be deleted from under it.
 - A page's content sits in a frame, which search engines may index less well than ordinary page text. The title and description are outside the frame.
 - A page's script cannot reach the site or its members' data, but it can still show misleading content or report visits to another website. That is visible (the log, the mark, the email to platform admins) but not prevented.
 - A script in one part of a page cannot reach another part when an embed sits between them, because each part is a frame of its own.

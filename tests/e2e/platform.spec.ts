@@ -95,7 +95,7 @@ test("a visitor who opens 校友社区 gets an introduction and a sign-in button
 test("a member signs in and lands on the feed, which opens with the welcome", async ({ browser }) => {
   const admin = await signedIn(browser, "bay", ADMIN);
   await expect(admin.getByRole("heading", { name: "动态" })).toBeVisible();
-  await expect(admin.getByRole("navigation", { name: "社区导航" }).getByRole("link")).toHaveText(["动态", "欢迎", "打个招呼", "论坛", "兴趣小组", "活动", "成员", "我的档案", "邀请校友", "全球校友社区"]);
+  await expect(admin.getByRole("navigation", { name: "社区导航" }).getByRole("link")).toHaveText(["动态", "欢迎", "打个招呼", "论坛", "兴趣小组", "活动", "照片", "成员", "我的档案", "邀请校友", "全球校友社区"]);
   await expect(admin.getByTestId("welcome-card")).toContainText("欢迎来到示例大学湾区校友会的校友社区");
   await expect(admin.getByRole("heading", { name: "新加入的校友" })).toBeVisible();
 });
@@ -410,6 +410,40 @@ test("a member posts in 论坛 with a photo from the feed, and it shows up for o
   const medAdmin = await signedIn(browser, "med", MED_ADMIN);
   await medAdmin.goto(site("med", "/community"));
   await expect(medAdmin.getByText("金门公园")).toHaveCount(0);
+});
+
+test("照片 gathers the photos of every post; an admin can take one for the site's pages", async ({ browser }) => {
+  const admin = await signedIn(browser, "bay", ADMIN);
+  await admin.goto(site("bay", "/community/photos"));
+  await expect(admin.getByRole("heading", { name: "照片" })).toBeVisible();
+  const wall = admin.getByTestId("photo-wall");
+  await expect(wall.getByRole("button")).toHaveCount(1);
+
+  // A tap shows the photo large, says what it belongs to, and leads to the post.
+  await wall.getByRole("button", { name: "查看照片：周末金门公园野餐，有人一起吗" }).click();
+  const caption = admin.getByTestId("photo-caption");
+  await expect(caption).toContainText("周末金门公园野餐，有人一起吗");
+  await expect(caption).toContainText("平台管理员");
+  await expect(caption.getByRole("link", { name: "查看帖子" })).toHaveAttribute("href", /\/community\/t\/[0-9a-f-]{36}$/);
+
+  // An admin adds it to the site's pictures, where its address can be copied for a page.
+  await caption.getByRole("button", { name: "用到网站页面" }).click();
+  await expect(admin.getByRole("status")).toHaveText("已加入图片库。到“管理 → 图片”可以复制它的地址。");
+  await admin.goto(site("bay", "/admin/pictures"));
+  const park = admin.getByTestId("pictures").getByRole("listitem").filter({ hasText: "park.png" });
+  await expect(park).toBeVisible();
+
+  // Taking it out of the library again leaves the post as it was.
+  await park.getByRole("button", { name: "删除" }).click();
+  await park.getByRole("button", { name: "确认删除" }).click();
+  await expect(admin.getByRole("status")).toHaveText("已从图片库移出。它来自成员的帖子，帖子里仍然保留。");
+  await admin.goto(site("bay", "/community/photos"));
+  await expect(admin.getByTestId("photo-wall").getByRole("img")).toHaveJSProperty("naturalWidth", 1);
+
+  // Another chapter's wall has only its own members' photos.
+  const medAdmin = await signedIn(browser, "med", MED_ADMIN);
+  await medAdmin.goto(site("med", "/community/photos"));
+  await expect(medAdmin.getByText("还没有照片。")).toBeVisible();
 });
 
 test("another member replies; the author edits; an admin pins and can delete", async ({ browser }) => {

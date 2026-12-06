@@ -25,7 +25,10 @@ export async function CommunityShell({ chapterId, personId, children }: { chapte
   const groups = [...new Set(spaces.map((s) => s.group_label))];
   const items: NavItem[] = [
     { href: "/community", label: tr("动态"), icon: <Icon name="home" />, group: "" },
-    ...groups.flatMap((g) => [...inGroup(g), ...(g === "社区" ? [{ href: "/community/members", label: tr("成员"), icon: <Icon name="members" />, group: g }] : [])]),
+    ...groups.flatMap((g) => [...inGroup(g), ...(g === "社区" ? [
+      { href: "/community/photos", label: tr("照片"), icon: <Icon name="photos" />, group: g },
+      { href: "/community/members", label: tr("成员"), icon: <Icon name="members" />, group: g },
+    ] : [])]),
     { href: "/me", label: tr("我的档案"), icon: <Icon name="me" />, group: "我的" },
     { href: "/me/invite", label: tr("邀请校友"), icon: <Icon name="invite" />, group: "我的" },
     // Set apart at the bottom: the way out to the wider network, not one more local space.
