@@ -192,7 +192,7 @@ export async function deletePictureAction(form: FormData) {
   redirect(withQuery("/admin/pictures", { notice: result.key ? tr("图片已删除。") : tr("已从图片库移出。它来自成员的帖子，帖子里仍然保留。") }));
 }
 
-// ---------- news and events ----------
+// ---------- news ----------
 
 const urlOrNull = (v: string) => (/^https?:\/\/[^\s]+$/i.test(v) ? v : null);
 
@@ -240,33 +240,6 @@ export async function deletePostAction(form: FormData) {
     await tx`delete from posts where chapter_id = ${c.chapterId} and id = ${str(form, "id", 40)}`;
   });
   redirect(withQuery("/admin/posts", { notice: tr("新闻已删除。") }));
-}
-
-export async function createEventAction(form: FormData) {
-  const tr = await getTr();
-  const title = str(form, "title", 120);
-  // Wall-clock time in the zone chosen on the form. Sent as text: typed as a timestamp, the
-  // driver would reinterpret it in the server's own time zone.
-  const zone = timeZoneOr(form.get("timezone"));
-  const local = str(form, "starts_at", 20);
-  if (!title || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) redirect(withQuery("/admin/events", { error: tr("请填写标题和时间。") }));
-  await asAdmin("content.edit", async (tx, c) => {
-    await tx`insert into events (chapter_id, created_by, title, starts_at, timezone, location, luma_url, summary, visibility, details_md)
-             values (${c.chapterId}, ${c.personId}, ${title}, (${local}::text::timestamp at time zone ${zone}), ${zone},
-                     ${str(form, "location", 200)}, ${urlOrNull(str(form, "luma_url", 600))}, ${str(form, "summary", 500)},
-                     ${["public", "network", "members"].includes(String(form.get("visibility"))) ? String(form.get("visibility")) : "public"},
-                     ${str(form, "details_md", 10000)})`;
-    await audit(tx, { chapterId: c.chapterId, actorId: c.personId, actorKind: c.actorKind, action: "event.created", target: title });
-  });
-  redirect(withQuery("/admin/events", { notice: tr("活动已添加。") }));
-}
-
-export async function deleteEventAction(form: FormData) {
-  const tr = await getTr();
-  await asAdmin("content.edit", async (tx, c) => {
-    await tx`delete from events where chapter_id = ${c.chapterId} and id = ${str(form, "id", 40)}`;
-  });
-  redirect(withQuery("/admin/events", { notice: tr("活动已删除。") }));
 }
 
 // ---------- settings ----------

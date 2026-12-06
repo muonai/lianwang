@@ -272,13 +272,16 @@ test("news is written like a page: a title first, then a body from the admin's a
 
 test("an event added in one chapter shows only there", async ({ browser, page }) => {
   const admin = await signedIn(browser, "med", MED_ADMIN);
-  await admin.goto(site("med", "/admin/events"));
-  await admin.getByLabel("活动名称").fill("医学院校友春季聚会");
-  await admin.getByLabel("时间", { exact: true }).fill("2027-03-20T18:00");
-  await admin.getByLabel("地点").fill("Palo Alto");
-  await admin.getByLabel("Luma 报名链接").fill("https://lu.ma/med-spring");
-  await admin.getByRole("button", { name: "添加" }).click();
-  await expect(admin.getByRole("status")).toHaveText("活动已添加。");
+  // Events are made in the community, by anyone; an admin may put one on the public site too.
+  await admin.goto(site("med", "/community/e/new"));
+  const form = admin.getByTestId("event-form");
+  await form.getByLabel("活动名称").fill("医学院校友春季聚会");
+  await form.getByLabel("时间", { exact: true }).fill("2027-03-20T18:00");
+  await form.getByLabel("地点").fill("Palo Alto");
+  await form.getByLabel("Luma 报名链接（选填）").fill("https://lu.ma/med-spring");
+  await form.getByLabel("谁能看到").selectOption("public");
+  await form.getByRole("button", { name: "发布活动" }).click();
+  await expect(admin.getByTestId("event")).toContainText("医学院校友春季聚会");
 
   await page.goto(site("med"));
   await expect(body(page).getByText("医学院校友春季聚会")).toBeVisible();
@@ -578,26 +581,28 @@ test("an admin adds a space and sets how widely it is shared; 兴趣小组 comes
 
 test("a members-only event stays off the public site; members say 我会去", async ({ browser, page }) => {
   const admin = await signedIn(browser, "bay", ADMIN);
-  await admin.goto(site("bay", "/admin/events"));
-  await admin.getByLabel("活动名称").fill("理事会年终聚餐");
-  await admin.getByLabel("时间", { exact: true }).fill("2027-01-16T18:30");
-  await admin.getByLabel("地点").fill("Cupertino");
-  await admin.getByLabel("谁能看到").selectOption("members");
-  await admin.getByLabel("给成员看的详情").fill("地址和停车信息：**后门停车场**。");
-  await admin.getByRole("button", { name: "添加" }).click();
-  await expect(admin.getByRole("status")).toHaveText("活动已添加。");
+  await admin.goto(site("bay", "/community/e/new"));
+  const form = admin.getByTestId("event-form");
+  await form.getByLabel("活动名称").fill("理事会年终聚餐");
+  await form.getByLabel("时间", { exact: true }).fill("2027-01-16T18:30");
+  await form.getByLabel("地点").fill("Cupertino");
+  await form.getByLabel("谁能看到").selectOption("members");
+  await form.getByLabel("详情（选填，支持 Markdown）").fill("地址和停车信息：**后门停车场**。");
+  await form.getByRole("button", { name: "发布活动" }).click();
+  await expect(admin.getByTestId("event")).toContainText("理事会年终聚餐");
 
   const zhang = await signedIn(browser, "bay", NEWCOMER);
   await zhang.goto(site("bay", "/community/s/events"));
   const card = zhang.getByTestId("event").filter({ hasText: "理事会年终聚餐" });
   await expect(card).toContainText("仅本会");
-  await expect(card.getByTestId("going-count")).toHaveText("还没有人报名，做第一个吧");
-  await card.getByRole("button", { name: "我会去" }).click();
+  // Whoever organises an event is going to it.
   await expect(card.getByTestId("going-count")).toHaveText("1 位校友会去");
+  await card.getByRole("button", { name: "我会去" }).click();
+  await expect(card.getByTestId("going-count")).toHaveText("2 位校友会去");
   await expect(card.getByRole("button", { name: "✓ 我会去" })).toHaveAttribute("aria-pressed", "true");
 
   await card.getByRole("link", { name: "理事会年终聚餐" }).click();
-  await expect(zhang.getByTestId("going-list")).toHaveText("张三");
+  await expect(zhang.getByTestId("going-list")).toContainText("张三");
   await expect(zhang.getByText("后门停车场")).toBeVisible();
   await zhang.getByLabel("回复内容").fill("可以拼车吗？");
   await zhang.getByRole("button", { name: "回复" }).click();
@@ -606,7 +611,7 @@ test("a members-only event stays off the public site; members say 我会去", as
   // It also appears in the feed, and tapping again takes the name off.
   await zhang.goto(site("bay", "/community"));
   await zhang.getByTestId("event").filter({ hasText: "理事会年终聚餐" }).getByRole("button", { name: "✓ 我会去" }).click();
-  await expect(zhang.getByTestId("event").filter({ hasText: "理事会年终聚餐" }).getByTestId("going-count")).toHaveText("还没有人报名，做第一个吧");
+  await expect(zhang.getByTestId("event").filter({ hasText: "理事会年终聚餐" }).getByTestId("going-count")).toHaveText("1 位校友会去");
 
   // Not on the public site, and not reachable without being a member.
   await page.goto(site("bay"));
@@ -1052,14 +1057,13 @@ test("a platform admin can open any chapter's community and admin, and what they
   await expect(admin.getByRole("heading", { name: "动态" })).toBeVisible();
   await expect(admin.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "管理", exact: true })).toBeVisible();
 
-  await admin.goto(site("med", "/admin/events"));
-  await admin.getByLabel("活动名称").fill("平台管理员测试活动");
-  await admin.getByLabel("时间", { exact: true }).fill("2027-05-01T10:00");
-  await admin.getByRole("button", { name: "添加" }).click();
-  await expect(admin.getByRole("status")).toHaveText("活动已添加。");
+  await admin.goto(site("med", "/admin/posts"));
+  await admin.getByLabel("标题", { exact: true }).fill("平台管理员测试新闻");
+  await admin.getByRole("button", { name: "发布", exact: true }).click();
+  await expect(admin.getByRole("status")).toHaveText("新闻已发布。可以在下面补充摘要和正文。");
 
   await admin.goto(site("med", "/admin"));
-  const row = admin.getByRole("row").filter({ hasText: "event.created" }).filter({ hasText: "平台管理员测试活动" });
+  const row = admin.getByRole("row").filter({ hasText: "post.created" }).filter({ hasText: "平台管理员测试新闻" });
   await expect(row).toContainText("平台管理员（平台）");
 });
 
