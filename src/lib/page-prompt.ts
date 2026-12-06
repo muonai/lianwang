@@ -41,7 +41,7 @@ export function reviewPrompt(tr: Tr, p: { siteName: string; pageTitle: string; p
   return [
     tr("prompt.please_review_a_web_page_for_me"),
     tr("prompt.the_page_of_at", [p.siteName, p.pageTitle, p.pageUrl]),
-    tr("prompt.the_platform_s_automatic_check_script_s", [p.findings.scripts, p.findings.loads.join("、") || tr("common.none")]),
+    tr("prompt.the_platform_s_automatic_check_script_s", [p.findings.scripts, p.findings.loads.join(", ") || tr("common.none")]),
     tr("prompt.background_the_page_is_shown_in_a"),
     tr("prompt.please_answer_1_what_does_each_script"),
     tr("prompt.page_source") + "\n" + fence("html", p.html),

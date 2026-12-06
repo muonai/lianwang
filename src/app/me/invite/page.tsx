@@ -31,9 +31,9 @@ export default async function Invite({ searchParams }: { searchParams: Promise<R
   return (
     <div className="mx-auto max-w-2xl grid gap-6">
       <section className="card">
-        <h1 className="text-xl font-bold mb-2">{tr("me.invite_members_to")}{chapter.name}</h1>
+        <h1 className="text-xl font-bold mb-2">{tr("me.invite_members_to_chapter", [chapter.name])}</h1>
         <Notice error={error} notice={notice} />
-        <p className="text-sm mb-4">{tr("me.create_an_invitation_link_and_send_it")}{PERSONAL_MAX_USES}{tr("me.people_and_lasts")}{PERSONAL_DAYS}{tr("me.days_the_record_will_show_that_you")}</p>
+        <p className="text-sm mb-4">{tr("me.invitation_link_explained", [String(PERSONAL_MAX_USES), String(PERSONAL_DAYS)])}</p>
         {link && (
           <div className="notice notice-ok mb-4">
             <div className="text-sm mb-1">{tr("me.your_new_invitation_link_shown_only_once")}</div>

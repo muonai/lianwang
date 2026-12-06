@@ -43,7 +43,7 @@ export async function CommunityIntro({ ctx }: { ctx: RequestContext }) {
     <div className="mx-auto max-w-2xl">
       {teaser && (
         <section className="card mb-4" data-testid="teaser">
-          <div className="muted text-sm">{teaser.chapter_name}{tr("community.members_shared")}</div>
+          <div className="muted text-sm">{tr("community.chapter_members_shared", [teaser.chapter_name])}</div>
           <div className="text-lg font-bold mt-1">{teaser.title}</div>
           <div className="muted text-sm mt-1">{tr("community.sign_in_to_read_it_and_reply")}</div>
         </section>
@@ -64,26 +64,26 @@ export async function CommunityIntro({ ctx }: { ctx: RequestContext }) {
             ))}
           </ul>
         )}
-        {count > 0 && <p className="mt-8 text-sm muted" data-testid="member-count">{tr("community.text")}{count}{tr("community.members_have_joined")}</p>}
+        {count > 0 && <p className="mt-8 text-sm muted" data-testid="member-count">{tr("community.members_have_joined", [count])}</p>}
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           {!session?.person && <a className="btn" href={`/signin?next=${encodeURIComponent(path)}`}>{tr("common.sign_in")}</a>}
-          {alumnusElsewhere && <form action={requestJoinAction}><button className="btn" type="submit">{tr("community.apply_to_join")}{chapter.name}</button></form>}
+          {alumnusElsewhere && <form action={requestJoinAction}><button className="btn" type="submit">{tr("community.apply_to_join_chapter", [chapter.name])}</button></form>}
           {global && can(viewer, "directory.read") && <a className="btn" href={global}>{tr("community.go_to_the_global_community")}</a>}
           {can(viewer, "directory.read") && <a className="btn btn-ghost" href="/directory">{tr("community.see_the_member_directory")}</a>}
         </div>
         {alumnusElsewhere && (
           <p className="notice notice-ok mt-6 text-left" role="status">
-            {session!.person!.name}{tr("community.you_are_already_a_member_of_another")}{chapter.name}{tr("community.its_admins_will_review_your_application_an")}
+            {tr("community.member_elsewhere_may_apply", [session!.person!.name, chapter.name])}
           </p>
         )}
         {viewer.membership?.status === "pending" && (
           <p className="notice notice-ok mt-6 text-left" role="status">
-            {session!.person!.name}{tr("community.your_application_to_join")}{chapter.name}{tr("community.has_been_submitted_and_is_waiting_for")}
+            {tr("community.application_is_waiting", [session!.person!.name, chapter.name])}
           </p>
         )}
         {session?.person && !isNetwork && !alumnusElsewhere && viewer.membership?.status !== "active" && viewer.membership?.status !== "pending" && (
           <p className="notice notice-err mt-6 text-left" role="status">
-            {session.person.name}{tr("community.you_are_not_a_member_of")}{chapter.name}{tr("community.so_you_cannot_see_what_is_here")}<HowToJoin chapter={chapter} />
+            {tr("community.not_a_member_here", [session.person.name, chapter.name])}{" "}<HowToJoin chapter={chapter} />
           </p>
         )}
         {upcoming.length > 0 && (

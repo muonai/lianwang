@@ -1,7 +1,7 @@
 import { Photos } from "./Photos";
 export { Photos };
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
-import { tr } from "@/i18n";
+import { tr, rich } from "@/i18n";
 /* eslint-disable @next/next/no-img-element */
 import type { EventCard, ReplyRow, TopicCard } from "@/lib/community";
 import { eventDate, plainText, timeAgo } from "@/lib/community";
@@ -60,7 +60,7 @@ export function ForwardedFrom({ topic, view }: { topic: TopicCard; view: View })
   const d = e ? eventDate(e.starts_at, e.timezone) : null;
   return (
     <a href={href} className={`${box} block hover:no-underline`} style={{ borderColor: "var(--line)", background: "var(--wash)", color: "var(--ink)" }} data-testid="forwarded">
-      <div className="muted text-sm mb-1">{tr("community.forwarded_from")}{(t ?? e)!.chapter_name}{t ? ` · ${t.author_name}` : ""}</div>
+      <div className="muted text-sm mb-1">{t ? tr("community.forwarded_from_chapter_by", [t.chapter_name ?? "", t.author_name]) : tr("community.forwarded_from_chapter", [e!.chapter_name ?? ""])}</div>
       {t && (
         <>
           {t.title && <div className="font-bold">{t.title}</div>}
@@ -110,7 +110,7 @@ function GroupCardView({ topic, view }: { topic: TopicCard; view: View }) {
           <div className="muted text-sm mt-2">
             {view.global && <>{topic.chapter_name} · </>}
             {topic.group_posts !== undefined && <>{tr("community.posts", [topic.group_posts])} · </>}
-            {tr("community.organised_by")}<a href={`${view.memberBase}/${topic.author_id}`} style={{ color: "var(--muted)" }}>{topic.author_name}</a> · {tr("community.last_active")}{timeAgo(topic.last_activity_at)}
+            {rich(tr, "community.organised_by_and_last_active", [<a href={`${view.memberBase}/${topic.author_id}`} style={{ color: "var(--muted)" }}>{topic.author_name}</a>, timeAgo(topic.last_activity_at)])}
           </div>
         </div>
       </div>
@@ -186,7 +186,7 @@ export function EventCardView({ event, back, view, attendAction }: { event: Even
             <span>{d.full}</span>
             <LocalTime iso={event.starts_at.toISOString()} zone={event.timezone} />
             {event.location && <a href={mapUrl(event.location)} target="_blank" rel="noopener noreferrer" title={tr("community.open_in_a_map")}><Icon name="place" size={15} />{event.location}</a>}
-            {event.organizer_name && <span>{tr("community.organised_by")}{event.organizer_name}</span>}
+            {event.organizer_name && <span>{tr("community.organised_by_name", [event.organizer_name])}</span>}
             {!view.global && <AudienceBadge audience={event.visibility === "members" ? "chapter" : event.visibility} />}
             {past && <span>{tr("community.ended")}</span>}
           </div>

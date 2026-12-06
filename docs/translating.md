@@ -49,3 +49,15 @@ text where you cannot. Keys are lower-case, `area.what_it_says`. Never write scr
 ## Not supported yet
 
 Languages written right to left. The layout assumes left to right.
+
+## Whole sentences, and the installation's words
+
+- Every entry is a whole phrase or sentence. The code never glues two entries together, so
+  word order is yours to choose: put `{0}` and `{1}` wherever your grammar wants them. A link
+  inside a sentence is a value too. An entry may not begin or end with a space.
+- The `term.*` entries are your language's default words for a member, several members, a
+  chapter, several chapters and the community. The platform settings ask an installation only for
+  the words your file really uses: a language with one form for one and many never writes
+  `{members}`, and is never asked for it.
+- Lists of names are joined by the language's own rules (`Intl.ListFormat`); do not add entries
+  for commas or full stops.

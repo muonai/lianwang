@@ -2,7 +2,7 @@ import { tr } from "@/i18n";
 import { notFound } from "next/navigation";
 import { withContext } from "@/lib/db";
 import { attachSources, helloDraft, likePattern, listEvents, listSpaces, listGroups, listTopics } from "@/lib/community";
-import { AUDIENCE_LINE, TOPIC_LABELS, isLabel, labelKey } from "@/lib/spaces";
+import { TOPIC_LABELS, isLabel, labelKey } from "@/lib/spaces";
 import { Avatar } from "@/components/ui";
 import { Markdown } from "@/components/Markdown";
 import { Notice, flash } from "@/components/Notice";
@@ -50,7 +50,7 @@ export default async function SpacePage({ params, searchParams }: Props) {
           {space.kind === "posts" && space.body_md && <p className="mt-1 text-[0.95rem]">{space.body_md}</p>}
           {space.kind === "posts" && (
             <p className="muted text-sm mt-1" data-testid="space-default">
-              {tr("community.default_for_posts_here")}{tr(AUDIENCE_LINE[space.default_audience])}{tr("common.period")}{space.max_audience === "network" ? tr("community.you_can_change_this_when_posting") : ""}
+              {space.max_audience !== "network" ? tr("community.default_chapter_only") : space.default_audience === "network" ? tr("community.default_everyone_changeable") : tr("community.default_chapter_changeable")}
             </p>
           )}
         </div>

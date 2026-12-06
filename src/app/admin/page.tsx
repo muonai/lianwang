@@ -18,9 +18,9 @@ export default async function AdminHome() {
   });
   return (
     <div className="grid gap-6">
-      <h1 className="text-2xl font-bold">{chapter.name}{tr("admin.admin")}</h1>
+      <h1 className="text-2xl font-bold">{tr("admin.chapter_admin_title", [chapter.name])}</h1>
       {data.counts.pending > 0 && (
-        <a className="notice notice-ok block" href="/admin/members" data-testid="pending-notice">{tr("admin.text")}{data.counts.pending}{tr("admin.members_have_applied_to_join_and_are")}</a>
+        <a className="notice notice-ok block" href="/admin/members" data-testid="pending-notice">{tr("admin.pending_applications", [data.counts.pending])}</a>
       )}
       <div className="grid gap-4 sm:grid-cols-3">
         <a className="card hover:no-underline" href="/admin/pages"><div className="text-3xl font-bold">{data.counts.pages}</div><div className="muted">{tr("common.pages")}</div></a>
@@ -37,7 +37,7 @@ export default async function AdminHome() {
           <thead><tr><th>{tr("common.time")}</th><th>{tr("admin.by")}</th><th>{tr("admin.action")}</th><th>{tr("admin.target")}</th></tr></thead>
           <tbody>
             {data.log.map((l, i) => (
-              <tr key={i}><td className="whitespace-nowrap">{l.at.toLocaleString(locale())}</td><td>{l.actor ?? l.actor_kind}{l.actor_kind === "platform" ? tr("admin.platform") : ""}</td><td>{l.action}</td><td>{l.target}</td></tr>
+              <tr key={i}><td className="whitespace-nowrap">{l.at.toLocaleString(locale())}</td><td>{l.actor_kind === "platform" ? tr("admin.actor_as_platform", [l.actor ?? l.actor_kind]) : l.actor ?? l.actor_kind}</td><td>{l.action}</td><td>{l.target}</td></tr>
             ))}
           </tbody>
         </table>

@@ -15,7 +15,7 @@ describe("community helpers", () => {
   });
 
   it("drafts a greeting from the profile", () => {
-    expect(helloDraft({ name: "Alex Lee", admission_year: 2008, major: "Computer Science", intro_md: "" })).toBe("Hi everyone, I'm Alex Lee (entered 2008 Computer Science). Glad to be here!");
+    expect(helloDraft({ name: "Alex Lee", admission_year: 2008, major: "Computer Science", intro_md: "" })).toBe("Hi everyone, I'm Alex Lee (entered 2008, Computer Science). Glad to be here!");
     expect(helloDraft({ name: "Sam Wu", admission_year: null, major: null, intro_md: "" })).toBe("Hi everyone, I'm Sam Wu. Glad to be here!");
   });
 

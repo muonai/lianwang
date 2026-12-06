@@ -58,7 +58,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<Recor
           </section>
         )}
         <section className="card text-sm">
-          <div className="muted mb-2">{tr("me.signed_in_as")}{session?.email}</div>
+          <div className="muted mb-2">{tr("me.signed_in_as_email", [session?.email ?? ""])}</div>
           <form action={signOutAction}><button className="btn btn-sm btn-ghost" type="submit">{tr("me.sign_out")}</button></form>
         </section>
       </aside>

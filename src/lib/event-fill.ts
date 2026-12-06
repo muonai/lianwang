@@ -11,7 +11,7 @@ export type EventFields = { title: string; starts_at: string; timezone: string; 
 export function eventPrompt(tr: Tr, p: { chapterName: string; zone: string; today: string }): string {
   return [
     tr("prompt.please_help_me_turn_some_event_information", [p.chapterName]),
-    tr("prompt.output_one_json_code_block_only_the", [TIME_ZONES.map((z) => z.id).join("、")]),
+    tr("prompt.output_one_json_code_block_only_the", [TIME_ZONES.map((z) => z.id).join(", ")]),
     tr("prompt.for_reference_today_is_and_our_usual", [p.today, p.zone]),
     tr("prompt.the_event_paste_the_announcement_from_your"),
   ].join("\n\n");

@@ -1,4 +1,4 @@
-import { tr } from "@/i18n";
+import { tr, rich, list } from "@/i18n";
 import { withContext } from "@/lib/db";
 import { listChapters } from "@/lib/tenant";
 import { Avatar } from "@/components/ui";
@@ -46,7 +46,7 @@ export async function MemberDirectory({ chapter, personId, basePath, sp }: Who &
           <button className="btn" type="submit">{tr("common.search")}</button>
         </form>
       </div>
-      <p className="muted text-sm">{tr("ui.text")}{rows.length}{tr("ui.members_visible_only_to_members_of_the")}</p>
+      <p className="muted text-sm">{tr("ui.members_count_note", [rows.length])}</p>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="directory">
         {rows.map((r) => (
           <li key={r.id} className="card !p-4">
@@ -58,7 +58,7 @@ export async function MemberDirectory({ chapter, personId, basePath, sp }: Who &
               </div>
             </div>
             {r.tags.length > 0 && <div className="mt-3 flex flex-wrap gap-1">{r.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>}
-            <div className="muted text-xs mt-2">{r.chapters.map((c) => names.get(c)).filter(Boolean).join(tr("common.list_comma"))}</div>
+            <div className="muted text-xs mt-2">{list(r.chapters.map((c) => names.get(c) ?? "").filter(Boolean))}</div>
           </li>
         ))}
       </ul>
@@ -90,13 +90,13 @@ export async function MemberProfile({ chapter, personId, basePath, id }: Who & {
       {(row.link_url || row.wechat_id) ? (
         <div className="flex flex-wrap items-center gap-3">
           {row.link_url && <a className="btn btn-sm" href={row.link_url} target="_blank" rel="noopener noreferrer nofollow">{/linkedin\.com/i.test(row.link_url) ? tr("ui.contact_on_linkedin") : tr("ui.visit_personal_site")}</a>}
-          {row.wechat_id && <span data-testid="wechat">{tr("ui.wechat_id_2")}<span className="font-semibold select-all">{row.wechat_id}</span></span>}
+          {row.wechat_id && <span data-testid="wechat">{rich(tr, "ui.wechat_id_is", [<span className="font-semibold select-all">{row.wechat_id}</span>])}</span>}
         </div>
       ) : (
         <p className="muted text-sm">{tr("ui.this_member_has_not_left_a_way")}</p>
       )}
       {row.intro_md && <Markdown>{row.intro_md}</Markdown>}
-      <div className="muted text-sm">{tr("ui.chapters")}{row.chapters.map((c) => names.get(c)).filter(Boolean).join(tr("common.list_comma"))}</div>
+      <div className="muted text-sm">{tr("ui.chapters_list", [list(row.chapters.map((c) => names.get(c) ?? "").filter(Boolean))])}</div>
       <p><a href={basePath}>{tr("ui.back_to_members")}</a></p>
     </article>
   );

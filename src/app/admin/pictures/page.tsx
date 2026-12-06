@@ -1,4 +1,4 @@
-import { tr, locale } from "@/i18n";
+import { tr, locale, list } from "@/i18n";
 import { withContext } from "@/lib/db";
 import { requireCan } from "@/lib/guard";
 import { getHost, urlOn } from "@/lib/tenant";
@@ -42,7 +42,7 @@ export default async function AdminPictures({ searchParams }: { searchParams: Pr
             return (
               <div className="grid gap-1 text-xs">
                 <span className="muted">{date.format(r.created_at)} · {Math.max(1, Math.round(r.size / 1024))} KB</span>
-                {used.length > 0 && <span data-testid="used-in">{tr("admin.used_in", [used.join("、")])}</span>}
+                {used.length > 0 && <span data-testid="used-in">{tr("admin.used_in", [list(used)])}</span>}
                 <CopyButton className="btn btn-sm btn-ghost" text={p.url} label={tr("common.copy_address")} done={tr("common.copied")} />
                 {used.length === 0 && (
                   <form action={deletePictureAction}>

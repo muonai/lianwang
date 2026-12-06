@@ -1,5 +1,5 @@
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
-import { tr, msg } from "@/i18n";
+import { tr, msg, rich } from "@/i18n";
 // The global community's pages. Everything shown here comes through the
 // database doorways: content each chapter's members marked for all chapters.
 import { notFound } from "next/navigation";
@@ -44,7 +44,7 @@ async function WhereToPost({ net }: { net: Net }) {
     <section className="card !py-4 text-sm" data-testid="where-to-post">
       <span className="muted">{tr("community.want_to_post_post_in_your_own")}</span>{" "}
       {mine.filter((m) => m.host && m.name).map((m) => (
-        <a key={m.host} className="font-semibold mr-3" href={urlOn(m.host!, "/community")}>{tr("community.go_to")}{m.name}</a>
+        <a key={m.host} className="font-semibold mr-3" href={urlOn(m.host!, "/community")}>{tr("community.go_to_chapter", [m.name])}</a>
       ))}
     </section>
   );
@@ -215,7 +215,7 @@ export async function GlobalSpace({ net, slug, sp }: { net: Net; slug: string; s
       {slug === "announcements" ? (
         net.isPlatformAdmin && (
           <form action={createAnnouncementAction} className="card grid gap-3" data-testid="announce-form">
-            <p className="text-sm muted">{tr("community.an_announcement_stays_at_the_top_of")}{ANNOUNCEMENT_DAYS}{tr("community.days_use_it_only_for_platform_maintenance")}</p>
+            <p className="text-sm muted">{tr("community.an_announcement_stays", [ANNOUNCEMENT_DAYS])}</p>
             <input name="title" className="input font-semibold" placeholder={tr("common.title")} aria-label={tr("common.title")} maxLength={100} required />
             <textarea name="body" className="textarea" placeholder={tr("community.announcement_text")} aria-label={tr("community.text_2")} maxLength={5000} required />
             <div><button className="btn" type="submit">{tr("community.publish_announcement")}</button></div>
@@ -272,14 +272,14 @@ export async function GlobalTopic({ net, id, sp }: { net: Net; id: string; sp: S
           <div>
             <span className="tag">{tr("common.interest_groups")}</span>
             <h1 className="text-2xl font-bold mt-2">{topic.title}</h1>
-            <p className="muted text-sm mt-1">{topic.chapter_name} · {tr("community.organised_by")}<a href={`/directory/${topic.author_id}`} style={{ color: "var(--muted)" }}>{topic.author_name}</a></p>
+            <p className="muted text-sm mt-1">{topic.chapter_name} · {rich(tr, "community.organised_by_name", [<a href={`/directory/${topic.author_id}`} style={{ color: "var(--muted)" }}>{topic.author_name}</a>])}</p>
           </div>
         ) : (
           <Byline id={topic.author_id} name={topic.author_name} when={topic.created_at} memberBase="/directory" where={isAnnouncement ? tr("common.announcements") : topic.chapter_name} />
         )}
         <div className="mt-3">
           {topic.title && !isGroup && <h1 className="text-xl font-bold mb-2">{topic.title}</h1>}
-          {topic.group_id && <p className="text-sm mb-2">{tr("community.group_2")}<a href={`/community/t/${topic.group_id}`}>{topic.group_title}</a></p>}
+          {topic.group_id && <p className="text-sm mb-2">{rich(tr, "community.in_group", [<a href={`/community/t/${topic.group_id}`}>{topic.group_title}</a>])}</p>}
           <Markdown>{topic.body_md}</Markdown>
           <Photos images={topic.images} />
         </div>

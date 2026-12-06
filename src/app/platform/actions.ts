@@ -10,7 +10,7 @@ import { invalidateHosts, getHost } from "@/lib/tenant";
 import { templatePages } from "@/lib/templates";
 import { timeZoneOr } from "@/lib/timezones";
 import { DEFAULT_SPACES, insertDefaultSpaces } from "@/lib/spaces";
-import { langOr, termsOr, translator } from "@/i18n";
+import { LANGS, WORDS, langOr, termsOr, translator } from "@/i18n";
 import { getSiteLanguage } from "@/lib/language";
 import { createInvitation } from "@/lib/invitations";
 import { sendEmail } from "@/lib/email";
@@ -81,7 +81,7 @@ export async function createChapterAction(form: FormData) {
       text: tr("platform.hello_the_site_for_has_been_created", [name, urlOn(host), urlOn(host, `/join/${invite.token}`)]),
     });
   }
-  redirect(withQuery("/platform", { notice: tr("platform.created", [name, host, kind === "site" ? tr("platform.platform_admins_look_after_it") : first ? tr("platform.the_first_admin_is_set") : tr("platform.an_invitation_was_emailed_to_the_first")]) }));
+  redirect(withQuery("/platform", { notice: tr(kind === "site" ? "platform.created_site" : first ? "platform.created_with_admin" : "platform.created_and_invited", [name, host]) }));
 }
 
 /**
@@ -97,10 +97,7 @@ export async function savePlatformSettingsAction(form: FormData) {
   const mode = (k: string) => (["required", "optional", "hidden"].includes(String(form.get(k))) ? String(form.get(k)) : "required");
   const settings = {
     language: langOr(form.get("language")),
-    terms: termsOr({
-      zh: { member: word("zh_member"), chapter: word("zh_chapter"), community: word("zh_community") },
-      en: { member: word("en_member"), members: word("en_members"), chapter: word("en_chapter"), chapters: word("en_chapters"), community: word("en_community") },
-    }),
+    terms: termsOr(Object.fromEntries(LANGS.map((l) => [l.id, Object.fromEntries(WORDS.map((w) => [w, word(`${l.id}_${w}`)]))]))),
     profileFields: { year: mode("field_year"), major: mode("field_major") },
     intro: str(form, "intro", 500),
   };

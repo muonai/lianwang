@@ -124,7 +124,7 @@ async function tellPlatformAdmins(what: { chapterName: string; title: string; pa
       to: a.email,
       subject: tr("admin.published_a_page_with_scripts", [what.chapterName, what.title]),
       text: tr("admin.an_admin_of_published_the_page_automatic", [
-        what.chapterName, what.title, urlOn(host, what.path), what.findings.scripts, what.findings.loads.join("、") || tr("common.none"),
+        what.chapterName, what.title, urlOn(host, what.path), what.findings.scripts, what.findings.loads.join(", ") || tr("common.none"),
         networkHost ? urlOn(networkHost, "/platform") : "/platform",
       ]),
     }).catch(() => {});
@@ -453,14 +453,21 @@ export async function sendBatchInvitesAction(form: FormData) {
       await sendEmail({
         to: inv.email,
         subject: tr("admin.you_are_invited_to_join", [inv.chapterName]),
-        text: tr("admin.hello_invites_you_to_join_open_the", [inv.name ? inv.name + tr("common.comma") : "", inv.chapterName, EMAIL_INVITE_DAYS, urlOn(host, `/join/${inv.token}`), inv.email]),
+        text: inv.name
+          ? tr("admin.invite_email_named", [inv.name, inv.chapterName, String(EMAIL_INVITE_DAYS), urlOn(host, `/join/${inv.token}`), inv.email])
+          : tr("admin.invite_email", [inv.chapterName, String(EMAIL_INVITE_DAYS), urlOn(host, `/join/${inv.token}`), inv.email]),
       });
     } catch {
       failed++;
     }
   }
   if (total === 0) redirect(withQuery("/admin/members", { error: tr("admin.that_list_no_longer_exists_or_was") }));
+  const sent = created.length - failed;
+  const skipped = total - created.length;
   redirect(withQuery("/admin/members", {
-    notice: tr("admin.sent_invitations", [created.length - failed, total - created.length ? tr("admin.skipped_who_are_already_members", [total - created.length]) : "", failed ? tr("admin.failed_to_send", [failed]) : ""]),
+    notice: skipped && failed ? tr("admin.sent_invitations_skipped_failed", [sent, skipped, failed])
+      : skipped ? tr("admin.sent_invitations_skipped", [sent, skipped])
+      : failed ? tr("admin.sent_invitations_failed", [sent, failed])
+      : tr("admin.sent_invitations", [sent]),
   }));
 }

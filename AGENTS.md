@@ -81,7 +81,8 @@ docs/            design.md (how it works; update it with every behavior change),
   forms are `key#one` and `key#other`, chosen by the first value when it is a number. Lists
   defined outside a function use `msg("area.key")` and are passed through `tr()` where shown. Server
   actions and route handlers start with `const tr = await getTr()`; interactive components use
-  `useTr()`. Never build a sentence by joining translated pieces; use `{0}` values.
+  `useTr()`. Never build a sentence by joining translated pieces; use `{0}` values
+  (`rich(tr, key, [<a>…</a>])` when a value is a link, `list(names)` to join names). Code never tests which language is in use.
 - Each site has one language (`settings.language`); the network home's is the default. The words
   for member, chapter and community, and whether year and major are asked for, are installation
   settings on the network home (`src/lib/language.ts`). In every locale file write `{member}`,

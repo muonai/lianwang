@@ -209,7 +209,7 @@ test("a page may run its own scripts, sealed off from the site; the admin is war
 <site-embed src="https://calendar.example.com/embed?id=1" height="420"></site-embed>
 <p id="after">日历下面的文字</p>`);
   await expect(admin.getByTestId("page-findings")).toContainText("此页面包含脚本（2 处）。");
-  await expect(admin.getByTestId("page-findings")).toContainText("会从这些网站加载内容：calendar.example.com、widgets.example.net。");
+  await expect(admin.getByTestId("page-findings")).toContainText("会从这些网站加载内容：calendar.example.com, widgets.example.net。");
   await expect(admin.getByTestId("script-warning")).toContainText("发布后平台管理员会收到通知");
   await admin.getByRole("button", { name: "保存并发布" }).click();
   await expect(admin.getByRole("status")).toHaveText("已保存并发布。");
@@ -228,7 +228,7 @@ test("a page may run its own scripts, sealed off from the site; the admin is war
   await expect(admin.getByRole("row", { name: /倒计时/ }).getByTestId("has-scripts")).toBeVisible();
   const mail = lastMail(ADMIN, since);
   expect(mail?.subject).toBe("示例大学医学院湾区校友会 发布了含脚本的页面：倒计时");
-  expect(mail?.text).toContain("calendar.example.com、widgets.example.net");
+  expect(mail?.text).toContain("calendar.example.com, widgets.example.net");
 
   const platform = await signedIn(browser, "global", ADMIN);
   await platform.goto(site("global", "/platform"));
@@ -356,8 +356,8 @@ test("a newcomer joins by link: email code, a three-field form, done", async ({ 
   await expect(page).toHaveURL(/\/community\/s\/hello/);
   await expect(page.getByRole("status")).toHaveText("欢迎加入示例大学湾区校友会！跟大家打个招呼吧。");
   const composer = page.getByTestId("composer");
-  await expect(composer.getByLabel("正文")).toHaveValue("大家好，我是08级计算机科学的张三。很高兴加入校友社区，请多关照！");
-  await composer.getByLabel("正文").fill("大家好，我是08级计算机科学的张三，刚搬到湾区，请多关照！");
+  await expect(composer.getByLabel("正文")).toHaveValue("大家好，我是2008级计算机科学的张三。很高兴加入校友社区，请多关照！");
+  await composer.getByLabel("正文").fill("大家好，我是2008级计算机科学的张三，刚搬到湾区，请多关照！");
   await composer.getByRole("button", { name: "发布" }).click();
   await expect(page.getByTestId("topic")).toContainText("刚搬到湾区");
 

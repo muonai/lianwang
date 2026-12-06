@@ -195,10 +195,16 @@ export function eventDate(d: Date, zone: string) {
 }
 
 /** The year someone joined the organisation, as a short tag beside their name. {1} is the last two digits, for languages that use them. */
-export const shortYear = (year: number) => tr("common.entered_short", [String(year), String(year).slice(2)]);
+export const shortYear = (year: number) => tr("common.entered", [String(year)]);
 
 /** A short greeting drafted from the profile. The member edits it before posting. */
 export function helloDraft(p: { name: string; admission_year: number | null; major: string | null; intro_md: string }): string {
-  const who = [p.admission_year ? shortYear(p.admission_year) : "", p.major ?? ""].filter(Boolean).join(tr("common.list_comma") === "、" ? "" : " ");
-  return [who ? tr("community.hi_everyone_i_m_2", [who, p.name]) : tr("community.hi_everyone_i_m", [p.name]), p.intro_md.trim(), tr("community.glad_to_be_here")].filter(Boolean).join(tr("common.list_comma") === "、" ? "" : " ");
+  const year = p.admission_year ? shortYear(p.admission_year) : "";
+  const major = p.major ?? "";
+  const hello = year && major ? tr("community.hello_named_with_both", [p.name, year, major])
+    : year || major ? tr("community.hello_named_with_one", [p.name, year || major])
+    : tr("community.hi_everyone_i_m", [p.name]);
+  const intro = p.intro_md.trim();
+  const closing = tr("community.glad_to_be_here");
+  return intro ? tr("community.hello_draft_with_intro", [hello, intro, closing]) : tr("community.hello_draft", [hello, closing]);
 }

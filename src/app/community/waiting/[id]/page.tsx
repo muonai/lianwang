@@ -1,4 +1,4 @@
-import { tr } from "@/i18n";
+import { tr, rich } from "@/i18n";
 import { notFound } from "next/navigation";
 import { withContext } from "@/lib/db";
 import { listSpaces } from "@/lib/community";
@@ -55,7 +55,7 @@ export default async function WaitingItem({ params, searchParams }: Props) {
           <input type="hidden" name="agent_item" value={id} />
           <input type="hidden" name={p.topic ? "topic" : "event"} value={p.topic || p.event} />
           <input type="hidden" name="back" value={p.topic ? `/community/t/${p.topic}` : `/community/e/${p.event}`} />
-          <div className="text-sm">{tr("community.reply_to")}<a href={p.topic ? `/community/t/${p.topic}` : `/community/e/${p.event}`}>{p.title}</a></div>
+          <div className="text-sm">{rich(tr, "community.reply_to_title", [<a href={p.topic ? `/community/t/${p.topic}` : `/community/e/${p.event}`}>{p.title}</a>])}</div>
           <div><label className="label" htmlFor="body">{tr("community.your_reply")}</label><textarea id="body" name="body" className="textarea" rows={5} defaultValue={p.body} maxLength={3000} required /></div>
           <div><button className="btn" type="submit">{tr("community.reply")}</button></div>
         </form>
@@ -70,7 +70,7 @@ export default async function WaitingItem({ params, searchParams }: Props) {
           <input type="hidden" name="agent_item" value={id} />
           <input type="hidden" name="event" value={p.event} />
           <input type="hidden" name="back" value={`/community/e/${p.event}`} />
-          <div>{tr("community.attend")}<a href={`/community/e/${p.event}`}>{p.title}</a></div>
+          <div>{rich(tr, "community.attend_title", [<a href={`/community/e/${p.event}`}>{p.title}</a>])}</div>
           <div><button className="btn" type="submit">{tr("community.i_m_going")}</button></div>
         </form>
       )}

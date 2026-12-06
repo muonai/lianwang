@@ -7,7 +7,7 @@
 import { cache } from "react";
 import { DEFAULT_LANG, DEFAULT_TERMS, localeOf, translate, type Args, type Lang, type Terms, type Tr } from "./core";
 
-export { msg, LANGS, langOr, termsOr, DEFAULT_LANG, DEFAULT_TERMS, type Lang, type Terms, type Tr } from "./core";
+export { msg, LANGS, WORDS, langOr, termsOr, wordsFor, wordsUsedBy, DEFAULT_LANG, DEFAULT_TERMS, type Lang, type Terms, type Tr, type Word } from "./core";
 
 const fresh = (): { lang: Lang; terms: Terms } => ({ lang: DEFAULT_LANG, terms: DEFAULT_TERMS });
 // Outside a server render (unit tests, scripts) there is no request, so the default language applies.
@@ -22,4 +22,7 @@ export function setLanguage(lang: Lang, terms: Terms) {
 export const tr: Tr = (key: string, args?: Args) => translate(current().lang, current().terms, key, args);
 export const lang = (): Lang => current().lang;
 export const locale = (): string => localeOf(current().lang);
+/** Several names as one piece of text, joined the way the language does it: "A, B, C" or "A、B、C". */
+export const list = (items: string[]): string => new Intl.ListFormat(locale(), { style: "narrow", type: "conjunction" }).format(items);
+export { rich } from "./rich";
 export const translator = (l: Lang, terms: Terms): Tr => (key, args) => translate(l, terms, key, args);

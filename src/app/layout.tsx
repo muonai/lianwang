@@ -83,7 +83,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <main className="mx-auto max-w-screen-2xl px-4 py-5 sm:py-8">{children}</main>
         <footer className="mx-auto max-w-screen-2xl px-4 py-8 text-sm muted border-t" style={{ borderColor: "var(--line)" }}>
           <div>{s.footerText || chapter.name}</div>
-          {s.contactEmail && <div>{tr("site.contact")}{s.contactEmail}</div>}
+          {s.contactEmail && <div>{tr("site.contact_email", [s.contactEmail])}</div>}
           {network && networkHost && (
             <div className="mt-3" data-testid="network-line">
               <a href={urlOn(networkHost)}>{tr("common.chapters")}</a> · <a href={urlOn(networkHost, "/community")}>{tr("common.global_community")}</a>

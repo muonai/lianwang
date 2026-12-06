@@ -1,5 +1,5 @@
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
-import { tr } from "@/i18n";
+import { tr, rich } from "@/i18n";
 import { notFound } from "next/navigation";
 import { withContext } from "@/lib/db";
 import { MAX_IMAGES, attachSources, getTopic, listReplies, listSpaces, listTopics } from "@/lib/community";
@@ -64,7 +64,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
             <div className="min-w-0">
               <span className="tag">{tr("common.interest_groups")}</span>
               {!editing && <h1 className="text-2xl font-bold mt-2">{topic.title}</h1>}
-              <p className="muted text-sm mt-1">{tr("community.organised_by")}<a href={`${view.memberBase}/${topic.author_id}`} style={{ color: "var(--muted)" }}>{topic.author_name}</a> · {tr("community.posts", [data.posts.length])}</p>
+              <p className="muted text-sm mt-1">{rich(tr, "community.organised_by_name", [<a href={`${view.memberBase}/${topic.author_id}`} style={{ color: "var(--muted)" }}>{topic.author_name}</a>])} · {tr("community.posts", [data.posts.length])}</p>
             </div>
             <div className="flex flex-wrap justify-end gap-1">
               {topic.pinned && <span className="badge"><Icon name="pin" size={13} />{tr("community.pinned")}</span>}
@@ -99,7 +99,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
         ) : (
           <div className="mt-3">
             {topic.title && !isGroup && <h1 className="text-xl font-bold mb-2">{topic.label && <span className="tag mr-2 align-middle">{tr(labelKey(topic.label))}</span>}{topic.title}</h1>}
-            {topic.group_id && <p className="text-sm mb-2">{tr("community.group_2")}<a href={`/community/t/${topic.group_id}`}>{topic.group_title}</a></p>}
+            {topic.group_id && <p className="text-sm mb-2">{rich(tr, "community.in_group", [<a href={`/community/t/${topic.group_id}`}>{topic.group_title}</a>])}</p>}
             <Markdown>{topic.body_md}</Markdown>
             <Photos images={topic.images} />
             <ForwardedFrom topic={topic} view={view} />
@@ -123,7 +123,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm muted mt-3" data-testid="audience">
-          <span>{tr(AUDIENCE_LINE[topic.audience])}{tr("common.period")}</span>
+          <span>{tr(AUDIENCE_LINE[topic.audience])}</span>
           {canChange && (
             <form action={setAudienceAction}>
               <input type="hidden" name="id" value={topic.id} />

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LOCALES, DEFAULT_LANG } from "@/i18n/locales";
-import { DEFAULT_TERMS, termsOr, translate, type Lang } from "@/i18n/core";
+import { DEFAULT_TERMS, termsOr, translate, wordsFor, wordsUsedBy, type Lang } from "@/i18n/core";
 import { GROUPS, TOPIC_LABELS, labelKey } from "@/lib/spaces";
 
 const files = (dir: string): string[] =>
@@ -45,12 +45,25 @@ describe("interface text", () => {
       // Plural forms differ between languages, so compare keys without them.
       expect([...new Set(Object.keys(text).map(base))].sort(), lang).toEqual([...new Set(Object.keys(source).map(base))].sort());
       const other = (key: string) => text[key] ?? text[`${base(key)}#other`];
-      // A few keys offer more values than every language uses: a year as four digits or as two.
-      const offersMore = new Set(["common.entered_short"]);
-      expect(Object.keys(source).filter((k) => !offersMore.has(k) && other(k) !== undefined && slots(other(k)) !== slots(source[k])), lang).toEqual([]);
+      expect(Object.keys(source).filter((k) => other(k) !== undefined && slots(other(k)) !== slots(source[k])), lang).toEqual([]);
       // A plural key always has the general form.
       for (const key of Object.keys(text).filter((k) => k.includes("#"))) expect(text[`${base(key)}#other`], `${lang} ${key}`).toBeDefined();
     }
+  });
+
+  it("every text is a whole phrase, never a piece for the code to glue to another", () => {
+    for (const lang of langs) {
+      const pieces = Object.entries(LOCALES[lang].text).filter(([, v]) => v !== v.trim() || !/[\p{L}\p{N}]/u.test(v)).map(([k]) => k);
+      expect(pieces, lang).toEqual([]);
+    }
+  });
+
+  it("each language has its own default words, and is asked only for the ones it uses", () => {
+    expect(wordsFor("en", {}).members).toBe("alumni");
+    expect(wordsFor("zh", {}).member).toBe("校友");
+    expect(wordsFor("en", termsOr({ en: { chapter: "club" } }))).toMatchObject({ chapter: "club", chapters: "chapters" });
+    expect(wordsUsedBy("en")).toEqual(["member", "members", "chapter", "chapters", "community"]);
+    expect(wordsUsedBy("zh")).toEqual(["member", "chapter", "community"]);
   });
 
   it("fills in values, plural forms and the installation's own words, in any language", () => {

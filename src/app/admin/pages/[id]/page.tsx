@@ -40,7 +40,7 @@ export default async function EditPage({ params, searchParams }: Props) {
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{tr("admin.edit")}{page.title}</h1>
+        <h1 className="text-2xl font-bold">{tr("admin.edit_title", [page.title])}</h1>
         <a href={`/${encodeURIComponent(page.slug)}`} target="_blank" rel="noopener noreferrer">{tr("admin.view_page")}</a>
       </div>
       <Notice error={error} notice={notice} />
@@ -72,7 +72,7 @@ export default async function EditPage({ params, searchParams }: Props) {
         <div className="flex flex-wrap gap-3 sticky bottom-0 bg-white/95 border-t py-3 px-1" style={{ borderColor: "var(--line)" }}>
           <button className="btn" type="submit">{tr("admin.save_and_publish")}</button>
           <button className="btn btn-ghost" type="submit" formAction={saveDraftPageAction}>{tr("admin.save_as_draft")}</button>
-          <span className="muted text-sm self-center">{tr("admin.current_status")}{page.status === "published" ? tr("admin.published") : tr("admin.draft")}</span>
+          <span className="muted text-sm self-center">{page.status === "published" ? tr("admin.current_status_published") : tr("admin.current_status_draft")}</span>
         </div>
       </form>
       {versions.length > 0 && (

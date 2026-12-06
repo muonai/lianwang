@@ -1,4 +1,4 @@
-import { tr } from "@/i18n";
+import { tr, rich } from "@/i18n";
 import { getTr } from "@/i18n/server";
 import { withContext } from "@/lib/db";
 import { requireSite } from "@/lib/guard";
@@ -33,14 +33,14 @@ export default async function Join({ params, searchParams }: Props) {
   const shell = (body: React.ReactNode) => (
     <div className="mx-auto max-w-lg card">
       <h1 className="text-xl font-bold mb-1">{tr("join.join")}{chapter.name}</h1>
-      {data?.inviter && <p className="muted text-sm mb-4">{data.inviter}{tr("join.invited_you_to_join")}</p>}
+      {data?.inviter && <p className="muted text-sm mb-4">{tr("join.inviter_invited_you", [data.inviter])}</p>}
       <Notice error={error} notice={notice} />
       {body}
     </div>
   );
 
   if (!data || state !== "valid") {
-    return shell(<p>{tr("join.this_invitation_link_is")}{state ? tr(STATE_LABEL[state]) : tr("join.invalid")}{tr("join.ask_the_person_who_invited_you_for")}</p>);
+    return shell(<p>{tr("join.link_not_usable", [state ? tr(STATE_LABEL[state]) : tr("join.invalid")])}</p>);
   }
   if (data.memberStatus === "active") {
     return shell(<p>{tr("join.you_are_already_a_member_of_this")}<a href="/community">{tr("join.open_the_community")}</a></p>);
@@ -53,7 +53,7 @@ export default async function Join({ params, searchParams }: Props) {
         <form action={joinVerifyCodeAction} className="grid gap-3">
           <input type="hidden" name="token" value={token} />
           <input type="hidden" name="email" value={sp.email} />
-          <p className="text-sm">{tr("common.we_sent_a_code_to")}<strong>{sp.email}</strong>{tr("common.period")}</p>
+          <p className="text-sm">{rich(tr, "common.we_sent_a_code_to_email", [<strong>{sp.email}</strong>])}</p>
           <div>
             <label className="label" htmlFor="code">{tr("common.code")}</label>
             <input id="code" name="code" className="input" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus />
@@ -76,7 +76,7 @@ export default async function Join({ params, searchParams }: Props) {
 
   // An emailed invitation belongs to one address. Say so before asking for anything else.
   if (data.inv.email && data.inv.email.toLowerCase() !== session.email.toLowerCase()) {
-    return shell(<p role="alert">{tr("join.this_invitation_is_only_for")}{data.inv.email}{tr("join.you_are_signed_in_as")}{session.email}{tr("common.period")}</p>);
+    return shell(<p role="alert">{tr("join.invitation_for_other_email", [data.inv.email, session.email])}</p>);
   }
 
   // 2. Already has a profile (member of another chapter): one tap to join this one.
@@ -84,7 +84,7 @@ export default async function Join({ params, searchParams }: Props) {
     return shell(
       <form action={joinConfirmAction} className="grid gap-3">
         <input type="hidden" name="token" value={token} />
-        <p>{tr("join.hello")}{session.person.name}{tr("join.confirm_to_join")}{chapter.name}{tr("join.your_profile_stays_the_same")}</p>
+        <p>{tr("join.confirm_join", [session.person.name, chapter.name])}</p>
         <button className="btn" type="submit">{tr("join.confirm")}</button>
       </form>,
     );

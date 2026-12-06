@@ -17,32 +17,36 @@ export const langOr = (v: unknown, fallback: Lang = DEFAULT_LANG): Lang => (type
 export const localeOf = (lang: Lang) => LOCALES[lang].locale;
 
 /**
- * What this installation calls its people, its local groups and its community.
- * The defaults are an alumni network's words; any membership organisation can change them.
+ * What this installation calls its people, its local groups and its community. Each language's
+ * file has its own defaults ("term.member" and so on: an alumni network's words); an installation
+ * keeps only the words it changed, per language.
  */
-export type Terms = {
-  zh: { member: string; chapter: string; community: string };
-  en: { member: string; members: string; chapter: string; chapters: string; community: string };
-};
-export const DEFAULT_TERMS: Terms = {
-  zh: { member: "校友", chapter: "校友会", community: "校友社区" },
-  en: { member: "alumnus", members: "alumni", chapter: "chapter", chapters: "chapters", community: "community" },
-};
+export const WORDS = ["member", "members", "chapter", "chapters", "community"] as const;
+export type Word = (typeof WORDS)[number];
+export type Terms = Partial<Record<Lang, Partial<Record<Word, string>>>>;
+export const DEFAULT_TERMS: Terms = {};
 
 export function termsOr(v: unknown): Terms {
-  const o = (v ?? {}) as { zh?: Record<string, unknown>; en?: Record<string, unknown> };
-  const pick = <K extends string>(src: Record<string, unknown> | undefined, def: Record<K, string>) =>
-    Object.fromEntries(Object.keys(def).map((k) => {
-      const s = typeof src?.[k] === "string" ? (src[k] as string).trim().slice(0, 30) : "";
-      return [k, s || def[k as K]];
-    })) as Record<K, string>;
-  return { zh: pick(o.zh, DEFAULT_TERMS.zh), en: pick(o.en, DEFAULT_TERMS.en) };
+  const given = (v ?? {}) as Record<string, Record<string, unknown> | undefined>;
+  const out: Terms = {};
+  for (const { id } of LANGS) {
+    for (const w of WORDS) {
+      const s = given[id]?.[w];
+      if (typeof s === "string" && s.trim()) (out[id] ??= {})[w] = s.trim().slice(0, 30);
+    }
+  }
+  return out;
 }
 
-type Words = Terms["en"];
-// Chinese has one form for one and many. A language without words of its own uses the English ones.
-const wordsFor = (lang: Lang, terms: Terms): Words =>
-  lang === "zh" ? { member: terms.zh.member, members: terms.zh.member, chapter: terms.zh.chapter, chapters: terms.zh.chapter, community: terms.zh.community } : terms.en;
+/** The words as one language shows them: the installation's where it set one, the language's own otherwise. */
+export const wordsFor = (lang: Lang, terms: Terms): Record<Word, string> =>
+  Object.fromEntries(WORDS.map((w) => [w, terms[lang]?.[w] ?? LOCALES[lang].text[`term.${w}`] ?? LOCALES[DEFAULT_LANG].text[`term.${w}`]])) as Record<Word, string>;
+
+/** The words a language's text really uses. A language with one form for one and many has no use for "members". */
+export const wordsUsedBy = (lang: Lang): Word[] => {
+  const all = Object.values(LOCALES[lang].text).join("\n");
+  return WORDS.filter((w) => all.includes(`{${w}}`) || all.includes(`{${cap(w)}}`));
+};
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -67,7 +71,7 @@ export function translate(lang: Lang, terms: Terms, key: string, args: Args = []
   // The installation's words go in first, so that names and numbers filled in afterwards are left exactly as they are.
   return lookup(lang, key, args)
     .replace(/\{(member|members|chapter|chapters|community|Member|Members|Chapter|Chapters|Community)\}/g, (_, k: string) => {
-      const base = words[k.toLowerCase() as keyof Words];
+      const base = words[k.toLowerCase() as Word];
       return k[0] === k[0].toUpperCase() ? cap(base) : base;
     })
     .replace(/\{(\d+)\}/g, (_, i) => String(args[Number(i)] ?? ""));

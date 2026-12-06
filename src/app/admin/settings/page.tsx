@@ -23,7 +23,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
           <div><label className="label" htmlFor="accentColor">{tr("admin.accent_colour")}</label><input id="accentColor" name="accentColor" type="color" className="input !p-1 h-10" defaultValue={s.accentColor ?? "#b8503c"} /></div>
         </div>
         <div>
-          <label className="label" htmlFor="language">{tr("common.interface_language")} / Language</label>
+          <label className="label" htmlFor="language">{tr("common.interface_language")}</label>
           <select id="language" name="language" className="select" defaultValue={lang()}>
             {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
           </select>

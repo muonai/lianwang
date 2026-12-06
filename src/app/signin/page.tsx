@@ -1,4 +1,4 @@
-import { tr } from "@/i18n";
+import { tr, rich } from "@/i18n";
 import { getTr } from "@/i18n/server";
 import { redirect } from "next/navigation";
 import { requireSite, safeNext } from "@/lib/guard";
@@ -25,14 +25,14 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<R
       <Notice error={error} notice={notice} />
       {ctx.session && !ctx.session.person && !codeStep && (
         <div className="notice notice-err mb-4">
-          {ctx.session.email}{tr("signin.has_no_profile_yet")}<HowToJoin chapter={ctx.chapter} />
+          {tr("signin.email_has_no_profile", [ctx.session.email])}{" "}<HowToJoin chapter={ctx.chapter} />
         </div>
       )}
       {codeStep ? (
         <form action={verifyCodeAction} className="grid gap-3">
           <input type="hidden" name="next" value={next} />
           <input type="hidden" name="email" value={sp.email} />
-          <p className="text-sm">{tr("common.we_sent_a_code_to")}<strong>{sp.email}</strong>{tr("common.period")}</p>
+          <p className="text-sm">{rich(tr, "common.we_sent_a_code_to_email", [<strong>{sp.email}</strong>])}</p>
           <div>
             <label className="label" htmlFor="code">{tr("common.code")}</label>
             <input id="code" name="code" className="input" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus />

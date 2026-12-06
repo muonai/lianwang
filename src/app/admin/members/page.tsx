@@ -1,5 +1,5 @@
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
-import { tr, locale } from "@/i18n";
+import { tr, locale, list } from "@/i18n";
 import { withContext } from "@/lib/db";
 import { requireCan } from "@/lib/guard";
 import { invitationState, STATE_LABEL, type Invitation } from "@/lib/invitations";
@@ -42,7 +42,7 @@ export default async function AdminMembers({ searchParams }: { searchParams: Pro
 
       {requests.length > 0 && (
         <section className="card overflow-x-auto" data-testid="join-requests">
-          <h2 className="font-bold mb-2">{tr("admin.applications_to_join")}{requests.length}{tr("admin.close_paren")}</h2>
+          <h2 className="font-bold mb-2">{tr("admin.applications_to_join_count", [String(requests.length)])}</h2>
           <p className="muted text-sm mb-3">{tr("admin.these_people_are_already_members_of_another")}</p>
           <table className="grid-table">
             <thead><tr><th>{tr("common.name")}</th><th>{tr("admin.year_major")}</th><th>{tr("admin.member_of")}</th><th></th></tr></thead>
@@ -51,7 +51,7 @@ export default async function AdminMembers({ searchParams }: { searchParams: Pro
                 <tr key={r.person_id}>
                   <td className="font-semibold"><a href={`/directory/${r.person_id}`}>{r.name}</a></td>
                   <td>{[r.admission_year ? tr("common.entered", [r.admission_year]) : null, r.major].filter(Boolean).join(" · ")}</td>
-                  <td>{r.chapters.join(tr("common.list_comma"))}</td>
+                  <td>{list(r.chapters)}</td>
                   <td>
                     <div className="flex gap-2">
                       <form action={decideJoinRequestAction}><input type="hidden" name="person_id" value={r.person_id} /><input type="hidden" name="decision" value="approve" /><button className="btn btn-sm" type="submit">{tr("admin.approve")}</button></form>
@@ -93,7 +93,7 @@ export default async function AdminMembers({ searchParams }: { searchParams: Pro
               <tbody>{preview.map((p) => <tr key={p.email}><td>{p.name || tr("admin.not_recognised")}</td><td>{p.email}</td></tr>)}</tbody>
             </table>
             <div className="flex gap-3">
-              <button className="btn" type="submit" disabled={preview.length === 0}>{tr("admin.send")}{preview.length}{tr("admin.invitations")}</button>
+              <button className="btn" type="submit" disabled={preview.length === 0}>{tr("admin.send_invitations", [preview.length])}</button>
               <a className="btn btn-ghost" href="/admin/members">{tr("admin.start_over")}</a>
             </div>
           </form>
@@ -106,7 +106,7 @@ export default async function AdminMembers({ searchParams }: { searchParams: Pro
       </section>
 
       <section className="card overflow-x-auto">
-        <h2 className="font-bold mb-2">{tr("admin.members")}{members.length}{tr("admin.close_paren")}</h2>
+        <h2 className="font-bold mb-2">{tr("admin.members_count", [String(members.length)])}</h2>
         <table className="grid-table" data-testid="members">
           <thead><tr><th>{tr("common.name")}</th><th>{tr("admin.year_major")}</th><th>{tr("admin.invited_by")}</th><th>{tr("admin.joined")}</th><th>{tr("admin.role")}</th><th></th></tr></thead>
           <tbody>

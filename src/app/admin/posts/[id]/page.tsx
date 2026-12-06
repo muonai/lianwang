@@ -34,7 +34,7 @@ export default async function EditPost({ params, searchParams }: Props) {
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{tr("admin.edit")}{post.title}</h1>
+        <h1 className="text-2xl font-bold">{tr("admin.edit_title", [post.title])}</h1>
         <a href={`/news/${post.id}`} target="_blank" rel="noopener noreferrer">{tr("admin.view_page")}</a>
       </div>
       <Notice error={error} notice={notice} />

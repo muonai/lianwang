@@ -1,4 +1,4 @@
-import { tr } from "@/i18n";
+import { tr, rich } from "@/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { withContext } from "@/lib/db";
@@ -57,7 +57,7 @@ export default async function PublicEvent({ params }: Props) {
               <LocalTime iso={event.starts_at.toISOString()} zone={event.timezone} />
               {event.location && <a href={mapUrl(event.location)} target="_blank" rel="noopener noreferrer"><Icon name="place" size={15} />{event.location}</a>}
             </div>
-            <div className="muted text-sm mt-1">{chapter.name}{event.organizer ? tr("site.organised_by", [event.organizer]) : ""}</div>
+            <div className="muted text-sm mt-1">{event.organizer ? tr("site.chapter_organised_by", [chapter.name, event.organizer]) : chapter.name}</div>
           </div>
         </div>
         {event.summary && <p className="mt-4">{event.summary}</p>}
@@ -68,10 +68,10 @@ export default async function PublicEvent({ params }: Props) {
         </div>
       </section>
       <section className="card text-sm">
-        {event.going > 0 && <p className="mb-2">{event.going}{tr("site.members_are_going")}</p>}
+        {event.going > 0 && <p className="mb-2">{tr("site.members_are_going", [event.going])}</p>}
         {isMember
           ? <a className="font-semibold" href={`/community/e/${event.id}`}>{tr("site.see_who_is_going_say_you_are")}</a>
-          : <span className="muted">{tr("site.members_can")}<a href={`/signin?next=${encodeURIComponent(`/community/e/${event.id}`)}`}>{tr("common.sign_in")}</a>{tr("site.to_see_who_is_going_and_reply")}</span>}
+          : <span className="muted">{rich(tr, "site.sign_in_to_see_who", [<a href={`/signin?next=${encodeURIComponent(`/community/e/${event.id}`)}`}>{tr("common.sign_in")}</a>])}</span>}
       </section>
     </article>
   );
