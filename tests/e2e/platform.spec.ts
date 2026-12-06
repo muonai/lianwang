@@ -1,7 +1,7 @@
 // End to end, in order, through one real browser: the public sites, an admin
 // editing, the invitation and joining flow, a second membership,
-// the directory, drafted chapter setup, and the platform console.
-import { expect, test } from "@playwright/test";
+// the directory, and the platform console.
+import { expect, test, type Page } from "@playwright/test";
 import { lastMail, mark, signedIn, site, verifyEmail } from "./helpers";
 
 const ADMIN = "admin@example.org"; // platform admin and an admin of 示例大学湾区校友会
@@ -10,26 +10,29 @@ const NEWCOMER = "zhangsan@example.org";
 
 test.describe.configure({ mode: "serial" });
 
+/** A public page's own content: it is shown inside a sandboxed frame. */
+const body = (p: Page) => p.frameLocator('[data-testid="page-frame"]');
+
 test("each address serves its own site", async ({ page }) => {
   await page.goto(site("bay"));
   await expect(page).toHaveTitle("示例大学湾区校友会");
   await expect(page.getByRole("navigation", { name: "主导航" }).getByRole("link")).toHaveText(["简介", "理事会成员", "董事会成员", "捐助校友会", "校友社区", "登录"]);
-  await expect(page.getByText("成立于2008年")).toBeVisible();
+  await expect(body(page).getByText("成立于2008年")).toBeVisible();
 
   // The bare domain shows the same site as the bay subdomain.
   await page.goto("http://localhost:3100/理事会成员");
   await expect(page).toHaveTitle("理事会成员 - 示例大学湾区校友会");
-  await expect(page.getByTestId("leaders").getByRole("listitem")).toHaveCount(4);
+  await expect(body(page).getByTestId("leaders").getByRole("listitem")).toHaveCount(4);
 
   await page.goto(site("med"));
   await expect(page).toHaveTitle("示例大学医学院湾区校友会");
-  await expect(page.getByText("成立于2008年")).toHaveCount(0);
+  await expect(body(page).getByText("成立于2008年")).toHaveCount(0);
 
   await page.goto(site("global"));
   await expect(page.getByText("由示例大学湾区校友会发起并运营。各地校友会独立自主，运营各自的网站和社区。")).toBeVisible();
   await expect(page.getByTestId("chapter-list").getByRole("link")).toHaveText(["示例大学湾区校友会", "示例大学医学院湾区校友会"]);
   await page.goto(site("bay"));
-  await expect(page.getByText("本会也是示例大学海外校友联网的发起方")).toBeVisible();
+  await expect(body(page).getByText("本会也是示例大学海外校友联网的发起方")).toBeVisible();
   await expect(page.getByRole("contentinfo")).toContainText("示例大学湾区校友会理事会 · 示例大学海外校友联网发起方");
   await page.goto(site("global"));
 
@@ -41,9 +44,9 @@ test("each address serves its own site", async ({ page }) => {
 test("a chapter's public pages", async ({ page }) => {
   await page.goto(site("bay", "/理事会成员"));
   await expect(page.getByRole("heading", { name: "理事会成员" })).toBeVisible();
-  await expect(page.getByTestId("leaders").getByRole("listitem")).toHaveCount(4);
-  await expect(page.getByTestId("leaders")).toContainText("林一鸣");
-  await expect(page.getByTestId("leaders")).toContainText("会长");
+  await expect(body(page).getByTestId("leaders").getByRole("listitem")).toHaveCount(4);
+  await expect(body(page).getByTestId("leaders")).toContainText("林一鸣");
+  await expect(body(page).getByTestId("leaders")).toContainText("会长");
 
   // The header marks the page the visitor is on.
   const nav = page.getByRole("navigation", { name: "主导航" });
@@ -54,13 +57,13 @@ test("a chapter's public pages", async ({ page }) => {
   await expect(nav.locator('[aria-current="page"]')).toHaveText(["校友社区"]);
 
   await page.goto(site("bay", "/董事会成员"));
-  await expect(page.getByTestId("leaders").getByRole("listitem")).toHaveCount(3);
-  await expect(page.getByTestId("leaders")).toContainText("陈国栋");
+  await expect(body(page).getByTestId("leaders").getByRole("listitem")).toHaveCount(3);
+  await expect(body(page).getByTestId("leaders")).toContainText("陈国栋");
 
   await page.goto(site("bay", "/捐助校友会"));
-  await expect(page.getByText("bay@example.org").first()).toBeVisible();
-  await expect(page.getByText("Payable to Example University Alumni Bay Area")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "关于示例大学湾区校友会" })).toBeVisible();
+  await expect(body(page).getByText("bay@example.org").first()).toBeVisible();
+  await expect(body(page).getByText("Payable to Example University Alumni Bay Area")).toBeVisible();
+  await expect(body(page).getByRole("heading", { name: "关于示例大学湾区校友会" })).toBeVisible();
 
   // The same address on the other chapter is not found: pages belong to one chapter.
   const res = await page.goto(site("med", "/理事会成员"));
@@ -92,22 +95,150 @@ test("a visitor who opens 校友社区 gets an introduction and a sign-in button
 test("a member signs in and lands on the feed, which opens with the welcome", async ({ browser }) => {
   const admin = await signedIn(browser, "bay", ADMIN);
   await expect(admin.getByRole("heading", { name: "动态" })).toBeVisible();
-  await expect(admin.getByRole("navigation", { name: "社区导航" }).getByRole("link")).toHaveText(["动态", "欢迎", "打个招呼", "论坛", "兴趣小组", "活动", "成员", "我的档案", "邀请校友", "全球校友社区"]);
+  await expect(admin.getByRole("navigation", { name: "社区导航" }).getByRole("link")).toHaveText(["动态", "欢迎", "打个招呼", "论坛", "兴趣小组", "活动", "照片", "成员", "我的档案", "邀请校友", "全球校友社区"]);
   await expect(admin.getByTestId("welcome-card")).toContainText("欢迎来到示例大学湾区校友会的校友社区");
   await expect(admin.getByRole("heading", { name: "新加入的校友" })).toBeVisible();
 });
 
-test("a chapter admin edits the home page and visitors see it at once", async ({ browser, page }) => {
+test("a chapter admin pastes in a new home page, previews it, publishes it, and can go back", async ({ browser, page }) => {
   const admin = await signedIn(browser, "bay", ADMIN);
   await admin.goto(site("bay", "/admin/pages"));
   await admin.getByRole("row", { name: /简介/ }).getByRole("link", { name: "编辑" }).click();
-  const body = admin.locator('fieldset[data-block="text"] textarea').first();
-  await body.fill((await body.inputValue()) + "\n\n欢迎各位校友回家。");
+
+  // The instructions for the admin's own AI assistant carry the page as it is now and the site's styles.
+  await admin.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await admin.getByRole("button", { name: "复制给 AI 的说明" }).click();
+  await expect(admin.getByRole("button", { name: "已复制，去粘贴给 AI 吧" })).toBeVisible();
+  const prompt = await admin.evaluate(() => navigator.clipboard.readText());
+  for (const part of ["示例大学湾区校友会", "成立于2008年", ".columns-2", "风险提醒", "我的要求"]) expect(prompt).toContain(part);
+
+  // What the assistant wrote is pasted in whole, looked at, and published.
+  const box = admin.getByLabel("页面内容（HTML）");
+  const before = await box.inputValue();
+  await box.fill(`${before}\n<section class="center"><h2>欢迎各位校友回家。</h2><p><a href="/理事会成员">看看理事会</a></p></section>`);
+  await expect(admin.getByTestId("page-findings")).toHaveText("这个页面没有脚本，也不从其他网站加载内容。");
+  await admin.getByRole("button", { name: "预览", exact: true }).click();
+  await expect(admin.getByTestId("page-preview").frameLocator("iframe").getByRole("heading", { name: "欢迎各位校友回家。" })).toBeVisible();
   await admin.getByRole("button", { name: "保存并发布" }).click();
   await expect(admin.getByRole("status")).toHaveText("已保存并发布。");
 
+  // Visitors see it at once; a link in the page takes the whole window to another page of the site.
   await page.goto(site("bay"));
-  await expect(page.getByText("欢迎各位校友回家。")).toBeVisible();
+  await expect(body(page).getByRole("heading", { name: "欢迎各位校友回家。" })).toBeVisible();
+  await body(page).getByRole("link", { name: "看看理事会" }).click();
+  await expect(page).toHaveTitle("理事会成员 - 示例大学湾区校友会");
+
+  // The page as it was before is kept, and one tap brings it back; that can be undone the same way.
+  await admin.getByTestId("page-versions").getByRole("button", { name: "恢复这个版本" }).first().click();
+  await admin.getByTestId("page-versions").getByRole("button", { name: /确认/ }).first().click();
+  await expect(admin.getByRole("status")).toHaveText("已恢复到所选的版本。");
+  await page.goto(site("bay"));
+  await expect(body(page).getByText("成立于2008年")).toBeVisible();
+  await expect(body(page).getByText("欢迎各位校友回家。")).toHaveCount(0);
+  await admin.getByTestId("page-versions").getByRole("button", { name: "恢复这个版本" }).first().click();
+  await admin.getByTestId("page-versions").getByRole("button", { name: /确认/ }).first().click();
+  await expect(admin.getByTestId("page-versions").getByRole("listitem")).toHaveCount(3);
+  await page.goto(site("bay"));
+  await expect(body(page).getByText("欢迎各位校友回家。")).toBeVisible();
+});
+
+test("an admin keeps the site's pictures in one place: upload several, copy an address, delete what is unused", async ({ browser }) => {
+  const admin = await signedIn(browser, "bay", ADMIN);
+  await admin.goto(site("bay", "/admin/pictures"));
+  await expect(admin.getByText("还没有图片。")).toBeVisible();
+  // A 1x1 PNG, twice under two names.
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  await admin.locator('input[type="file"]').setInputFiles([{ name: "emblem.png", mimeType: "image/png", buffer: png }, { name: "team.png", mimeType: "image/png", buffer: png }]);
+  const grid = admin.getByTestId("pictures");
+  await expect(grid.getByRole("listitem")).toHaveCount(2);
+  await expect(grid).toContainText("emblem.png");
+
+  // The address is what an AI assistant, a page or the settings need.
+  await admin.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const emblem = grid.getByRole("listitem").filter({ hasText: "emblem.png" });
+  await emblem.getByRole("button", { name: "复制地址" }).click();
+  const address = await admin.evaluate(() => navigator.clipboard.readText());
+  expect(address).toMatch(/^http:\/\/bay\.localhost:3100\/files\/[0-9a-f-]{36}\.png$/);
+  expect(await admin.evaluate(async (url) => (await fetch(url)).headers.get("content-type"), address)).toBe("image/png");
+
+  // The page editor offers the same pictures and puts them into the instructions for the assistant.
+  await admin.goto(site("bay", "/admin/pages"));
+  await admin.getByRole("row", { name: /理事会成员/ }).getByRole("link", { name: "编辑" }).click();
+  // With only a few pictures, all are offered to the assistant; the admin can leave some out.
+  await admin.getByText("告诉 AI 可以用哪些图片（已选 2 张，共 2 张）").click();
+  const offered = admin.getByTestId("pictures");
+  await offered.getByRole("listitem").filter({ hasText: "team.png" }).getByLabel("给 AI 用").uncheck();
+  await expect(admin.getByText("告诉 AI 可以用哪些图片（已选 1 张，共 2 张）")).toBeVisible();
+  await admin.getByRole("button", { name: "复制给 AI 的说明" }).click();
+  const told = await admin.evaluate(() => navigator.clipboard.readText());
+  expect(told).toContain(address);
+  expect(told).toContain("emblem.png");
+  expect(told).not.toContain("team.png");
+
+  // A picture a page uses cannot be deleted; an unused one can.
+  const box = admin.getByLabel("页面内容（HTML）");
+  await box.fill(`<img class="photo" src="${address}" alt="会徽">\n${await box.inputValue()}`);
+  await admin.getByRole("button", { name: "保存并发布" }).click();
+  await expect(admin.getByRole("status")).toHaveText("已保存并发布。");
+  await admin.goto(site("bay", "/admin/pictures"));
+  await expect(emblem.getByTestId("used-in")).toHaveText("用在：理事会成员");
+  await expect(emblem.getByRole("button", { name: "删除" })).toHaveCount(0);
+  const team = grid.getByRole("listitem").filter({ hasText: "team.png" });
+  await team.getByRole("button", { name: "删除" }).click();
+  await team.getByRole("button", { name: "确认删除" }).click();
+  await expect(admin.getByRole("status")).toHaveText("图片已删除。");
+  await expect(grid.getByRole("listitem")).toHaveCount(1);
+});
+
+test("a page may run its own scripts, sealed off from the site; the admin is warned and platform admins are told", async ({ browser, page }) => {
+  const admin = await signedIn(browser, "med", MED_ADMIN);
+  const since = mark();
+  await admin.goto(site("med", "/admin/pages"));
+  await admin.getByLabel("标题").fill("倒计时");
+  await admin.getByLabel("网址（如：加入我们）").fill("倒计时");
+  await admin.getByRole("button", { name: "新建" }).click();
+  await admin.getByLabel("页面内容（HTML）").fill(`<p id="out">等待脚本</p>
+<script>
+  var seen = "看不到";
+  try { seen = document.cookie ? "看到了" : "看不到"; } catch (e) { seen = "看不到"; }
+  var outside = "碰不到";
+  try { outside = parent.document.title ? "碰到了" : "碰不到"; } catch (e) { outside = "碰不到"; }
+  document.getElementById("out").textContent = "脚本已运行；登录状态" + seen + "；外面的页面" + outside;
+</script>
+<script async src="https://widgets.example.net/calendar.js"></script>
+<site-embed src="https://calendar.example.com/embed?id=1" height="420"></site-embed>
+<p id="after">日历下面的文字</p>`);
+  await expect(admin.getByTestId("page-findings")).toContainText("此页面包含脚本（2 处）。");
+  await expect(admin.getByTestId("page-findings")).toContainText("会从这些网站加载内容：calendar.example.com、widgets.example.net。");
+  await expect(admin.getByTestId("script-warning")).toContainText("发布后平台管理员会收到通知");
+  await admin.getByRole("button", { name: "保存并发布" }).click();
+  await expect(admin.getByRole("status")).toHaveText("已保存并发布。");
+
+  // The script runs for a visitor, even one who is signed in, but as a stranger to the site.
+  await admin.goto(site("med", "/倒计时"));
+  await expect(body(admin).first().locator("#out")).toHaveText("脚本已运行；登录状态看不到；外面的页面碰不到");
+  // A website the page embeds gets an ordinary frame of its own, between the two parts of the page.
+  await expect(admin.getByTestId("page-embed")).toHaveAttribute("src", "https://calendar.example.com/embed?id=1");
+  await expect(body(admin).nth(1).locator("#after")).toHaveText("日历下面的文字");
+  await page.goto(site("med", "/倒计时"));
+  await expect(body(page).first().locator("#out")).toHaveText("脚本已运行；登录状态看不到；外面的页面碰不到");
+
+  // The page list marks it, and the platform admin gets one email and a list to work from.
+  await admin.goto(site("med", "/admin/pages"));
+  await expect(admin.getByRole("row", { name: /倒计时/ }).getByTestId("has-scripts")).toBeVisible();
+  const mail = lastMail(ADMIN, since);
+  expect(mail?.subject).toBe("示例大学医学院湾区校友会 发布了含脚本的页面：倒计时");
+  expect(mail?.text).toContain("calendar.example.com、widgets.example.net");
+
+  const platform = await signedIn(browser, "global", ADMIN);
+  await platform.goto(site("global", "/platform"));
+  const row = platform.getByTestId("scripted-pages").getByRole("row", { name: /倒计时/ });
+  await expect(row).toContainText("示例大学医学院湾区校友会");
+  await expect(row).toContainText("widgets.example.net");
+  await platform.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await row.getByRole("button", { name: "复制给 AI 的审查说明" }).click();
+  const review = await platform.evaluate(() => navigator.clipboard.readText());
+  for (const part of ["倒计时", "脚本 2 处", "widgets.example.net", "document.cookie", "保留、修改，还是下线"]) expect(review).toContain(part);
 });
 
 test("an event added in one chapter shows only there", async ({ browser, page }) => {
@@ -121,10 +252,11 @@ test("an event added in one chapter shows only there", async ({ browser, page })
   await expect(admin.getByRole("status")).toHaveText("活动已添加。");
 
   await page.goto(site("med"));
-  await expect(page.getByText("医学院校友春季聚会")).toBeVisible();
-  await expect(page.getByRole("link", { name: "报名" })).toHaveAttribute("href", "https://lu.ma/med-spring");
+  await expect(body(page).getByText("医学院校友春季聚会")).toBeVisible();
+  await expect(body(page).getByRole("link", { name: "报名" })).toHaveAttribute("href", "https://lu.ma/med-spring");
   await page.goto(site("bay"));
-  await expect(page.getByText("医学院校友春季聚会")).toHaveCount(0);
+  await expect(body(page).getByText("欢迎各位校友回家。")).toBeVisible();
+  await expect(body(page).getByText("医学院校友春季聚会")).toHaveCount(0);
 });
 
 test("an admin of one chapter cannot open another chapter's admin", async ({ browser }) => {
@@ -284,6 +416,40 @@ test("a member posts in 论坛 with a photo from the feed, and it shows up for o
   const medAdmin = await signedIn(browser, "med", MED_ADMIN);
   await medAdmin.goto(site("med", "/community"));
   await expect(medAdmin.getByText("金门公园")).toHaveCount(0);
+});
+
+test("照片 gathers the photos of every post; an admin can take one for the site's pages", async ({ browser }) => {
+  const admin = await signedIn(browser, "bay", ADMIN);
+  await admin.goto(site("bay", "/community/photos"));
+  await expect(admin.getByRole("heading", { name: "照片" })).toBeVisible();
+  const wall = admin.getByTestId("photo-wall");
+  await expect(wall.getByRole("button")).toHaveCount(1);
+
+  // A tap shows the photo large, says what it belongs to, and leads to the post.
+  await wall.getByRole("button", { name: "查看照片：周末金门公园野餐，有人一起吗" }).click();
+  const caption = admin.getByTestId("photo-caption");
+  await expect(caption).toContainText("周末金门公园野餐，有人一起吗");
+  await expect(caption).toContainText("平台管理员");
+  await expect(caption.getByRole("link", { name: "查看帖子" })).toHaveAttribute("href", /\/community\/t\/[0-9a-f-]{36}$/);
+
+  // An admin adds it to the site's pictures, where its address can be copied for a page.
+  await caption.getByRole("button", { name: "用到网站页面" }).click();
+  await expect(admin.getByRole("status")).toHaveText("已加入图片库。到“管理 → 图片”可以复制它的地址。");
+  await admin.goto(site("bay", "/admin/pictures"));
+  const park = admin.getByTestId("pictures").getByRole("listitem").filter({ hasText: "park.png" });
+  await expect(park).toBeVisible();
+
+  // Taking it out of the library again leaves the post as it was.
+  await park.getByRole("button", { name: "删除" }).click();
+  await park.getByRole("button", { name: "确认删除" }).click();
+  await expect(admin.getByRole("status")).toHaveText("已从图片库移出。它来自成员的帖子，帖子里仍然保留。");
+  await admin.goto(site("bay", "/community/photos"));
+  await expect(admin.getByTestId("photo-wall").getByRole("img")).toHaveJSProperty("naturalWidth", 1);
+
+  // Another chapter's wall has only its own members' photos.
+  const medAdmin = await signedIn(browser, "med", MED_ADMIN);
+  await medAdmin.goto(site("med", "/community/photos"));
+  await expect(medAdmin.getByText("还没有照片。")).toBeVisible();
 });
 
 test("another member replies; the author edits; an admin pins and can delete", async ({ browser }) => {
@@ -558,8 +724,8 @@ test("a public event has a page anyone can open, and shows on the chapter home p
 
   // A visitor finds it on the home page, which had no event list of its own.
   await page.goto(site("bay"));
-  await expect(page.getByRole("heading", { name: "近期活动" })).toBeVisible();
-  await page.getByRole("link", { name: "2027 新春联欢" }).click();
+  await expect(body(page).getByRole("heading", { name: "近期活动" })).toBeVisible();
+  await body(page).getByRole("link", { name: "2027 新春联欢" }).click();
   await expect(page).toHaveURL(/\/events\/[0-9a-f-]{36}$/);
   await expect(page).toHaveTitle("2027 新春联欢 - 示例大学湾区校友会");
   const event = page.getByTestId("public-event");
@@ -762,25 +928,6 @@ test("a batch invitation sends one single-use, email-bound link per person", asy
   await expect(otherPage.getByText("此邀请仅限 lisi@example.org 使用。")).toBeVisible();
   await expect(otherPage.getByTestId("profile-card")).toHaveCount(0);
   await other.close();
-});
-
-test("an organizer sets up a chapter site from a short description", async ({ browser, page }) => {
-  const admin = await signedIn(browser, "med", MED_ADMIN);
-  await admin.goto(site("med", "/admin/setup"));
-  await admin.getByLabel("校友会介绍").fill("示例大学医学院湾区校友会成立于2010年，由在湾区工作生活的医学院校友组成。\n会长：林医生；秘书长：陈大夫\n活动报名 https://lu.ma/med");
-  await admin.getByLabel("模板").selectOption("standard");
-  await admin.getByRole("button", { name: "生成草稿" }).click();
-  await expect(admin.getByTestId("draft-page")).toHaveCount(4);
-  await expect(admin.getByTestId("draft-page").first()).toContainText("成立于2010年");
-  await admin.getByRole("button", { name: "应用并发布" }).click();
-  await admin.getByRole("button", { name: "确认应用并发布" }).click();
-  await expect(admin.getByRole("status")).toContainText("草稿已应用并发布");
-
-  await page.goto(site("med"));
-  await expect(page.getByText("成立于2010年")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "主导航" })).toContainText("理事会成员");
-  await page.goto(site("med", "/理事会成员"));
-  await expect(page.getByTestId("leaders")).toContainText("林医生");
 });
 
 test("the platform admin creates a chapter, which is live at its own address", async ({ browser, page }) => {

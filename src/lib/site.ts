@@ -2,11 +2,10 @@
 // invalidated whenever an admin changes something in that chapter.
 import { withContext } from "./db";
 import { cached, invalidate, PUBLIC_TTL_MS } from "./cache";
-import { parseBlocks, type Block } from "./blocks";
 import type { EventRow, PostRow } from "./types";
 
 export type NavItem = { slug: string; title: string };
-export type PublicPage = { id: string; slug: string; title: string; blocks: Block[] };
+export type PublicPage = { id: string; slug: string; title: string; html: string };
 
 export function invalidateSite(chapterId: string) {
   invalidate(`site:${chapterId}:`);
@@ -26,10 +25,10 @@ export function getNav(chapterId: string): Promise<NavItem[]> {
 export function getPublicPage(chapterId: string, slug: string): Promise<PublicPage | null> {
   return cached(`site:${chapterId}:page:${slug}`, PUBLIC_TTL_MS, () =>
     withContext({ chapterId }, async (tx) => {
-      const [row] = await tx<{ id: string; slug: string; title: string; blocks: unknown }[]>`
-        select id, slug, title, blocks from pages
+      const [row] = await tx<PublicPage[]>`
+        select id, slug, title, html from pages
         where chapter_id = ${chapterId} and slug = ${slug} and status = 'published'`;
-      return row ? { id: row.id, slug: row.slug, title: row.title, blocks: parseBlocks(row.blocks) } : null;
+      return row ?? null;
     }),
   );
 }

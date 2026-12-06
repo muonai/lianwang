@@ -27,7 +27,7 @@ admin, and an admin of the 湾区 chapter) and `med-admin@example.org` (an admin
 db/schema/       the database as SQL files, applied in order by db/migrate.ts: tables, isolation
                  rules, sharing functions. A change to the database is a new numbered file.
 db/seed.ts       a made-up university: network home and two chapters
-src/lib/         db, tenant (host -> chapter), auth, access, blocks, site queries, invitations,
+src/lib/         db, tenant (host -> chapter), auth, access, pages (page-html, page-prompt), site queries, invitations,
                  community (spaces, posts, events for members)
 src/app/         pages: public site, signin, join, community (校友社区), me, directory, admin, platform
 demo/build.ts    the demo: three chapters, made-up members and content for every feature
@@ -50,8 +50,9 @@ docs/            design.md (how it works; update it with every behavior change),
    Pages and actions call `can()`;
    they do not compare roles themselves.
 4. **Server actions check permission before doing work.**
-5. **There is no AI model in the product.** The profile is a short form, and chapter site drafting
-   uses plain rules (`src/lib/site-draft.ts`). If a model is added later it must only draft: no tools,
+5. **There is no AI model in the product.** The profile is a short form. Admins write pages with
+   their own AI assistant: the site hands over instructions to copy (`src/lib/page-prompt.ts`) and
+   takes back HTML. If a model is added later it must only draft: no tools,
    validated output, a person confirms before anything is saved, outside text treated as data.
 6. **Email addresses are never rendered to other members.** Only the chapter export includes them.
 7. **Chapters change settings and content, never code.** A request only one chapter needs
@@ -85,8 +86,10 @@ docs/            design.md (how it works; update it with every behavior change),
   member can edit (pages, introductions, space names, posts, events, chapter names) is content and
   is shown exactly as written, in every language. Changing a site's language never rewrites content.
 - Code, comments and commit messages are English.
-- A block type is one entry in `src/lib/blocks.ts` (schema + editor fields) and one case in
-  `src/components/Blocks.tsx`.
+- A public page is HTML its admin pasted in, stored as it is and never trusted. It is only ever
+  shown through `PageView`, which puts it in a sandboxed frame without `allow-same-origin`. Never
+  render `pages.html` into the site's own document, and never add `allow-same-origin` to that frame:
+  a page's scripts would then act as the signed-in visitor.
 - Everything that needs sign-in lives under `/community`. Its layout shows the introduction to
   anyone who is not a member of this chapter; pages there start with `communityMember()` and
   return null when it is null. Actions there go through `asMember()`.

@@ -20,6 +20,7 @@ const FIXTURES: Record<string, (chapterId: string) => Record<string, unknown>> =
   invitations: (c) => ({ chapter_id: c, token_hash: `t-${c}-${Math.random()}`, max_uses: 1, expires_at: new Date(Date.now() + 86400000) }),
   memberships: (c) => ({ chapter_id: c, person_id: outsider }),
   pages: (c) => ({ chapter_id: c, slug: `p-${Math.random()}`, title: "x" }),
+  page_versions: (c) => ({ chapter_id: c, page_id: ids[c].page, title: "x", html: "<p>x</p>" }),
   posts: (c) => ({ chapter_id: c, title: "x" }),
   events: (c) => ({ chapter_id: c, title: "x", starts_at: new Date() }),
   assets: (c) => ({ chapter_id: c, filename: "a.png", content_type: "image/png", size: 1, storage_key: "k" }),
@@ -32,7 +33,7 @@ const FIXTURES: Record<string, (chapterId: string) => Record<string, unknown>> =
 };
 
 /** Rows the fixtures above point at: one space, post and event in each chapter. */
-const ids: Record<string, { space: string; topic: string; event: string; shared: string; sharedEvent: string }> = {};
+const ids: Record<string, { space: string; topic: string; event: string; shared: string; sharedEvent: string; page: string }> = {};
 
 /** Runs fn as the app would for a request to `chapterId` by `personId`, then rolls back. */
 async function as<T>(ctx: { chapterId?: string; personId?: string }, fn: (tx: postgres.TransactionSql) => Promise<T>): Promise<T> {
@@ -69,7 +70,8 @@ beforeAll(async () => {
     const [{ id: shared }] = await owner`insert into topics (chapter_id, space_id, author_id, body_md, audience) values (${c}, ${space}, ${person}, 'shared', 'network') returning id`;
     const [{ id: sharedEvent }] = await owner`insert into events (chapter_id, title, starts_at, visibility) values (${c}, 'shared', now(), 'network') returning id`;
     await owner`update events set visibility = 'members' where id = ${event}`;
-    ids[c] = { space, topic, event, shared, sharedEvent };
+    const [{ id: page }] = await owner`select id from pages where chapter_id = ${c} limit 1`;
+    ids[c] = { space, topic, event, shared, sharedEvent, page };
   }
   // Make sure both chapters have at least one row in every chapter table.
   for (const t of tables) {

@@ -17,7 +17,6 @@ import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { migrate } from "../db/migrate";
 import { seed } from "../db/seed";
-import { blocksSchema } from "../src/lib/blocks";
 import { templatePages } from "../src/lib/templates";
 import { insertDefaultSpaces } from "../src/lib/spaces";
 import { createInvitation } from "../src/lib/invitations";
@@ -84,8 +83,8 @@ async function build(adminUrl: string) {
       let order = 0;
       const about = `${NYC} was founded in 2015. Our members live in New York, New Jersey and Connecticut. We meet for dinner every month, and newcomers are always welcome.`;
       for (const p of templatePages("standard", { name: NYC, tagline: "Together in New York", about }, en).pages) {
-        await tx`insert into pages (chapter_id, slug, title, blocks, status, show_in_nav, nav_order)
-                 values (${nyc}, ${p.slug}, ${p.title}, ${tx.json(p.blocks as never)}, 'published', ${p.show_in_nav}, ${order++})`;
+        await tx`insert into pages (chapter_id, slug, title, html, status, show_in_nav, nav_order)
+                 values (${nyc}, ${p.slug}, ${p.title}, ${p.html}, 'published', ${p.show_in_nav}, ${order++})`;
       }
       await insertDefaultSpaces(tx, nyc, NYC, undefined, en);
 
@@ -239,12 +238,36 @@ async function build(adminUrl: string) {
       await tx`insert into posts (chapter_id, title, summary, body_md, published_at) values
         (${chapters.nyc}, 'Monthly dinners are back', 'After the holidays, the monthly dinner returns to Flushing.', 'Details are on the events page. First-timers eat free.', now() - interval '5 days'),
         (${chapters.nyc}, 'We have joined the Example University Alumni Network', 'One shared platform; every chapter runs its own site and community.', '', now() - interval '30 days')`;
-      const home = blocksSchema.parse([
-        { type: "hero", title: "示例大学湾区校友会", subtitle: "联谊互助，回馈母校", image: (await photo("bay", 74, 1800, 700)) ?? "" },
-        { type: "text", heading: "关于我们", markdown: "示例大学湾区校友会成立于2008年，由在旧金山湾区工作和生活的示例大学校友组成，是在美国注册的非营利组织。" },
-        { type: "posts", heading: "最新消息", limit: 3 },
-      ]);
-      await tx`update pages set blocks = ${tx.json(home as never)} where chapter_id = ${chapters.bay} and slug = ''`;
+      // A home page the way an admin's AI assistant would write it: the site's own classes, one picture, two live lists.
+      const cover = await photo("bay", 74, 1800, 700);
+      const home = `<section class="banner">
+  <h1>示例大学湾区校友会</h1>
+  <p class="lead">联谊互助，回馈母校</p>
+</section>
+${cover ? `<img class="photo" src="${cover}" alt="旧金山湾区">` : ""}
+<section class="narrow center">
+  <h2>关于我们</h2>
+  <p>示例大学湾区校友会成立于2008年，由在旧金山湾区工作和生活的示例大学校友组成，是在美国注册的非营利组织。</p>
+  <p><a class="button" href="/community">进入校友社区</a></p>
+</section>
+<section>
+  <h2>最新消息</h2>
+  <site-news limit="3"></site-news>
+</section>`;
+      await tx`update pages set html = ${home} where chapter_id = ${chapters.bay} and slug = ''`;
+      if (cover) await tx`update assets set in_library = true where chapter_id = ${chapters.bay} and ${cover} like '%' || id::text || '%'`;
+
+      // One page with a small script, to show how the platform reports it: a countdown to the gala.
+      await tx`insert into pages (chapter_id, slug, title, html, status, show_in_nav, nav_order) values (${chapters.bay}, '新春联欢', '新春联欢', ${`<section class="center">
+  <h2>2027 新春联欢</h2>
+  <p class="lead">距离联欢还有 <strong id="days">…</strong> 天</p>
+  <p><a class="button" href="/community">到校友社区报名</a></p>
+</section>
+<script>
+  // Counts the days to an evening ${24} days after the demo was built.
+  var target = Date.now() + ${24} * 86400000;
+  document.getElementById("days").textContent = Math.max(0, Math.round((target - Date.now()) / 86400000));
+</script>`}, 'published', true, 9)`;
 
       // ---- an announcement from the platform, shown at the top of every chapter's feed
       const [{ id: ann }] = await tx<{ id: string }[]>`select id from spaces where chapter_id = ${chapters.global} and slug = 'announcements'`;

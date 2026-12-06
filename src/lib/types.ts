@@ -60,7 +60,7 @@ export type PageRow = {
   chapter_id: string;
   slug: string;
   title: string;
-  blocks: unknown;
+  html: string;
   status: "draft" | "published";
   show_in_nav: boolean;
   nav_order: number;

@@ -1,4 +1,4 @@
 import { handleImageUpload } from "@/lib/upload";
 
-/** Image upload for chapter admins editing pages. */
-export const POST = (req: Request) => handleImageUpload(req, "content.edit");
+/** Picture upload for chapter admins: into the site's picture library. */
+export const POST = (req: Request) => handleImageUpload(req, "content.edit", { library: true });

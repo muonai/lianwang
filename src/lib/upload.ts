@@ -5,7 +5,7 @@ import { can, type Action } from "./access";
 import { IMAGE_TYPES, MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, putObject } from "./storage";
 
 /** Stores one uploaded image for the chapter this request is for and returns its address. */
-export async function handleImageUpload(req: Request, action: Action): Promise<Response> {
+export async function handleImageUpload(req: Request, action: Action, opts: { library?: boolean } = {}): Promise<Response> {
   const ctx = await getContext();
   const tr = await getTr();
   const person = ctx?.session?.person;
@@ -19,8 +19,8 @@ export async function handleImageUpload(req: Request, action: Action): Promise<R
   const key = `${ctx.chapter.id}/${id}.${ext}`;
   await putObject(key, new Uint8Array(await file.arrayBuffer()), file.type);
   await withContext({ chapterId: ctx.chapter.id, personId: person.id }, (tx) =>
-    tx`insert into assets (id, chapter_id, filename, content_type, size, storage_key, created_by)
-       values (${id}, ${ctx.chapter.id}, ${file.name.slice(0, 200)}, ${file.type}, ${file.size}, ${key}, ${person.id})`,
+    tx`insert into assets (id, chapter_id, filename, content_type, size, storage_key, created_by, in_library)
+       values (${id}, ${ctx.chapter.id}, ${file.name.slice(0, 200)}, ${file.type}, ${file.size}, ${key}, ${person.id}, ${opts.library ?? false})`,
   );
   return Response.json({ url: `/files/${id}.${ext}` });
 }

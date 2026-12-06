@@ -159,6 +159,22 @@ export async function setAudienceAction(form: FormData) {
 }
 
 /** 已解决: the author (or an admin) marks a question or listing as done. */
+/** An admin marks a photo from a post as one of the site's own pictures, so it can be used on public pages. */
+export async function addToLibraryAction(form: FormData) {
+  const tr = await getTr();
+  const id = /\/files\/([0-9a-f-]{36})\./i.exec(String(form.get("src") ?? ""))?.[1];
+  const ctx = await getContext();
+  if (!ctx || !can(ctx.viewer, "content.edit")) redirect("/community/photos");
+  const done = id
+    ? await asMember(async (tx, m) => {
+        const [row] = await tx`update assets set in_library = true where chapter_id = ${m.chapterId} and id = ${id} returning id`;
+        if (row) await audit(tx, { chapterId: m.chapterId, actorId: m.personId, actorKind: m.actorKind, action: "picture.added_to_library", target: id });
+        return Boolean(row);
+      })
+    : false;
+  redirect(withQuery("/community/photos", done ? { notice: tr("已加入图片库。到“管理 → 图片”可以复制它的地址。") } : { error: tr("这张照片不是在本会上传的，不能加入图片库。") }));
+}
+
 export async function toggleResolvedAction(form: FormData) {
   const id = text(form, "id", 40);
   if (!isUuid(id)) redirect("/community");
