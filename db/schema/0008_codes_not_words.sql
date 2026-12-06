@@ -1,18 +1,8 @@
--- Words that were stored or written in one language become codes, so that the
--- interface text lives only in the locale files.
+-- Interface text lives only in the locale files, so nothing in the database is a
+-- word in some language. Forum labels and the headings of the community menu are
+-- stored as codes (see TOPIC_LABELS and GROUPS in src/lib/spaces.ts).
 
--- The heading a space is listed under in the community menu.
-update spaces set group_label = 'start' where group_label in ('开始', 'Get started');
-update spaces set group_label = 'community' where group_label in ('社区', 'Community');
-
--- What a forum post is about.
-update topics set label = case label
-  when '分享' then 'share' when '求助' then 'help' when '租房' then 'housing'
-  when '求职内推' then 'jobs' when '二手' then 'market' when '创业合作' then 'partners'
-  else label end
-where label is not null;
-
--- The reply notice named an untitled post in Chinese. It now returns an empty
+-- The reply notice no longer supplies words for an untitled post. It returns an empty
 -- title, and the email fills in the words in the site's language.
 create or replace function reply_recipient(p_topic uuid, p_event uuid)
   returns table (email citext, name text, title text, shared boolean)
