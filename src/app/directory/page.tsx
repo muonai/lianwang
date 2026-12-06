@@ -5,7 +5,7 @@ import { can } from "@/lib/access";
 import { MemberDirectory } from "@/components/MemberDirectory";
 
 export async function generateMetadata() {
-  return { title: (await getTr())("校友录") };
+  return { title: (await getTr())("common.member_directory") };
 }
 
 /** The member list for people outside this chapter's community: other chapters' members and the network home. */

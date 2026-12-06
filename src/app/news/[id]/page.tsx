@@ -17,7 +17,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
         {new Intl.DateTimeFormat(locale(), { dateStyle: "long", timeZone: "America/Los_Angeles" }).format(post.published_at)}
       </div>
       {post.external_url && (
-        <p><a href={post.external_url} target="_blank" rel="noopener noreferrer">{tr("阅读原文")}</a></p>
+        <p><a href={post.external_url} target="_blank" rel="noopener noreferrer">{tr("site.read_the_original")}</a></p>
       )}
       {post.html
         ? <PageView html={post.html} title={post.title} lang={(await getSiteLanguage()).lang} primaryColor={chapter.settings.primaryColor} accentColor={chapter.settings.accentColor} />

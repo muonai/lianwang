@@ -28,13 +28,13 @@ export function PhotoWall({ photos, addToLibrary }: { photos: WallPhoto[]; addTo
     <>
       <div className="photo-wall" data-testid="photo-wall">
         {photos.map((p, i) => (
-          <button type="button" key={p.src} aria-label={tr("查看照片：{0}", [p.title || p.by])} onClick={() => setAt(i)}>
-            <img src={p.src} alt={p.title || tr("{0} 发的照片", [p.by])} loading="lazy" decoding="async" />
+          <button type="button" key={p.src} aria-label={tr("community.view_photo", [p.title || p.by])} onClick={() => setAt(i)}>
+            <img src={p.src} alt={p.title || tr("community.photo_posted_by", [p.by])} loading="lazy" decoding="async" />
           </button>
         ))}
       </div>
       <dialog
-        ref={dialog} className="photo-viewer" aria-label={tr("照片")}
+        ref={dialog} className="photo-viewer" aria-label={tr("community.photos")}
         onClose={() => setAt(null)}
         onKeyDown={(e) => { if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); }}
         onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
@@ -42,22 +42,22 @@ export function PhotoWall({ photos, addToLibrary }: { photos: WallPhoto[]; addTo
       >
         {shown && (
           <>
-            <img src={shown.src} alt={shown.title || tr("{0} 发的照片", [shown.by])} onClick={() => setAt(null)} />
-            <button type="button" className="close" aria-label={tr("关闭")} onClick={() => setAt(null)}>×</button>
+            <img src={shown.src} alt={shown.title || tr("community.photo_posted_by", [shown.by])} onClick={() => setAt(null)} />
+            <button type="button" className="close" aria-label={tr("community.close")} onClick={() => setAt(null)}>×</button>
             {n > 1 && (
               <>
-                <button type="button" className="prev" aria-label={tr("上一张")} onClick={() => step(-1)}>‹</button>
-                <button type="button" className="next" aria-label={tr("下一张")} onClick={() => step(1)}>›</button>
+                <button type="button" className="prev" aria-label={tr("community.previous")} onClick={() => step(-1)}>‹</button>
+                <button type="button" className="next" aria-label={tr("community.next")} onClick={() => step(1)}>›</button>
               </>
             )}
             <div className="caption" data-testid="photo-caption">
               <div>{shown.title ? <strong>{shown.title}</strong> : null} <span>{shown.by} · {shown.when}</span></div>
               <div className="flex flex-wrap gap-3 items-center">
-                <a href={shown.href}>{tr("查看帖子")}</a>
+                <a href={shown.href}>{tr("community.open_the_post")}</a>
                 {addToLibrary && (
                   <form action={addToLibrary}>
                     <input type="hidden" name="src" value={shown.src} />
-                    <button type="submit">{tr("用到网站页面")}</button>
+                    <button type="submit">{tr("community.use_on_site_pages")}</button>
                   </form>
                 )}
               </div>

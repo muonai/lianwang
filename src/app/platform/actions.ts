@@ -39,7 +39,7 @@ export async function createChapterAction(form: FormData) {
   const kind = form.get("kind") === "site" ? "site" : "chapter";
   const adminEmail = kind === "site" ? "" : normalizeEmail(str(form, "admin_email"));
   if (!name || !/^[a-z][a-z0-9-]{1,28}$/.test(slug) || (kind === "chapter" && !adminEmail)) {
-    redirect(withQuery("/platform", { error: tr("请填写名称、有效的英文短名（小写字母、数字、连字符）和首位管理员的邮箱。") }));
+    redirect(withQuery("/platform", { error: tr("platform.add_a_name_a_valid_short_name") }));
   }
   // New chapters live beside the network home: global.example.org -> <slug>.example.org.
   const current = await getHost();
@@ -48,7 +48,7 @@ export async function createChapterAction(form: FormData) {
 
   const sql = db();
   const [taken] = await sql`select 1 from chapters where slug = ${slug} union all select 1 from chapter_hosts where host = ${host}`;
-  if (taken) redirect(withQuery("/platform", { error: tr("这个短名或地址已被使用。") }));
+  if (taken) redirect(withQuery("/platform", { error: tr("platform.that_short_name_or_address_is_already") }));
 
   const [first] = adminEmail ? await sql<{ id: string }[]>`select id from persons where email = ${adminEmail}` : [];
   const chapterId = crypto.randomUUID();
@@ -77,11 +77,11 @@ export async function createChapterAction(form: FormData) {
   if (invite && adminEmail) {
     await sendEmail({
       to: adminEmail,
-      subject: tr("{0}的网站已创建", [name]),
-      text: tr("您好！\n\n{0}的网站已经创建，地址是 {1}。\n\n请点击下面的链接建立您的档案并成为本会的管理员，30 天内有效：\n\n{2}", [name, urlOn(host), urlOn(host, `/join/${invite.token}`)]),
+      subject: tr("platform.the_site_for_has_been_created", [name]),
+      text: tr("platform.hello_the_site_for_has_been_created", [name, urlOn(host), urlOn(host, `/join/${invite.token}`)]),
     });
   }
-  redirect(withQuery("/platform", { notice: tr("已创建 {0}（{1}）。{2}", [name, host, kind === "site" ? tr("由平台管理员维护。") : first ? tr("首位管理员已设置。") : tr("已向首位管理员发送邀请邮件。")]) }));
+  redirect(withQuery("/platform", { notice: tr("platform.created", [name, host, kind === "site" ? tr("platform.platform_admins_look_after_it") : first ? tr("platform.the_first_admin_is_set") : tr("platform.an_invitation_was_emailed_to_the_first")]) }));
 }
 
 /**
@@ -109,5 +109,5 @@ export async function savePlatformSettingsAction(form: FormData) {
     await audit(tx, { chapterId: ctx.chapter.id, actorId: admin.id, actorKind: "platform", action: "platform.settings_saved" });
   });
   invalidateHosts();
-  redirect(withQuery("/platform", { notice: translator(settings.language, settings.terms)("平台设置已保存。") }));
+  redirect(withQuery("/platform", { notice: translator(settings.language, settings.terms)("platform.platform_settings_saved") }));
 }

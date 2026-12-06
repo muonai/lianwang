@@ -12,12 +12,12 @@ export const hasPlaceholder = (html: string, kind: "events" | "news") => new Reg
 
 async function eventsHtml(chapterId: string, limit: number): Promise<string> {
   const events = await listEvents(chapterId, limit);
-  if (events.length === 0) return `<p class="muted">${e(tr("暂无活动，敬请期待。"))}</p>`;
+  if (events.length === 0) return `<p class="muted">${e(tr("site.no_events_yet"))}</p>`;
   return `<ul class="list" data-testid="site-events">${events.map((ev) => `<li class="card">
 <a href="/events/${ev.id}"><strong>${e(ev.title)}</strong></a>
 <div class="muted">${e(eventDate(ev.starts_at, ev.timezone).full)}${ev.location ? ` · ${e(ev.location)}` : ""}</div>
 ${ev.summary ? `<div>${e(ev.summary)}</div>` : ""}
-${ev.luma_url ? `<p><a class="button" href="${e(ev.luma_url)}" target="_blank" rel="noopener noreferrer">${e(tr("报名"))}</a></p>` : ""}</li>`).join("")}</ul>`;
+${ev.luma_url ? `<p><a class="button" href="${e(ev.luma_url)}" target="_blank" rel="noopener noreferrer">${e(tr("site.register"))}</a></p>` : ""}</li>`).join("")}</ul>`;
 }
 
 /** A news item opens on this site. Only one with no body of its own goes straight to where it was first published. */
@@ -25,7 +25,7 @@ const link = (p: { id: string; external_url: string | null; has_body?: boolean }
 
 async function newsHtml(chapterId: string, limit: number): Promise<string> {
   const posts = await listPosts(chapterId, limit);
-  if (posts.length === 0) return `<p class="muted">${e(tr("暂无消息。"))}</p>`;
+  if (posts.length === 0) return `<p class="muted">${e(tr("site.no_news_yet"))}</p>`;
   const date = new Intl.DateTimeFormat(locale(), { dateStyle: "long", timeZone: "America/Los_Angeles" });
   return `<ul class="list" data-testid="site-news">${posts.map((p) => `<li class="card">
 <a href="${e(link(p))}"${link(p).startsWith("/") ? "" : ' target="_blank" rel="noopener noreferrer"'}><strong>${e(p.title)}</strong></a>

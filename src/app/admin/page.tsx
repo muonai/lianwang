@@ -18,26 +18,26 @@ export default async function AdminHome() {
   });
   return (
     <div className="grid gap-6">
-      <h1 className="text-2xl font-bold">{chapter.name}{tr(" 管理")}</h1>
+      <h1 className="text-2xl font-bold">{chapter.name}{tr("admin.admin")}</h1>
       {data.counts.pending > 0 && (
-        <a className="notice notice-ok block" href="/admin/members" data-testid="pending-notice">{tr("有 ")}{data.counts.pending}{tr(" 位校友申请加入本会，等待您批准。")}</a>
+        <a className="notice notice-ok block" href="/admin/members" data-testid="pending-notice">{tr("admin.text")}{data.counts.pending}{tr("admin.members_have_applied_to_join_and_are")}</a>
       )}
       <div className="grid gap-4 sm:grid-cols-3">
-        <a className="card hover:no-underline" href="/admin/pages"><div className="text-3xl font-bold">{data.counts.pages}</div><div className="muted">{tr("页面")}</div></a>
-        <a className="card hover:no-underline" href="/admin/members"><div className="text-3xl font-bold">{data.counts.members}</div><div className="muted">{tr("成员")}</div></a>
-        <a className="card hover:no-underline" href="/admin/members"><div className="text-3xl font-bold">{data.counts.invitations}</div><div className="muted">{tr("有效邀请")}</div></a>
+        <a className="card hover:no-underline" href="/admin/pages"><div className="text-3xl font-bold">{data.counts.pages}</div><div className="muted">{tr("common.pages")}</div></a>
+        <a className="card hover:no-underline" href="/admin/members"><div className="text-3xl font-bold">{data.counts.members}</div><div className="muted">{tr("common.members")}</div></a>
+        <a className="card hover:no-underline" href="/admin/members"><div className="text-3xl font-bold">{data.counts.invitations}</div><div className="muted">{tr("admin.open_invitations")}</div></a>
       </div>
       <section className="card overflow-x-auto">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <h2 className="font-bold">{tr("最近的操作记录")}</h2>
-          <a className="btn btn-sm btn-ghost" href="/admin/export">{tr("导出本会数据")}</a>
+          <h2 className="font-bold">{tr("admin.recent_changes")}</h2>
+          <a className="btn btn-sm btn-ghost" href="/admin/export">{tr("admin.export_this_chapter_s_data")}</a>
         </div>
-        <p className="muted text-sm mb-2">{tr("平台管理员对本会数据的每次操作也会记录在这里。")}</p>
+        <p className="muted text-sm mb-2">{tr("admin.every_change_a_platform_admin_makes_here")}</p>
         <table className="grid-table">
-          <thead><tr><th>{tr("时间")}</th><th>{tr("操作人")}</th><th>{tr("操作")}</th><th>{tr("对象")}</th></tr></thead>
+          <thead><tr><th>{tr("common.time")}</th><th>{tr("admin.by")}</th><th>{tr("admin.action")}</th><th>{tr("admin.target")}</th></tr></thead>
           <tbody>
             {data.log.map((l, i) => (
-              <tr key={i}><td className="whitespace-nowrap">{l.at.toLocaleString(locale())}</td><td>{l.actor ?? l.actor_kind}{l.actor_kind === "platform" ? tr("（平台）") : ""}</td><td>{l.action}</td><td>{l.target}</td></tr>
+              <tr key={i}><td className="whitespace-nowrap">{l.at.toLocaleString(locale())}</td><td>{l.actor ?? l.actor_kind}{l.actor_kind === "platform" ? tr("admin.platform") : ""}</td><td>{l.action}</td><td>{l.target}</td></tr>
             ))}
           </tbody>
         </table>

@@ -26,13 +26,13 @@ export function Photos({ images }: { images: string[] }) {
     <>
       <div className={`photo-grid n${Math.min(n, 4)} mt-3`}>
         {images.map((src, i) => (
-          <button type="button" key={src} aria-label={tr("查看照片 {0}", [i + 1])} onClick={() => setAt(i)}>
-            <img src={src} alt={tr("帖子照片")} loading="lazy" />
+          <button type="button" key={src} aria-label={tr("community.open_photo", [i + 1])} onClick={() => setAt(i)}>
+            <img src={src} alt={tr("community.post_photo")} loading="lazy" />
           </button>
         ))}
       </div>
       <dialog
-        ref={dialog} className="photo-viewer" aria-label={tr("帖子照片")}
+        ref={dialog} className="photo-viewer" aria-label={tr("community.post_photo")}
         onClose={() => setAt(null)} onClick={() => setAt(null)}
         onKeyDown={(e) => { if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); }}
         onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
@@ -40,12 +40,12 @@ export function Photos({ images }: { images: string[] }) {
       >
         {at !== null && (
           <>
-            <img src={images[at]} alt={tr("帖子照片")} />
-            <button type="button" className="close" aria-label={tr("关闭")}>×</button>
+            <img src={images[at]} alt={tr("community.post_photo")} />
+            <button type="button" className="close" aria-label={tr("community.close")}>×</button>
             {n > 1 && (
               <>
-                <button type="button" className="prev" aria-label={tr("上一张")} onClick={(e) => { e.stopPropagation(); step(-1); }}>‹</button>
-                <button type="button" className="next" aria-label={tr("下一张")} onClick={(e) => { e.stopPropagation(); step(1); }}>›</button>
+                <button type="button" className="prev" aria-label={tr("community.previous")} onClick={(e) => { e.stopPropagation(); step(-1); }}>‹</button>
+                <button type="button" className="next" aria-label={tr("community.next")} onClick={(e) => { e.stopPropagation(); step(1); }}>›</button>
                 <span className="count">{at + 1} / {n}</span>
               </>
             )}

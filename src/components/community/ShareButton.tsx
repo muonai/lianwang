@@ -23,9 +23,9 @@ export function ShareButton({ title, path, url }: { title: string; path: string;
         }}
       >
         <Icon name="share" size={16} />
-        {state === "copied" ? tr("已复制，去微信群粘贴") : tr("分享到微信")}
+        {state === "copied" ? tr("community.copied_paste_it_in_a_wechat_group") : tr("community.share_to_wechat")}
       </button>
-      {state === "manual" && <input readOnly className="input !py-1 text-sm" value={typeof window === "undefined" ? "" : text().replace("\n", " ")} onFocus={(e) => e.target.select()} aria-label={tr("分享链接")} />}
+      {state === "manual" && <input readOnly className="input !py-1 text-sm" value={typeof window === "undefined" ? "" : text().replace("\n", " ")} onFocus={(e) => e.target.select()} aria-label={tr("community.link_to_share")} />}
     </>
   );
 }

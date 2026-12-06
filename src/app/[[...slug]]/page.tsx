@@ -42,10 +42,10 @@ async function NetworkHome({ name, tagline, intro }: { name: string; tagline?: s
       <section className="rounded-xl text-white px-6 py-10 sm:px-10" style={{ background: "var(--brand)" }}>
         <h1 className="text-3xl sm:text-4xl font-bold">{name}</h1>
         {tagline && <p className="mt-3 text-lg opacity-90">{tagline}</p>}
-        <p className="mt-4 opacity-90 max-w-2xl">{intro || tr("各地校友会共用的平台。各地校友会独立自主，运营各自的网站和社区。")}</p>
+        <p className="mt-4 opacity-90 max-w-2xl">{intro || tr("site.a_shared_home_for_chapters_each_chapter")}</p>
       </section>
       <section>
-        <h2 className="text-xl font-bold mb-4" style={{ color: "var(--brand)" }}>{tr("各地校友会")}</h2>
+        <h2 className="text-xl font-bold mb-4" style={{ color: "var(--brand)" }}>{tr("common.chapters")}</h2>
         <ul className="grid gap-4 sm:grid-cols-2" data-testid="chapter-list">
           {links.map(({ c, host }) => (
             <li key={c.id} className="card">
@@ -70,7 +70,7 @@ export default async function Page({ params }: Props) {
   if (!page) notFound();
   // The home page always shows upcoming public events, even if the page does not ask for them.
   const html = slug === "" && !hasPlaceholder(page.html, "events") && (await listEvents(chapter.id, 3)).some((e) => e.starts_at.getTime() > Date.now())
-    ? `${page.html}\n<section><h2>${escapeHtml(tr("近期活动"))}</h2><site-events limit="3"></site-events></section>`
+    ? `${page.html}\n<section><h2>${escapeHtml(tr("common.upcoming_events"))}</h2><site-events limit="3"></site-events></section>`
     : page.html;
   const { lang } = await getSiteLanguage();
   return (

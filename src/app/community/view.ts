@@ -12,7 +12,7 @@ export async function chapterView(): Promise<View> {
 export const composerSpaces = (spaces: Space[], isAdmin: boolean, groups: { id: string; title: string }[] = []) =>
   spaces
     .filter((s) => s.kind === "posts" && (!s.admins_only || isAdmin))
-    // Topic labels are offered in 论坛, where posts of every kind land.
+    // Topic labels are offered in the forum, where posts of every kind land.
     .map((s) => ({ slug: s.slug, name: s.name, withTitle: s.with_title, maxAudience: s.max_audience, defaultAudience: s.default_audience, labels: s.slug === "forum" ? TOPIC_LABELS : undefined,
       // A forum post can belong to one interest group.
       groups: s.slug === "forum" ? groups : undefined }));

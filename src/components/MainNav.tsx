@@ -15,7 +15,7 @@ export function MainNav({ items }: { items: MainNavItem[] }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => { ref.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: "center", block: "nearest" }); }, [pathname]);
   return (
-    <nav ref={ref} aria-label={tr("主导航")} className="main-nav flex items-center gap-x-5 gap-y-1 text-[0.95rem] max-sm:w-[calc(100%+2rem)] max-sm:-mx-4 max-sm:px-4 max-sm:overflow-x-auto max-sm:whitespace-nowrap sm:flex-wrap sm:ml-auto">
+    <nav ref={ref} aria-label={tr("ui.main_navigation")} className="main-nav flex items-center gap-x-5 gap-y-1 text-[0.95rem] max-sm:w-[calc(100%+2rem)] max-sm:-mx-4 max-sm:px-4 max-sm:overflow-x-auto max-sm:whitespace-nowrap sm:flex-wrap sm:ml-auto">
       {items.map((i) => (
         <a
           key={i.href + i.label}

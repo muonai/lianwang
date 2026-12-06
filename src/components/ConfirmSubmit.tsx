@@ -13,9 +13,9 @@ export function ConfirmSubmit({ label, className, question }: { label: string; c
   if (!asking) return <button type="button" className={className} onClick={() => setAsking(true)}>{label}</button>;
   return (
     <span className="inline-flex flex-wrap items-center gap-2" role="group">
-      <span className="text-sm" style={{ color: "#a12a2a" }}>{question ?? tr("确定吗？此操作无法撤销。")}</span>
-      <button type="submit" className={className} style={{ color: "#a12a2a", fontWeight: 700 }}>{tr("确认{0}", [label])}</button>
-      <button type="button" className={className} onClick={() => setAsking(false)}>{tr("取消")}</button>
+      <span className="text-sm" style={{ color: "#a12a2a" }}>{question ?? tr("ui.are_you_sure_this_cannot_be_undone")}</span>
+      <button type="submit" className={className} style={{ color: "#a12a2a", fontWeight: 700 }}>{tr("ui.yes", [label])}</button>
+      <button type="button" className={className} onClick={() => setAsking(false)}>{tr("common.cancel")}</button>
     </span>
   );
 }

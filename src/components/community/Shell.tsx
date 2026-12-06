@@ -27,18 +27,18 @@ export async function CommunityShell({ chapterId, personId, children }: { chapte
   const inGroup = (g: string) => spaces.filter((s) => s.group_label === g).map((s) => ({ href: `/community/s/${s.slug}`, label: s.name, icon: <Icon name={spaceIcon(s)} />, group: g }));
   const groups = [...new Set(spaces.map((s) => s.group_label))];
   const items: NavItem[] = [
-    { href: "/community", label: tr("动态"), icon: <Icon name="home" />, group: "" },
-    ...groups.flatMap((g) => [...inGroup(g), ...(g === "社区" ? [
-      { href: "/community/photos", label: tr("照片"), icon: <Icon name="photos" />, group: g },
-      { href: "/community/members", label: tr("成员"), icon: <Icon name="members" />, group: g },
+    { href: "/community", label: tr("community.feed"), icon: <Icon name="home" />, group: "" },
+    ...groups.flatMap((g) => [...inGroup(g), ...(g === "community" ? [
+      { href: "/community/photos", label: tr("community.photos"), icon: <Icon name="photos" />, group: g },
+      { href: "/community/members", label: tr("common.members"), icon: <Icon name="members" />, group: g },
     ] : [])]),
     // Shown only while something an AI agent prepared is waiting, with the number waiting.
-    ...(waiting > 0 ? [{ href: "/community/waiting", label: tr("待我确认（{0}）", [waiting]), icon: <Icon name="pin" />, group: "我的" }] : []),
-    { href: "/me", label: tr("我的档案"), icon: <Icon name="me" />, group: "我的" },
-    { href: "/me/invite", label: tr("邀请校友"), icon: <Icon name="invite" />, group: "我的" },
-    { href: "/me/agents", label: tr("连接 AI 助手"), icon: <Icon name="globe" />, group: "我的" },
+    ...(waiting > 0 ? [{ href: "/community/waiting", label: tr("community.waiting_for_me_3", [waiting]), icon: <Icon name="pin" />, group: "me" }] : []),
+    { href: "/me", label: tr("common.my_profile"), icon: <Icon name="me" />, group: "me" },
+    { href: "/me/invite", label: tr("common.invite_members"), icon: <Icon name="invite" />, group: "me" },
+    { href: "/me/agents", label: tr("common.connect_an_ai_assistant"), icon: <Icon name="globe" />, group: "me" },
     // Set apart at the bottom: the way out to the wider network, not one more local space.
-    ...(global ? [{ href: global, label: tr("全球校友社区"), icon: <Icon name="globe" />, group: "联网" }] : []),
+    ...(global ? [{ href: global, label: tr("common.global_community"), icon: <Icon name="globe" />, group: "network" }] : []),
   ];
   return <Frame items={items}>{children}</Frame>;
 }
@@ -46,15 +46,15 @@ export async function CommunityShell({ chapterId, personId, children }: { chapte
 /** The global community's frame. Its spaces gather what every chapter shared. */
 export function GlobalShell({ children }: { children: ReactNode }) {
   const items: NavItem[] = [
-    { href: "/community", label: tr("动态"), icon: <Icon name="home" />, group: "" },
-    { href: "/community/s/announcements", label: tr("公告"), icon: <Icon name="pin" />, group: "各地校友会的分享" },
-    { href: "/community/s/forum", label: tr("论坛"), icon: <Icon name="posts" />, group: "各地校友会的分享" },
-    { href: "/community/s/hello", label: tr("打个招呼"), icon: <Icon name="hello" />, group: "各地校友会的分享" },
-    { href: "/community/s/groups", label: tr("兴趣小组"), icon: <Icon name="posts" />, group: "各地校友会的分享" },
-    { href: "/community/s/events", label: tr("活动"), icon: <Icon name="events" />, group: "各地校友会的分享" },
-    { href: "/directory", label: tr("成员"), icon: <Icon name="members" />, group: "联网" },
-    { href: "/", label: tr("各地校友会"), icon: <Icon name="globe" />, group: "联网" },
-    { href: "/me", label: tr("我的档案"), icon: <Icon name="me" />, group: "我的" },
+    { href: "/community", label: tr("community.feed"), icon: <Icon name="home" />, group: "" },
+    { href: "/community/s/announcements", label: tr("common.announcements"), icon: <Icon name="pin" />, group: "shared" },
+    { href: "/community/s/forum", label: tr("common.forum"), icon: <Icon name="posts" />, group: "shared" },
+    { href: "/community/s/hello", label: tr("common.say_hello"), icon: <Icon name="hello" />, group: "shared" },
+    { href: "/community/s/groups", label: tr("common.interest_groups"), icon: <Icon name="posts" />, group: "shared" },
+    { href: "/community/s/events", label: tr("common.events"), icon: <Icon name="events" />, group: "shared" },
+    { href: "/directory", label: tr("common.members"), icon: <Icon name="members" />, group: "network" },
+    { href: "/", label: tr("common.chapters"), icon: <Icon name="globe" />, group: "network" },
+    { href: "/me", label: tr("common.my_profile"), icon: <Icon name="me" />, group: "me" },
   ];
   return <Frame items={items}>{children}</Frame>;
 }

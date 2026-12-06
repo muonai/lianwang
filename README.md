@@ -20,7 +20,8 @@ Built for volunteer-run organisations: almost no running cost and nothing to mai
 - **Isolation enforced by the database**: one chapter cannot read another's rows. Sharing goes
   through a handful of narrow, tested functions.
 
-The interface comes in Chinese and English. Each site chooses one; the installation sets the
+The interface comes in English and Chinese, and another language is one file
+([`docs/translating.md`](docs/translating.md)). Each site chooses one; the installation sets the
 default. What a member, a chapter and the community are called is a setting too. The defaults and
 the demo use an alumni network, but nothing in the code is specific to alumni.
 

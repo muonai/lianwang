@@ -21,7 +21,7 @@ export async function joinSendCodeAction(form: FormData) {
   const base = `/join/${token}`;
   const ctx = await getContext();
   const email = String(form.get("email") ?? "");
-  const r = await requestCode(email, ctx?.chapter.name ?? tr("校友会"));
+  const r = await requestCode(email, ctx?.chapter.name ?? tr("common.chapter"));
   if (!r.ok) redirect(withQuery(base, { error: r.error }));
   redirect(withQuery(base, { email: normalizeEmail(email) ?? "", step: "code" }));
 }
@@ -46,13 +46,13 @@ export async function joinConfirmAction(form: FormData) {
   const existing = session.person;
   const profile = profileFromForm(form);
   if (!existing && profileIncomplete(profile, await getProfileFields())) {
-    redirect(withQuery(base, { error: tr("请填写所有必填项。") }));
+    redirect(withQuery(base, { error: tr("common.fill_in_every_required_field") }));
   }
 
   const result = await withContext({ chapterId: chapter.id, personId: existing?.id }, async (tx) => {
     const inv = await findInvitation(tx, token);
-    if (!inv || invitationState(inv) !== "valid") return { error: tr("邀请链接已失效。") };
-    if (inv.email && inv.email.toLowerCase() !== session.email.toLowerCase()) return { error: tr("此邀请仅限 {0} 使用。", [inv.email]) };
+    if (!inv || invitationState(inv) !== "valid") return { error: tr("join.this_invitation_link_no_longer_works") };
+    if (inv.email && inv.email.toLowerCase() !== session.email.toLowerCase()) return { error: tr("join.this_invitation_is_only_for_2", [inv.email]) };
 
     let personId = existing?.id;
     if (!personId) {
@@ -66,13 +66,13 @@ export async function joinConfirmAction(form: FormData) {
     const [prior] = await tx<{ status: string }[]>`
       select status from memberships where chapter_id = ${chapter.id} and person_id = ${personId}`;
     if (prior?.status === "active") return { personId, already: true };
-    if (prior?.status === "removed") return { error: tr("您已被移出本校友会，请联系理事会。") };
+    if (prior?.status === "removed") return { error: tr("join.you_were_removed_from_this_chapter_contact") };
     const pending = prior?.status === "pending"; // they applied, and a member has now invited them
 
     const [used] = await tx`
       update invitations set used_count = used_count + 1
       where id = ${inv.id} and used_count < max_uses and revoked_at is null and expires_at > now() returning id`;
-    if (!used) return { error: tr("邀请链接已失效。") };
+    if (!used) return { error: tr("join.this_invitation_link_no_longer_works") };
     if (pending) {
       await tx`update memberships set status = 'active', role = ${inv.grant_role}, invited_by = ${inv.created_by}, invitation_id = ${inv.id}, joined_at = now()
                where chapter_id = ${chapter.id} and person_id = ${personId}`;
@@ -86,7 +86,7 @@ export async function joinConfirmAction(form: FormData) {
 
   if ("error" in result) redirect(withQuery(base, { error: result.error }));
   await db()`update sessions set person_id = ${result.personId!} where id = ${session.id}`;
-  if (result.already) redirect(withQuery("/community", { notice: tr("您已经是本校友会成员。") }));
-  // New members land in 打个招呼 with a greeting drafted from their profile, ready to edit and post.
-  redirect(withQuery("/community/s/hello", { compose: "hello", notice: tr("欢迎加入{0}！跟大家打个招呼吧。", [chapter.name]) }));
+  if (result.already) redirect(withQuery("/community", { notice: tr("join.you_are_already_a_member_of_this") }));
+  // New members land in Say hello with a greeting drafted from their profile, ready to edit and post.
+  redirect(withQuery("/community/s/hello", { compose: "hello", notice: tr("join.welcome_to_say_hello_to_everyone", [chapter.name]) }));
 }

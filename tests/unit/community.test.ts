@@ -7,16 +7,16 @@ describe("community helpers", () => {
   it("says how long ago in plain words", () => {
     const now = new Date("2026-12-02T12:00:00Z");
     const ago = (s: number) => timeAgo(new Date(now.getTime() - s * 1000), now);
-    expect(ago(5)).toBe("刚刚");
-    expect(ago(5 * 60)).toBe("5分钟前");
-    expect(ago(3 * 3600)).toBe("3小时前");
-    expect(ago(2 * 86400)).toBe("2天前");
+    expect(ago(5)).toBe("just now");
+    expect(ago(5 * 60)).toBe("5 min ago");
+    expect(ago(3 * 3600)).toBe("3 h ago");
+    expect(ago(2 * 86400)).toBe("2 d ago");
     expect(ago(30 * 86400)).toMatch(/2026/);
   });
 
   it("drafts a greeting from the profile", () => {
-    expect(helloDraft({ name: "张三", admission_year: 2008, major: "计算机", intro_md: "" })).toBe("大家好，我是08级计算机的张三。很高兴加入校友社区，请多关照！");
-    expect(helloDraft({ name: "李四", admission_year: null, major: null, intro_md: "" })).toContain("我是李四。");
+    expect(helloDraft({ name: "Alex Lee", admission_year: 2008, major: "Computer Science", intro_md: "" })).toBe("Hi everyone, I'm Alex Lee (entered 2008 Computer Science). Glad to be here!");
+    expect(helloDraft({ name: "Sam Wu", admission_year: null, major: null, intro_md: "" })).toBe("Hi everyone, I'm Sam Wu. Glad to be here!");
   });
 
   it("reduces Markdown to plain words for previews", () => {
@@ -25,9 +25,9 @@ describe("community helpers", () => {
 
   it("shows an event as local time at the event, with the zone named", () => {
     const at = new Date("2027-02-06T16:00:00Z");
-    expect(eventDate(at, "America/Los_Angeles").full).toBe("2月6日周六 08:00 太平洋时间");
-    expect(eventDate(at, "America/New_York").full).toBe("2月6日周六 11:00 东部时间");
-    expect(eventDate(at, "Asia/Shanghai")).toMatchObject({ day: "7", full: "2月7日周日 00:00 北京时间" });
+    expect(eventDate(at, "America/Los_Angeles")).toEqual({ month: "Feb", day: "6", full: "Sat, February 6 at 08:00 Pacific Time" });
+    expect(eventDate(at, "America/New_York").full).toBe("Sat, February 6 at 11:00 Eastern Time");
+    expect(eventDate(at, "Asia/Shanghai")).toMatchObject({ day: "7", full: "Sun, February 7 at 00:00 Beijing time" });
     expect(wallClock(at, "America/New_York")).toBe("2027-02-06T11:00");
   });
 

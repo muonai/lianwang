@@ -3,9 +3,9 @@ import { frameDocument, inspectPage, needsReview, splitPage } from "@/lib/page-h
 import { pagePrompt, reviewPrompt } from "@/lib/page-prompt";
 import { templatePages } from "@/lib/templates";
 import { slugSchema } from "@/lib/slugs";
-import type { Tr } from "@/i18n/core";
+import { DEFAULT_TERMS, translate, type Tr } from "@/i18n/core";
 
-const plain: Tr = (k, a = []) => k.replace(/\{(\d+)\}/g, (_, i) => String(a[Number(i)] ?? ""));
+const plain: Tr = (k, a) => translate("zh", DEFAULT_TERMS, k, a);
 
 describe("pages as HTML", () => {
   it("reports scripts, outside content, outside pictures and forms; plain pages are clean", () => {
@@ -53,7 +53,9 @@ describe("pages as HTML", () => {
     expect(quick.pages).toHaveLength(1);
     expect(quick.pages[0].html).toContain("测试 &lt;校友会&gt;");
     expect(quick.pages[0].html).toContain("<site-events");
-    expect(standard.pages.map((p) => p.slug)).toEqual(["", "理事会成员", "加入我们", "捐助校友会"]);
+    // With no language given, starter pages are written in the default language, addresses included.
+    expect(standard.pages.map((p) => p.slug)).toEqual(["", "council", "join-us", "donate"]);
+    expect(templatePages("standard", { name: "测试校友会" }, plain).pages.map((p) => p.slug)).toEqual(["", "理事会成员", "加入我们", "捐助校友会"]);
     expect(standard.pages[0].html).toContain("<site-news");
     for (const p of [...quick.pages, ...standard.pages]) expect(needsReview(inspectPage(p.html))).toBe(false);
   });

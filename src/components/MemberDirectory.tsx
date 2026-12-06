@@ -5,7 +5,7 @@ import { Avatar } from "@/components/ui";
 import { Markdown } from "@/components/Markdown";
 import type { Chapter } from "@/lib/types";
 
-// The member list and profile, used both inside 校友社区 and at /directory
+// The member list and profile, used both inside the community and at /directory
 // (where members of other chapters and the network home reach it).
 
 type Row = { id: string; name: string; admission_year: number | null; major: string | null; link_url: string | null; tags: string[]; chapters: string[] };
@@ -35,18 +35,18 @@ export async function MemberDirectory({ chapter, personId, basePath, sp }: Who &
   return (
     <div className="grid grid-cols-1 gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-bold">{tr("成员")}</h1>
+        <h1 className="text-2xl font-bold">{tr("common.members")}</h1>
         <form className="flex flex-wrap gap-2" action={basePath}>
-          <input name="q" className="input !w-56" placeholder={tr("姓名、年份、专业或标签")} defaultValue={q} aria-label={tr("搜索")} />
-          <select name="scope" className="select !w-auto" defaultValue={picked?.slug ?? (all ? "all" : "this")} aria-label={tr("范围")}>
-            {chapter.kind === "chapter" && <option value="this">{tr("本校友会")}</option>}
-            <option value="all">{tr("全部校友会")}</option>
+          <input name="q" className="input !w-56" placeholder={tr("ui.name_year_major_or_tag")} defaultValue={q} aria-label={tr("common.search")} />
+          <select name="scope" className="select !w-auto" defaultValue={picked?.slug ?? (all ? "all" : "this")} aria-label={tr("ui.scope")}>
+            {chapter.kind === "chapter" && <option value="this">{tr("ui.this_chapter")}</option>}
+            <option value="all">{tr("common.all_chapters")}</option>
             {chapters.filter((c) => c.id !== chapter.id).map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
           </select>
-          <button className="btn" type="submit">{tr("搜索")}</button>
+          <button className="btn" type="submit">{tr("common.search")}</button>
         </form>
       </div>
-      <p className="muted text-sm">{tr("共 ")}{rows.length}{tr(" 位校友。仅对各地校友会成员可见。")}</p>
+      <p className="muted text-sm">{tr("ui.text")}{rows.length}{tr("ui.members_visible_only_to_members_of_the")}</p>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="directory">
         {rows.map((r) => (
           <li key={r.id} className="card !p-4">
@@ -54,11 +54,11 @@ export async function MemberDirectory({ chapter, personId, basePath, sp }: Who &
               <Avatar id={r.id} name={r.name} size={44} />
               <div className="min-w-0 leading-tight">
                 <a className="font-semibold text-lg" style={{ color: "var(--ink)" }} href={`${basePath}/${r.id}`}>{r.name}</a>
-                <div className="muted text-sm">{[r.admission_year ? tr("{0}级", [r.admission_year]) : null, r.major].filter(Boolean).join(" · ")}</div>
+                <div className="muted text-sm">{[r.admission_year ? tr("common.entered", [r.admission_year]) : null, r.major].filter(Boolean).join(" · ")}</div>
               </div>
             </div>
             {r.tags.length > 0 && <div className="mt-3 flex flex-wrap gap-1">{r.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>}
-            <div className="muted text-xs mt-2">{r.chapters.map((c) => names.get(c)).filter(Boolean).join(tr("、"))}</div>
+            <div className="muted text-xs mt-2">{r.chapters.map((c) => names.get(c)).filter(Boolean).join(tr("common.list_comma"))}</div>
           </li>
         ))}
       </ul>
@@ -83,21 +83,21 @@ export async function MemberProfile({ chapter, personId, basePath, id }: Who & {
         <Avatar id={id} name={row.name} size={64} />
         <div>
           <h1 className="text-2xl font-bold">{row.name}</h1>
-          <div className="muted">{[row.admission_year ? tr("{0}级", [row.admission_year]) : null, row.major].filter(Boolean).join(" · ")}</div>
+          <div className="muted">{[row.admission_year ? tr("common.entered", [row.admission_year]) : null, row.major].filter(Boolean).join(" · ")}</div>
         </div>
       </div>
       {row.tags.length > 0 && <div className="flex flex-wrap gap-1">{row.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>}
       {(row.link_url || row.wechat_id) ? (
         <div className="flex flex-wrap items-center gap-3">
-          {row.link_url && <a className="btn btn-sm" href={row.link_url} target="_blank" rel="noopener noreferrer nofollow">{/linkedin\.com/i.test(row.link_url) ? tr("在 LinkedIn 上联系") : tr("访问个人主页")}</a>}
-          {row.wechat_id && <span data-testid="wechat">{tr("微信号：")}<span className="font-semibold select-all">{row.wechat_id}</span></span>}
+          {row.link_url && <a className="btn btn-sm" href={row.link_url} target="_blank" rel="noopener noreferrer nofollow">{/linkedin\.com/i.test(row.link_url) ? tr("ui.contact_on_linkedin") : tr("ui.visit_personal_site")}</a>}
+          {row.wechat_id && <span data-testid="wechat">{tr("ui.wechat_id_2")}<span className="font-semibold select-all">{row.wechat_id}</span></span>}
         </div>
       ) : (
-        <p className="muted text-sm">{tr("这位校友没有留下联系方式。")}</p>
+        <p className="muted text-sm">{tr("ui.this_member_has_not_left_a_way")}</p>
       )}
       {row.intro_md && <Markdown>{row.intro_md}</Markdown>}
-      <div className="muted text-sm">{tr("所属校友会：")}{row.chapters.map((c) => names.get(c)).filter(Boolean).join(tr("、"))}</div>
-      <p><a href={basePath}>{tr("返回成员列表")}</a></p>
+      <div className="muted text-sm">{tr("ui.chapters")}{row.chapters.map((c) => names.get(c)).filter(Boolean).join(tr("common.list_comma"))}</div>
+      <p><a href={basePath}>{tr("ui.back_to_members")}</a></p>
     </article>
   );
 }

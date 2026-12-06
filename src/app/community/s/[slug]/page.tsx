@@ -2,7 +2,7 @@ import { tr } from "@/i18n";
 import { notFound } from "next/navigation";
 import { withContext } from "@/lib/db";
 import { attachSources, helloDraft, likePattern, listEvents, listSpaces, listGroups, listTopics } from "@/lib/community";
-import { AUDIENCE_LINE, TOPIC_LABELS, isLabel } from "@/lib/spaces";
+import { AUDIENCE_LINE, TOPIC_LABELS, isLabel, labelKey } from "@/lib/spaces";
 import { Avatar } from "@/components/ui";
 import { Markdown } from "@/components/Markdown";
 import { Notice, flash } from "@/components/Notice";
@@ -50,13 +50,13 @@ export default async function SpacePage({ params, searchParams }: Props) {
           {space.kind === "posts" && space.body_md && <p className="mt-1 text-[0.95rem]">{space.body_md}</p>}
           {space.kind === "posts" && (
             <p className="muted text-sm mt-1" data-testid="space-default">
-              {tr("这里的帖子默认")}{tr(AUDIENCE_LINE[space.default_audience])}{tr("。")}{space.max_audience === "network" ? tr("发帖时可以更改。") : ""}
+              {tr("community.default_for_posts_here")}{tr(AUDIENCE_LINE[space.default_audience])}{tr("common.period")}{space.max_audience === "network" ? tr("community.you_can_change_this_when_posting") : ""}
             </p>
           )}
         </div>
         <div className="flex gap-2">
-          {space.kind === "events" && <a className="btn btn-sm" href="/community/e/new">{tr("发起活动")}</a>}
-          {isAdmin && sp.edit !== "1" && <a className="btn btn-sm btn-ghost" href={`${back}?edit=1`}>{space.kind === "page" ? tr("编辑") : tr("设置")}</a>}
+          {space.kind === "events" && <a className="btn btn-sm" href="/community/e/new">{tr("community.organise_an_event")}</a>}
+          {isAdmin && sp.edit !== "1" && <a className="btn btn-sm btn-ghost" href={`${back}?edit=1`}>{space.kind === "page" ? tr("common.edit") : tr("common.settings")}</a>}
         </div>
       </div>
       <Notice error={error} notice={notice} />
@@ -64,14 +64,14 @@ export default async function SpacePage({ params, searchParams }: Props) {
       {isAdmin && sp.edit === "1" ? (
         <form action={saveSpaceAction} className="card grid gap-3">
           <input type="hidden" name="slug" value={space.slug} />
-          <div><label className="label" htmlFor="name">{tr("名称")}</label><input id="name" name="name" className="input" defaultValue={space.name} maxLength={20} required /></div>
+          <div><label className="label" htmlFor="name">{tr("common.name_2")}</label><input id="name" name="name" className="input" defaultValue={space.name} maxLength={20} required /></div>
           {space.kind === "page" && (
-            <div><label className="label" htmlFor="body">{tr("内容（支持 Markdown）")}</label><textarea id="body" name="body" className="textarea" style={{ minHeight: "18rem" }} defaultValue={space.body_md} /></div>
+            <div><label className="label" htmlFor="body">{tr("community.content_markdown_supported")}</label><textarea id="body" name="body" className="textarea" style={{ minHeight: "18rem" }} defaultValue={space.body_md} /></div>
           )}
           {space.kind === "posts" && (
-            <div><label className="label" htmlFor="body">{tr("一句话说明（显示在标题下方）")}</label><input id="body" name="body" className="input" defaultValue={space.body_md} maxLength={200} /></div>
+            <div><label className="label" htmlFor="body">{tr("community.one_line_description_shown_under_the_title")}</label><input id="body" name="body" className="input" defaultValue={space.body_md} maxLength={200} /></div>
           )}
-          <div className="flex gap-2"><button className="btn" type="submit">{tr("保存")}</button><a className="btn btn-ghost" href={back}>{tr("取消")}</a></div>
+          <div className="flex gap-2"><button className="btn" type="submit">{tr("common.save")}</button><a className="btn btn-ghost" href={back}>{tr("common.cancel")}</a></div>
         </form>
       ) : (
         <>
@@ -91,25 +91,25 @@ export default async function SpacePage({ params, searchParams }: Props) {
               )}
               {space.slug === "forum" && (
                 <div className="flex flex-wrap items-center justify-between gap-3" data-testid="forum-tools">
-                  <nav aria-label={tr("按类型筛选")} className="flex flex-wrap gap-2">
-                    <a className="chip-link" href={back} aria-current={!label ? "page" : undefined}>{tr("全部")}</a>
-                    {TOPIC_LABELS.map((l) => <a key={l} className="chip-link" href={`${back}?label=${encodeURIComponent(l)}`} aria-current={label === l ? "page" : undefined}>{tr(l)}</a>)}
+                  <nav aria-label={tr("community.filter_by_type")} className="flex flex-wrap gap-2">
+                    <a className="chip-link" href={back} aria-current={!label ? "page" : undefined}>{tr("community.all")}</a>
+                    {TOPIC_LABELS.map((l) => <a key={l} className="chip-link" href={`${back}?label=${encodeURIComponent(l)}`} aria-current={label === l ? "page" : undefined}>{tr(labelKey(l))}</a>)}
                   </nav>
                   <form action={back} className="flex gap-2">
                     {label && <input type="hidden" name="label" value={label} />}
-                    <input name="q" className="input !w-44 !py-1" placeholder={tr("搜索帖子")} defaultValue={sp.q ?? ""} aria-label={tr("搜索帖子")} />
-                    <button className="btn btn-sm btn-ghost" type="submit">{tr("搜索")}</button>
+                    <input name="q" className="input !w-44 !py-1" placeholder={tr("community.search_posts")} defaultValue={sp.q ?? ""} aria-label={tr("community.search_posts")} />
+                    <button className="btn btn-sm btn-ghost" type="submit">{tr("common.search")}</button>
                   </form>
                 </div>
               )}
-              {data.topics.length === 0 && <p className="muted">{label || sp.q ? tr("没有找到符合条件的帖子。") : tr("这里还没有帖子，来发第一个吧。")}</p>}
+              {data.topics.length === 0 && <p className="muted">{label || sp.q ? tr("community.no_posts_match") : tr("community.no_posts_here_yet_write_the_first")}</p>}
               {data.topics.map((t) => <TopicCardView key={t.id} topic={t} view={view} />)}
             </>
           )}
 
           {space.kind === "events" && (
             <>
-              {data.events.length === 0 && <p className="muted">{tr("暂无活动。")}</p>}
+              {data.events.length === 0 && <p className="muted">{tr("community.no_events_yet")}</p>}
               {data.events.map((e) => <EventCardView key={e.id} event={e} back={back} view={view} attendAction={toggleAttendAction} />)}
             </>
           )}

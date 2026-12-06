@@ -20,13 +20,14 @@ export async function notifyReply(opts: {
       tx<{ email: string; name: string; title: string; shared: boolean }[]>`select * from reply_recipient(${topicId}, ${eventId})`,
     );
     if (!to) return;
+    const title = to.title || tr("email.your_post");
     const path = topicId ? `/community/t/${topicId}` : `/community/e/${eventId}`;
     // Shared content has a page in the global community; local content lives on its chapter's address.
     const link = to.shared && opts.globalOrigin ? `${opts.globalOrigin}${path}` : urlOn(await getHost(), path);
     await sendEmail({
       to: to.email,
-      subject: tr("{0} 回复了「{1}」", [opts.replierName, to.title]),
-      text: tr("{0}，您好！\n\n{1} 回复了「{2}」。点这里查看：\n\n{3}\n\n不想收到这类邮件？可以在“我的档案”里关闭。", [to.name, opts.replierName, to.title, link]),
+      subject: tr("email.replied_to", [opts.replierName, title]),
+      text: tr("email.hello_replied_to_read_it_here_to", [to.name, opts.replierName, title, link]),
     });
   } catch (error) {
     console.error("reply notification failed", error);

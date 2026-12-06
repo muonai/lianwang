@@ -18,14 +18,14 @@ export async function updateProfileAction(form: FormData) {
   if (!person) redirect("/signin");
   const p = profileFromForm(form);
   const rules = await getProfileFields();
-  if (profileIncomplete(p, rules)) redirect(withQuery("/me", { error: tr("请填写所有必填项。") }));
+  if (profileIncomplete(p, rules)) redirect(withQuery("/me", { error: tr("common.fill_in_every_required_field") }));
   // A hidden field is not on the form, so it keeps what it had.
   const year = rules.year === "hidden" ? db()`admission_year` : p.admission_year;
   const major = rules.major === "hidden" ? db()`major` : p.major || null;
   await db()`update persons set name = ${p.name}, admission_year = ${year}, major = ${major},
              link_url = ${p.link_url || null}, wechat_id = ${p.wechat_id || null}, notify_replies = ${form.get("notify_replies") === "on"}, tags = ${p.tags}, intro_md = ${p.intro_md}, updated_at = now()
              where id = ${person.id}`;
-  redirect(withQuery("/me", { notice: tr("档案已保存。") }));
+  redirect(withQuery("/me", { notice: tr("me.profile_saved") }));
 }
 
 export async function createPersonalInviteAction() {
@@ -50,7 +50,7 @@ export async function revokeOwnInviteAction(form: FormData) {
     await tx`update invitations set revoked_at = now()
              where chapter_id = ${ctx.chapter.id} and id = ${id} and created_by = ${person.id} and revoked_at is null`;
   });
-  redirect(withQuery("/me/invite", { notice: tr("邀请链接已撤销。") }));
+  redirect(withQuery("/me/invite", { notice: tr("me.invitation_link_revoked") }));
 }
 
 // ---------- connecting an AI agent ----------
@@ -62,7 +62,7 @@ export async function createAgentConnectionAction(form: FormData) {
   const person = ctx?.session?.person;
   if (!ctx || !person) redirect("/signin?next=/me/agents");
   if (ctx.chapter.kind !== "chapter" || ctx.viewer.membership?.status !== "active") redirect("/me");
-  const name = String(form.get("name") ?? "").trim().slice(0, 60) || tr("我的 AI 助手");
+  const name = String(form.get("name") ?? "").trim().slice(0, 60) || tr("me.my_ai_assistant");
   const key = await withContext({ chapterId: ctx.chapter.id, personId: person.id }, async (tx) => {
     const [{ n }] = await tx<{ n: number }[]>`
       select count(*)::int as n from agent_connections where chapter_id = ${ctx.chapter.id} and person_id = ${person.id} and revoked_at is null and expires_at > now()`;
@@ -71,7 +71,7 @@ export async function createAgentConnectionAction(form: FormData) {
     await audit(tx, { chapterId: ctx.chapter.id, actorId: person.id, actorKind: "member", action: "agent.connected", target: name });
     return made;
   });
-  if (!key) redirect(withQuery("/me/agents", { error: tr("最多同时保留 {0} 个连接。请先结束不用的。", [MAX_CONNECTIONS]) }));
+  if (!key) redirect(withQuery("/me/agents", { error: tr("me.you_can_keep_at_most_connections_at", [MAX_CONNECTIONS]) }));
   redirect(withQuery("/me/agents", { key }));
 }
 
@@ -85,7 +85,7 @@ export async function renewAgentConnectionAction(form: FormData) {
     tx`update agent_connections set expires_at = now() + ${`${CONNECTION_DAYS} days`}::interval
        where chapter_id = ${ctx.chapter.id} and person_id = ${person.id} and id = ${String(form.get("id") ?? "")} and revoked_at is null`,
   );
-  redirect(withQuery("/me/agents", { notice: tr("已续期 {0} 天。", [CONNECTION_DAYS]) }));
+  redirect(withQuery("/me/agents", { notice: tr("me.renewed_for_days", [CONNECTION_DAYS]) }));
 }
 
 export async function endAgentConnectionAction(form: FormData) {
@@ -98,5 +98,5 @@ export async function endAgentConnectionAction(form: FormData) {
        where chapter_id = ${ctx.chapter.id} and person_id = ${person.id} and id = ${String(form.get("id") ?? "")} and revoked_at is null returning name`;
     if (row) await audit(tx, { chapterId: ctx.chapter.id, actorId: person.id, actorKind: "member", action: "agent.ended", target: row.name });
   });
-  redirect(withQuery("/me/agents", { notice: tr("连接已结束，这个助手不能再访问了。") }));
+  redirect(withQuery("/me/agents", { notice: tr("me.connection_ended_that_assistant_can_no") }));
 }

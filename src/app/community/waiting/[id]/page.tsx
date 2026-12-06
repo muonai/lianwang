@@ -30,8 +30,8 @@ export default async function WaitingItem({ params, searchParams }: Props) {
   const here = `/community/waiting/${id}`;
   return (
     <div className="grid gap-4 max-w-3xl">
-      <a className="text-sm" href="/community/waiting">{tr("← 待我确认")}</a>
-      <p className="notice notice-ok">{tr("这是你的 AI 助手准备的，还没有发出。检查一下，可以修改，然后由你来发。")}</p>
+      <a className="text-sm" href="/community/waiting">{tr("community.waiting_for_me")}</a>
+      <p className="notice notice-ok">{tr("community.your_ai_assistant_prepared_this_it_has")}</p>
       <Notice error={error} notice={notice} />
 
       {item.kind === "post" && (
@@ -39,14 +39,14 @@ export default async function WaitingItem({ params, searchParams }: Props) {
           <input type="hidden" name="agent_item" value={id} />
           <input type="hidden" name="back" value="/community" />
           <div>
-            <label className="label" htmlFor="space">{tr("发到")}</label>
+            <label className="label" htmlFor="space">{tr("community.post_in")}</label>
             <select id="space" name="space" className="select" defaultValue={p.space}>
               {spaces.filter((s) => s.kind === "posts" && (!s.admins_only || member.isAdmin)).map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
             </select>
           </div>
-          <div><label className="label" htmlFor="title">{tr("标题")}</label><input id="title" name="title" className="input" defaultValue={p.title} maxLength={100} /></div>
-          <div><label className="label" htmlFor="body">{tr("正文")}</label><textarea id="body" name="body" className="textarea" rows={8} defaultValue={p.body} maxLength={5000} required /></div>
-          <div><button className="btn" type="submit">{tr("发布")}</button></div>
+          <div><label className="label" htmlFor="title">{tr("common.title")}</label><input id="title" name="title" className="input" defaultValue={p.title} maxLength={100} /></div>
+          <div><label className="label" htmlFor="body">{tr("community.text_2")}</label><textarea id="body" name="body" className="textarea" rows={8} defaultValue={p.body} maxLength={5000} required /></div>
+          <div><button className="btn" type="submit">{tr("common.post")}</button></div>
         </form>
       )}
 
@@ -55,9 +55,9 @@ export default async function WaitingItem({ params, searchParams }: Props) {
           <input type="hidden" name="agent_item" value={id} />
           <input type="hidden" name={p.topic ? "topic" : "event"} value={p.topic || p.event} />
           <input type="hidden" name="back" value={p.topic ? `/community/t/${p.topic}` : `/community/e/${p.event}`} />
-          <div className="text-sm">{tr("回复：")}<a href={p.topic ? `/community/t/${p.topic}` : `/community/e/${p.event}`}>{p.title}</a></div>
-          <div><label className="label" htmlFor="body">{tr("回复内容")}</label><textarea id="body" name="body" className="textarea" rows={5} defaultValue={p.body} maxLength={3000} required /></div>
-          <div><button className="btn" type="submit">{tr("回复")}</button></div>
+          <div className="text-sm">{tr("community.reply_to")}<a href={p.topic ? `/community/t/${p.topic}` : `/community/e/${p.event}`}>{p.title}</a></div>
+          <div><label className="label" htmlFor="body">{tr("community.your_reply")}</label><textarea id="body" name="body" className="textarea" rows={5} defaultValue={p.body} maxLength={3000} required /></div>
+          <div><button className="btn" type="submit">{tr("community.reply")}</button></div>
         </form>
       )}
 
@@ -70,8 +70,8 @@ export default async function WaitingItem({ params, searchParams }: Props) {
           <input type="hidden" name="agent_item" value={id} />
           <input type="hidden" name="event" value={p.event} />
           <input type="hidden" name="back" value={`/community/e/${p.event}`} />
-          <div>{tr("报名参加：")}<a href={`/community/e/${p.event}`}>{p.title}</a></div>
-          <div><button className="btn" type="submit">{tr("我会去")}</button></div>
+          <div>{tr("community.attend")}<a href={`/community/e/${p.event}`}>{p.title}</a></div>
+          <div><button className="btn" type="submit">{tr("community.i_m_going")}</button></div>
         </form>
       )}
     </div>

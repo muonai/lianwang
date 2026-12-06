@@ -25,6 +25,7 @@
     "test:unit": "vitest run tests/unit",
     "test:isolation": "vitest run tests/isolation",
     "test:e2e": "playwright test",
+    "i18n:check": "vitest run tests/unit/i18n.test.ts",
     "check": "npm run typecheck && npm run test"
   },
   "dependencies": {

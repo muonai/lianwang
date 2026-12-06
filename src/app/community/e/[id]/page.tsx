@@ -39,8 +39,8 @@ export default async function EventPage({ params, searchParams }: Props) {
   if (canManage && sp.edit === "1") {
     return (
       <div className="grid grid-cols-1 gap-4 max-w-5xl">
-        <a className="text-sm" href={here}>{tr("← 返回活动")}</a>
-        <h1 className="text-2xl font-bold">{tr("修改活动")}</h1>
+        <a className="text-sm" href={here}>{tr("community.back_to_the_event")}</a>
+        <h1 className="text-2xl font-bold">{tr("community.edit_event")}</h1>
         <Notice error={error} notice={notice} />
         <EventForm action={updateEventAction} event={event} canPublic={isAdmin} cancelHref={here} zone={timeZoneOr(chapter.settings.timezone)} />
       </div>
@@ -49,28 +49,28 @@ export default async function EventPage({ params, searchParams }: Props) {
 
   return (
     <div className="grid grid-cols-1 gap-4 max-w-5xl">
-      <a className="text-sm" href="/community/s/events">{tr("← 活动")}</a>
+      <a className="text-sm" href="/community/s/events">{tr("community.events")}</a>
       <Notice error={error} notice={notice} />
       <EventCardView event={event} back={here} view={view} attendAction={toggleAttendAction} />
       {canManage && (
         <div className="meta-row" data-testid="event-manage">
-          <a href={`${here}?edit=1`}>{tr("修改活动")}</a>
-          <form action={deleteEventAction}><input type="hidden" name="id" value={event.id} /><ConfirmSubmit label={tr("取消活动")} /></form>
+          <a href={`${here}?edit=1`}>{tr("community.edit_event")}</a>
+          <form action={deleteEventAction}><input type="hidden" name="id" value={event.id} /><ConfirmSubmit label={tr("community.cancel_event")} /></form>
         </div>
       )}
-      {event.details_md && <section className="card"><h2 className="font-bold mb-2">{tr("活动详情")}</h2><Markdown>{event.details_md}</Markdown></section>}
+      {event.details_md && <section className="card"><h2 className="font-bold mb-2">{tr("community.details")}</h2><Markdown>{event.details_md}</Markdown></section>}
       {event.going_names.length > 0 && (
         <section className="card">
-          <h2 className="font-bold mb-3">{tr("谁会去")}</h2>
+          <h2 className="font-bold mb-3">{tr("community.who_is_going")}</h2>
           <ul className="flex flex-wrap gap-2" data-testid="going-list">
             {event.going_names.map((n, i) => <li key={i} className="tag !text-sm">{n}</li>)}
           </ul>
         </section>
       )}
       <section className="card grid gap-4">
-        <h2 className="font-bold">{replies.length > 0 ? tr("{0} 条回复", [replies.length]) : tr("回复")}</h2>
+        <h2 className="font-bold">{replies.length > 0 ? tr("community.replies", [replies.length]) : tr("community.reply")}</h2>
         <ReplyList replies={replies} back={here} memberBase={view.memberBase} deleteAction={deleteReplyAction} canDelete={(r) => isAdmin || r.author_id === person.id} />
-        <ReplyForm action={createReplyAction} target={{ event: event.id }} back={here} avatar={<Avatar id={person.id} name={person.name} size={34} />} placeholder={tr("有问题或想拼车？在这里说…")} />
+        <ReplyForm action={createReplyAction} target={{ event: event.id }} back={here} avatar={<Avatar id={person.id} name={person.name} size={34} />} placeholder={tr("community.questions_or_want_to_share_a_ride")} />
       </section>
     </div>
   );

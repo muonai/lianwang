@@ -16,5 +16,5 @@ export function LocalTime({ iso, zone }: { iso: string; zone: string }) {
     const mine = fmt();
     setText(mine === fmt(zone) ? "" : mine);
   }, [iso, zone, locale]);
-  return text ? <span data-testid="local-time">{tr("您当地时间 ")}{text}</span> : null;
+  return text ? <span data-testid="local-time">{tr("ui.your_local_time")}{text}</span> : null;
 }

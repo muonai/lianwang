@@ -12,7 +12,7 @@ import { addToLibraryAction } from "../actions";
 const POSTS_PER_PAGE = 24;
 
 export async function generateMetadata() {
-  return { title: tr("照片") };
+  return { title: tr("community.photos") };
 }
 
 /** The photos of this chapter's posts, newest first. Nothing is uploaded here: it is a view of what members posted. */
@@ -38,14 +38,14 @@ export default async function CommunityPhotos({ searchParams }: { searchParams: 
   return (
     <div className="grid gap-5">
       <div>
-        <h1 className="text-2xl font-bold">{tr("照片")}</h1>
-        <p className="muted text-sm mt-1">{tr("大家在帖子里发的照片都在这里。想分享照片，发个帖子就行。")}</p>
+        <h1 className="text-2xl font-bold">{tr("community.photos")}</h1>
+        <p className="muted text-sm mt-1">{tr("community.every_photo_posted_here_is_gathered_on")}</p>
       </div>
       <Notice error={error} notice={notice} />
-      {photos.length === 0 ? <p className="muted">{tr("还没有照片。")}</p> : (
+      {photos.length === 0 ? <p className="muted">{tr("community.no_photos_yet")}</p> : (
         <PhotoWall photos={photos} addToLibrary={admin ? addToLibraryAction : undefined} />
       )}
-      {more && <a className="btn btn-ghost justify-self-start" href={`/community/photos?before=${encodeURIComponent(posts[posts.length - 1].created_at.toISOString())}`}>{tr("更早的照片")}</a>}
+      {more && <a className="btn btn-ghost justify-self-start" href={`/community/photos?before=${encodeURIComponent(posts[posts.length - 1].created_at.toISOString())}`}>{tr("community.earlier_photos")}</a>}
     </div>
   );
 }

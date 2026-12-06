@@ -57,21 +57,21 @@ export default async function PublicEvent({ params }: Props) {
               <LocalTime iso={event.starts_at.toISOString()} zone={event.timezone} />
               {event.location && <a href={mapUrl(event.location)} target="_blank" rel="noopener noreferrer"><Icon name="place" size={15} />{event.location}</a>}
             </div>
-            <div className="muted text-sm mt-1">{chapter.name}{event.organizer ? tr(" · 发起人 {0}", [event.organizer]) : ""}</div>
+            <div className="muted text-sm mt-1">{chapter.name}{event.organizer ? tr("site.organised_by", [event.organizer]) : ""}</div>
           </div>
         </div>
         {event.summary && <p className="mt-4">{event.summary}</p>}
         {event.details_md && <div className="mt-3"><Markdown>{event.details_md}</Markdown></div>}
         <div className="mt-5 flex flex-wrap gap-2">
-          {event.luma_url && <a className="btn" href={event.luma_url} target="_blank" rel="noopener noreferrer">{tr("在 Luma 报名")}</a>}
-          <a className="btn btn-ghost" href={`/events/${event.id}/ics`}>{tr("加入日历")}</a>
+          {event.luma_url && <a className="btn" href={event.luma_url} target="_blank" rel="noopener noreferrer">{tr("site.register_on_luma")}</a>}
+          <a className="btn btn-ghost" href={`/events/${event.id}/ics`}>{tr("common.add_to_calendar")}</a>
         </div>
       </section>
       <section className="card text-sm">
-        {event.going > 0 && <p className="mb-2">{event.going}{tr(" 位校友会去。")}</p>}
+        {event.going > 0 && <p className="mb-2">{event.going}{tr("site.members_are_going")}</p>}
         {isMember
-          ? <a className="font-semibold" href={`/community/e/${event.id}`}>{tr("在校友社区查看谁会去、点“我会去”和回复")}</a>
-          : <span className="muted">{tr("校友可以")}<a href={`/signin?next=${encodeURIComponent(`/community/e/${event.id}`)}`}>{tr("登录")}</a>{tr("后查看谁会去，并在活动下回复。")}</span>}
+          ? <a className="font-semibold" href={`/community/e/${event.id}`}>{tr("site.see_who_is_going_say_you_are")}</a>
+          : <span className="muted">{tr("site.members_can")}<a href={`/signin?next=${encodeURIComponent(`/community/e/${event.id}`)}`}>{tr("common.sign_in")}</a>{tr("site.to_see_who_is_going_and_reply")}</span>}
       </section>
     </article>
   );

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { eventPrompt, parseEventFill } from "@/lib/event-fill";
 import { pagePrompt } from "@/lib/page-prompt";
-import type { Tr } from "@/i18n/core";
+import { DEFAULT_TERMS, translate, type Tr } from "@/i18n/core";
 
-const plain: Tr = (k, a = []) => k.replace(/\{(\d+)\}/g, (_, i) => String(a[Number(i)] ?? ""));
+const plain: Tr = (k, a) => translate("zh", DEFAULT_TERMS, k, a);
 
 describe("filling the event form from an assistant's reply", () => {
   it("reads the JSON object out of a chatty reply", () => {

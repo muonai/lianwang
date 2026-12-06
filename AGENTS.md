@@ -74,15 +74,20 @@ docs/            design.md (how it works; update it with every behavior change),
 - A button that deletes, removes or overwrites is a `ConfirmSubmit` (asks once more in the page; no
   browser dialogs, which in-app browsers may not show).
 - Check new screens at phone width first; most visits come from a link tapped in a chat app.
-- Interface text has two languages. Chinese is the source: write `tr("中文")` and add the English
-  to `src/i18n/en.ts` under the same Chinese text (`npm run check` fails if it is missing). Lists
-  defined outside a function use `msg("中文")` and are passed through `tr()` where shown. Server
+- Interface text is looked up by key: write `tr("area.short_name")` and add the text to **every**
+  file in `src/i18n/locales/` (`en.json` is the default and the fallback; `npm run i18n:check`
+  fails when a key is missing from a file or a screen uses a key no file has). Never write screen
+  text in the code. Keys are lower-case, `area.what_it_says`; `{0}` and `{1}` are values; plural
+  forms are `key#one` and `key#other`, chosen by the first value when it is a number. Lists
+  defined outside a function use `msg("area.key")` and are passed through `tr()` where shown. Server
   actions and route handlers start with `const tr = await getTr()`; interactive components use
   `useTr()`. Never build a sentence by joining translated pieces; use `{0}` values.
 - Each site has one language (`settings.language`); the network home's is the default. The words
   for member, chapter and community, and whether year and major are asked for, are installation
-  settings on the network home (`src/lib/language.ts`). In English text write `{member}`,
+  settings on the network home (`src/lib/language.ts`). In every locale file write `{member}`,
   `{chapters}`, `{community}` and so on instead of the words themselves.
+- What is stored or appears in an address is a code, never a word in some language: forum labels
+  (`TOPIC_LABELS`), menu groups (`GROUPS`), roles, audiences. The word shown is looked up by key.
 - Only the interface is translated: menus, buttons, labels, notices, emails. Anything an admin or
   member can edit (pages, introductions, space names, posts, events, chapter names) is content and
   is shown exactly as written, in every language. Changing a site's language never rewrites content.

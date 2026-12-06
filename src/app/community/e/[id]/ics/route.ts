@@ -4,7 +4,7 @@ import { eventIcs } from "@/lib/ics";
 import { getHost, urlOn } from "@/lib/tenant";
 import { communityMember, networkViewer } from "../../../member";
 
-/** 加入日历 for a signed-in member: one event as a calendar file. */
+/** Add to calendar for a signed-in member: one event as a calendar file. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const member = await communityMember();

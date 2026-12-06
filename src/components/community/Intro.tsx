@@ -31,27 +31,27 @@ export async function CommunityIntro({ ctx }: { ctx: RequestContext }) {
     ? (await withContext({ chapterId: chapter.id, personId: session!.person!.id }, (tx) => networkEvents(tx, { chapterId: chapter.id, upcoming: true }))).slice(0, 3)
     : [];
   const points: [string, string, string][] = isNetwork ? [
-    ["posts", tr("各地校友的分享"), tr("各地校友会成员分享给全部校友的帖子。")],
-    ["events", tr("各地的活动"), tr("出差或搬家时，看看当地校友会的聚会。")],
-    ["members", tr("校友录"), tr("按年级、专业找到各地的校友。")],
+    ["posts", tr("community.what_members_share"), tr("community.posts_that_members_of_every_chapter_shared")],
+    ["events", tr("community.events_everywhere"), tr("community.travelling_or_moving_see_what_the_local")],
+    ["members", tr("common.member_directory"), tr("community.find_members_everywhere_by_year_and_major")],
   ] : [
-    ["hello", tr("认识校友"), tr("看看有哪些校友在身边，打个招呼。")],
-    ["posts", tr("分享身边事"), tr("在论坛聊聊近况、提问、互相推荐。")],
-    ["events", tr("一起参加活动"), tr("查看近期聚会，看看谁会去。")],
+    ["hello", tr("community.meet_members"), tr("community.see_who_is_nearby_and_say_hello")],
+    ["posts", tr("community.share_what_is_happening"), tr("community.catch_up_ask_questions_and_swap")],
+    ["events", tr("community.join_events"), tr("community.see_upcoming_gatherings_and_who_is_going")],
   ];
   return (
     <div className="mx-auto max-w-2xl">
       {teaser && (
         <section className="card mb-4" data-testid="teaser">
-          <div className="muted text-sm">{teaser.chapter_name}{tr("的校友分享了")}</div>
+          <div className="muted text-sm">{teaser.chapter_name}{tr("community.members_shared")}</div>
           <div className="text-lg font-bold mt-1">{teaser.title}</div>
-          <div className="muted text-sm mt-1">{tr("登录后查看全文和回复。")}</div>
+          <div className="muted text-sm mt-1">{tr("community.sign_in_to_read_it_and_reply")}</div>
         </section>
       )}
       <section className="card !p-8 sm:!p-10 text-center">
-        <h1 className="text-2xl sm:text-3xl font-bold">{isNetwork ? tr("全球校友社区") : tr("校友社区")}</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold">{isNetwork ? tr("common.global_community") : tr("common.community")}</h1>
         <p className="muted mt-3 text-[1.05rem]">
-          {isNetwork ? tr("各地校友会成员共用的社区，汇集各地校友会分享给全部校友的内容。") : tr("{0}成员专属的交流空间，只对本会校友开放。", [chapter.name])}
+          {isNetwork ? tr("community.a_community_for_members_of_every_chapter") : tr("community.a_private_space_for_members_of", [chapter.name])}
         </p>
         {(
           <ul className="grid gap-4 sm:grid-cols-3 text-left mt-8">
@@ -64,38 +64,38 @@ export async function CommunityIntro({ ctx }: { ctx: RequestContext }) {
             ))}
           </ul>
         )}
-        {count > 0 && <p className="mt-8 text-sm muted" data-testid="member-count">{tr("已有 ")}{count}{tr(" 位校友加入")}</p>}
+        {count > 0 && <p className="mt-8 text-sm muted" data-testid="member-count">{tr("community.text")}{count}{tr("community.members_have_joined")}</p>}
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          {!session?.person && <a className="btn" href={`/signin?next=${encodeURIComponent(path)}`}>{tr("登录")}</a>}
-          {alumnusElsewhere && <form action={requestJoinAction}><button className="btn" type="submit">{tr("申请加入")}{chapter.name}</button></form>}
-          {global && can(viewer, "directory.read") && <a className="btn" href={global}>{tr("去全球校友社区")}</a>}
-          {can(viewer, "directory.read") && <a className="btn btn-ghost" href="/directory">{tr("查看各地校友录")}</a>}
+          {!session?.person && <a className="btn" href={`/signin?next=${encodeURIComponent(path)}`}>{tr("common.sign_in")}</a>}
+          {alumnusElsewhere && <form action={requestJoinAction}><button className="btn" type="submit">{tr("community.apply_to_join")}{chapter.name}</button></form>}
+          {global && can(viewer, "directory.read") && <a className="btn" href={global}>{tr("community.go_to_the_global_community")}</a>}
+          {can(viewer, "directory.read") && <a className="btn btn-ghost" href="/directory">{tr("community.see_the_member_directory")}</a>}
         </div>
         {alumnusElsewhere && (
           <p className="notice notice-ok mt-6 text-left" role="status">
-            {session!.person!.name}{tr("，您已经是其他校友会的校友，可以申请加入")}{chapter.name}{tr("，本会管理员批准后即可进入。请本会任何一位成员发一个邀请链接也可以，那样会立即加入。")}
+            {session!.person!.name}{tr("community.you_are_already_a_member_of_another")}{chapter.name}{tr("community.its_admins_will_review_your_application_an")}
           </p>
         )}
         {viewer.membership?.status === "pending" && (
           <p className="notice notice-ok mt-6 text-left" role="status">
-            {session!.person!.name}{tr("，您加入")}{chapter.name}{tr("的申请已提交，正在等待本会管理员批准。")}
+            {session!.person!.name}{tr("community.your_application_to_join")}{chapter.name}{tr("community.has_been_submitted_and_is_waiting_for")}
           </p>
         )}
         {session?.person && !isNetwork && !alumnusElsewhere && viewer.membership?.status !== "active" && viewer.membership?.status !== "pending" && (
           <p className="notice notice-err mt-6 text-left" role="status">
-            {session.person.name}{tr("，您还不是")}{chapter.name}{tr("的成员，所以看不到这里的内容。")}<HowToJoin chapter={chapter} />
+            {session.person.name}{tr("community.you_are_not_a_member_of")}{chapter.name}{tr("community.so_you_cannot_see_what_is_here")}<HowToJoin chapter={chapter} />
           </p>
         )}
         {upcoming.length > 0 && (
           <div className="mt-6 text-left" data-testid="intro-events">
-            <div className="font-semibold mb-2">{chapter.name}{tr("的近期活动")}</div>
+            <div className="font-semibold mb-2">{chapter.name}{tr("community.upcoming_events")}</div>
             <ul className="grid gap-2 text-sm">
               {upcoming.map((e) => <li key={e.id}>{eventDate(e.starts_at, e.timezone).full} · {global ? <a href={`${global.replace(/\/community$/, "")}/community/e/${e.id}`}>{e.title}</a> : e.title}</li>)}
             </ul>
           </div>
         )}
         {!session?.person && <p className="muted text-sm mt-6" data-testid="how-to-join"><HowToJoin chapter={chapter} /></p>}
-        {session?.person && isNetwork && <p className="notice notice-err mt-6 text-left" role="status">{tr("您还没有加入任何校友会，所以看不到这里的内容。")}</p>}
+        {session?.person && isNetwork && <p className="notice notice-err mt-6 text-left" role="status">{tr("community.you_have_not_joined_a_chapter_yet")}</p>}
       </section>
     </div>
   );

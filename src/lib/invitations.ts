@@ -33,10 +33,10 @@ export function invitationState(
 }
 
 export const STATE_LABEL: Record<InvitationState, string> = {
-  valid: msg("有效"),
-  revoked: msg("已撤销"),
-  expired: msg("已过期"),
-  used_up: msg("已用完"),
+  valid: msg("invite.valid"),
+  revoked: msg("invite.revoked"),
+  expired: msg("invite.expired"),
+  used_up: msg("invite.used_up"),
 };
 
 /** Creates an invitation and returns the secret token. The token is shown once and never stored. */
