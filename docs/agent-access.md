@@ -34,7 +34,7 @@ It is for **both members and admins**. What an agent may do follows from who con
    same permission checks and chapter isolation as that person's own requests, and then less: see
    the tables below. A member's agent can never do what only an admin may.
 3. **It prepares; a person sends.** Nothing an agent writes is visible to anyone else until its
-   person has looked at it and confirmed.
+   person has looked at it and confirmed. There are no exceptions, not even "I'm going" to an event.
 4. **It never sees other people's contact details.** No email addresses, no WeChat IDs, no member list.
 5. **A connection is short-lived.** It lasts **7 days by default and never longer than 7 days**, for
    now, to be safe. The person renews it with one tap, and can end it at any time.
@@ -81,7 +81,8 @@ An agent that checks in every day should cost the site almost nothing and get ex
   the site serves itself. Any agent, script or automation tool can use it.
 - **MCP on top:** the Model Context Protocol, the common way assistants connect to outside tools,
   offered as a thin layer over the same operations. Nothing can be done through one that cannot be
-  done through the other.
+  done through the other. It uses the same simple key as the plain interface (see Connecting); an
+  assistant that only accepts a fuller sign-in hand-shake is not supported for now.
 - **A calendar feed for events:** one personal address that any calendar app or agent can subscribe
   to, showing the events its person can see. For many people this alone covers "keep me up to date".
 - **A description for agents:** a short page at a fixed address saying what the site is, what a
@@ -89,15 +90,29 @@ An agent that checks in every day should cost the site almost nothing and get ex
 
 ### Connecting
 
+Agent access is on in every chapter, and each member decides whether to use it.
+
 In 我的档案 → 连接 AI 助手 a person creates a connection: a name ("my morning agent"), the chapter,
-and what it may do (read only, or read and prepare). The site shows the key once; it is stored only
-as a hash, like an invitation link. The same screen lists a person's connections with when each was
+and what it may do (read only, or read and prepare). The site then shows one thing to hand to the
+agent: a connection link that carries the key. That is the whole sign-in, chosen because it is the
+simplest thing that works for any agent. The link is shown once, and the key is stored only as a
+hash, like an invitation link. The same screen lists a person's connections with when each was
 last used and when it ends, and a button to end or renew it. Whatever an agent has prepared waits
-in one place, 待我确认, where its person confirms or discards each item.
+in one place, 待我确认, where its person confirms or discards each item. A mark with the number
+waiting shows in the menu; no email is sent.
+
+### Muting a member
+
+A chapter's admins can mute a member: a muted member, and any agent of theirs, cannot post, reply
+or organise events in that chapter until an admin lifts it. They can still read and still say they
+are going to an event. This is what an admin uses when someone's agent, or someone, posts more than
+the community wants. It is ordinary moderation, useful without agents too, and it is recorded in
+the audit log like other admin actions.
 
 ### What it needs
 
 - A table of connections (a chapter table, so the isolation rules and their tests cover it).
+- A muted mark on a membership, checked wherever a member posts.
 - A place for things awaiting confirmation: posts, replies and events have no draft state today.
   Pages already have one, and news would gain one.
 - A new actor kind in the audit log, so an agent's actions are told apart from a person's.
@@ -112,29 +127,34 @@ in one place, 待我确认, where its person confirms or discards each item.
   draft that its person then sees and discards. This is the main reason "prepare, never send" is
   a limit and not a setting.
 - **Members' posts leaving the site.** A member's agent reads what that member can read, and passes
-  it to whatever service runs the agent. That is the member's choice about their own access, but
-  members should be told plainly when they connect, and a chapter's admins should be able to switch
-  agent access off for their chapter.
+  it to whatever service runs the agent. That is the member's choice about their own access, and
+  the connect screen tells them so plainly before the link is made.
+- **A flood of agent-written posts.** Each one is still confirmed by a person, writes are limited per
+  connection, and an admin can mute a member.
 - **More to maintain.** This is a second way into the site. It should reuse the existing actions
   and permission checks rather than repeat them.
 
-### Open questions
+### Decided
 
-1. Which sign-in the major assistants require for an MCP connection. Some accept a key; some insist
-   on a fuller hand-shake (OAuth). The plain interface with a key works for general agents either
-   way; this decides how much more the MCP layer needs. To be checked against their current
-   documentation before any work starts.
-2. Whether an agent may ever send without confirmation, for a narrow case such as "I'm going".
-   Proposed answer for now: no.
-3. Whether a person is told when their agent leaves something to confirm, and how (an email, or a
-   mark in the menu).
-4. Whether agent access is on for every chapter or something each chapter's admins turn on.
+| Question | Decision |
+|---|---|
+| How an agent signs in | The simple way: one connection link carrying a key. No fuller hand-shake (OAuth) for now. |
+| May an agent ever send without confirmation | No. Not for "I'm going" either. |
+| How a person learns that something is waiting | A mark in the menu. No email. |
+| Who has agent access | It is on for every chapter; each member decides whether to use it. |
+| What an admin does about too many posts | Mutes the member. |
+
+### Still open
+
+- Which assistants accept a key for an MCP connection today. This does not block the plain
+  interface or the calendar feed; it only decides which assistants the MCP layer reaches at first.
 
 ### Suggested order
 
 1. Connections with the 7-day limit, the plain interface, and reading: events (with `since` and the
    calendar feed), public pages and news. Members and admins alike.
-2. Preparing, and the 待我确认 screen: posts, replies, events and "I'm going" for members; page and
-   news drafts and pictures for admins.
-3. Reading posts and replies, once question 4 and the notice to members are settled.
-4. The MCP layer, once question 1 is answered.
+2. Muting a member. It stands on its own and can be built before anything else here.
+3. Preparing, the 待我确认 screen and its mark in the menu: posts, replies, events and "I'm going"
+   for members; page and news drafts and pictures for admins.
+4. Reading posts and replies, with the plain notice on the connect screen.
+5. The MCP layer over the same key.
