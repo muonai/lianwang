@@ -1,0 +1,11 @@
+node_modules
+.next
+.next-e2e
+.next-demo
+.data
+.git
+.env*
+docs
+demo
+tests
+test-results

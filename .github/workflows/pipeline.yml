@@ -1,0 +1,37 @@
+# Checks on every pull request and on main. Nothing is deployed from this repository:
+# an installation releases from its own private repository (infra/deploy, docs/runbook.md).
+name: pipeline
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: alumni, POSTGRES_PASSWORD: alumni, POSTGRES_DB: alumni }
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U alumni" --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Unit tests and chapter isolation suite
+        run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: End-to-end tests on a production build
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: playwright-traces, path: test-results }
