@@ -24,9 +24,10 @@ npm run test:e2e     # browser tests on a production build
 - Update `docs/design.md` when behaviour changes, and `demo/build.ts` when a new feature deserves
   an example in the demo.
 - Never commit an organisation's real content, names, logos or secrets. Seed data is fictional.
-- Interface text is written in Chinese in the code, as `tr("中文")`, with its English in
-  `src/i18n/en.ts`. A test fails when an entry is missing. Another language is one more file like
-  `en.ts`; open a discussion first.
+- Interface text is never written in the code. A screen calls `tr("area.key")`, and the text is in
+  `src/i18n/locales/`, one file per language, English (`en.json`) being the default. Add a new key
+  to every file; `npm run i18n:check` tells you what is missing. To add a language, see
+  [`docs/translating.md`](docs/translating.md).
 
 ## Security
 

@@ -135,7 +135,7 @@ admins are responsible for it.
 
 ### Languages and wording
 
-- The interface comes in Chinese and English. Each site uses **one language for everyone**, chosen by its admin. The network home's setting is the installation default.
+- The interface comes in English and Chinese; English is the default, and another language is one file. Each site uses **one language for everyone**, chosen by its admin. The network home's setting is the installation default.
 - **Only the interface is translated**: menus, buttons, labels, notices, emails, dates. Anything an admin or member can edit (pages, introductions, space names, posts, events, chapter names) is content and is shown exactly as written. Changing the language never rewrites content.
 - The platform admin can change what a **member**, a **chapter** and the **community** are called, in each language, and whether admission year and major are required, optional or hidden. This is what lets a club or society that is not an alumni network use the platform.
 
@@ -192,10 +192,14 @@ compare roles themselves. Server actions check permission before doing work.
 
 ### Interface text
 
-Chinese is the source language and is written in the code as `tr("中文")`. English is one
-file, `src/i18n/en.ts`, keyed by that Chinese text. A test fails when an entry is missing.
-Another language is one more file. The installation's own words are filled in through
-placeholders such as `{member}` and `{chapters}`.
+A screen never contains its own words. It calls `tr("area.key")`, and the text of each language
+is in `src/i18n/locales/<language>.json`, English included; English is the default and what a
+missing translation falls back to. A test fails when a screen uses a key no file has, when a
+language lacks a key, or when text is written in the code. The installation's own words are
+filled in through placeholders such as `{member}` and `{chapters}` in every language, and plural
+forms are separate entries (`key#one`, `key#other`). What is stored or shown in an address, such
+as a forum label, is a code; its word is looked up like any other text. Adding a language is
+described in [`translating.md`](translating.md).
 
 ### Working with a person's own assistant
 
