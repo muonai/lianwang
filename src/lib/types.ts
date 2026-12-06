@@ -74,6 +74,8 @@ export type PostRow = {
   cover_url: string | null;
   external_url: string | null;
   body_md: string;
+  /** The body as HTML, shown in a sandboxed frame. Empty on older items, which have body_md. */
+  html: string;
   published_at: Date;
 };
 

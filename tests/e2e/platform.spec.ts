@@ -241,6 +241,35 @@ test("a page may run its own scripts, sealed off from the site; the admin is war
   for (const part of ["倒计时", "脚本 2 处", "widgets.example.net", "document.cookie", "保留、修改，还是下线"]) expect(review).toContain(part);
 });
 
+test("news is written like a page: a title first, then a body from the admin's assistant", async ({ browser, page }) => {
+  const admin = await signedIn(browser, "bay", ADMIN);
+  await admin.goto(site("bay", "/admin/posts"));
+  await admin.getByLabel("标题", { exact: true }).fill("新一届理事会名单公布");
+  await admin.getByRole("button", { name: "发布", exact: true }).click();
+  await expect(admin.getByRole("status")).toHaveText("新闻已发布。可以在下面补充摘要和正文。");
+
+  // The instructions say it is a news item, so the assistant also proposes a title and a summary.
+  await admin.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await admin.getByRole("button", { name: "复制给 AI 的说明" }).click();
+  expect(await admin.evaluate(() => navigator.clipboard.readText())).toContain("这是一篇新闻");
+
+  await admin.getByLabel("摘要").fill("经校友大会选举，新一届理事会已经产生。");
+  await admin.getByLabel("页面内容（HTML）").fill('<section class="center"><h2>感谢上一届理事会</h2><p>新一届理事会任期两年。</p></section>');
+  await admin.getByRole("button", { name: "保存", exact: true }).click();
+  await expect(admin.getByRole("status")).toHaveText("已保存。");
+
+  // A visitor opens it from its own address and reads the body in the page frame.
+  const link = await admin.getByRole("link", { name: "查看页面" }).getAttribute("href");
+  await page.goto(site("bay", link!));
+  await expect(page.getByRole("heading", { name: "新一届理事会名单公布" })).toBeVisible();
+  await expect(body(page).getByRole("heading", { name: "感谢上一届理事会" })).toBeVisible();
+
+  // It can be found again in the list and edited.
+  await admin.goto(site("bay", "/admin/posts"));
+  await admin.getByRole("row", { name: /新一届理事会名单公布/ }).getByRole("link", { name: "编辑" }).click();
+  await expect(admin.getByLabel("摘要")).toHaveValue("经校友大会选举，新一届理事会已经产生。");
+});
+
 test("an event added in one chapter shows only there", async ({ browser, page }) => {
   const admin = await signedIn(browser, "med", MED_ADMIN);
   await admin.goto(site("med", "/admin/events"));
@@ -708,6 +737,35 @@ test("any member can organise an event, change it and cancel it", async ({ brows
   await zhang.getByTestId("event-manage").getByRole("button", { name: "确认取消活动" }).click();
   await expect(zhang.getByRole("status")).toHaveText("活动已取消。");
   await expect(zhang.getByText("Mission Peak")).toHaveCount(0);
+});
+
+test("a member pastes their assistant's reply and the event form fills itself in", async ({ browser }) => {
+  const admin = await signedIn(browser, "bay", ADMIN);
+  await admin.goto(site("bay", "/community/e/new"));
+  const helper = admin.getByTestId("event-fill");
+  await helper.getByText("让你的 AI 助手帮忙填表（选用）").click();
+  await admin.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await helper.getByRole("button", { name: "复制给 AI 的说明" }).click();
+  const prompt = await admin.evaluate(() => navigator.clipboard.readText());
+  for (const part of ["示例大学湾区校友会", "JSON", "America/Los_Angeles", "不要猜"]) expect(prompt).toContain(part);
+
+  // A reply with nothing usable says so and changes nothing.
+  await helper.getByLabel("AI 的回复").fill("抱歉，我需要知道具体的日期。");
+  await helper.getByRole("button", { name: "填入下面的表单" }).click();
+  await expect(helper.getByRole("alert")).toContainText("没有在回复里找到可用的内容");
+
+  await helper.getByLabel("AI 的回复").fill('整理好了：\n```json\n{"title": "读书会：三月共读", "start": "2027-03-14T14:00", "timezone": "America/New_York", "location": "线上", "summary": "一起读完第一章。", "details": "- 提前读完第一章\\n- 会议链接在群里", "signup_url": ""}\n```');
+  await helper.getByRole("button", { name: "填入下面的表单" }).click();
+  await expect(helper.getByRole("status")).toHaveText("已填入。请检查后再发布。");
+  const form = admin.getByTestId("event-form");
+  await expect(form.getByLabel("活动名称")).toHaveValue("读书会：三月共读");
+  await expect(form.getByLabel("时间", { exact: true })).toHaveValue("2027-03-14T14:00");
+  await expect(form.getByLabel("时区（活动所在地）")).toHaveValue("America/New_York");
+  await expect(form.getByLabel("详情（选填，支持 Markdown）")).toHaveValue("- 提前读完第一章\n- 会议链接在群里");
+
+  // The member still decides: they look it over and publish as usual.
+  await form.getByRole("button", { name: "发布活动" }).click();
+  await expect(admin.getByTestId("event")).toContainText("读书会：三月共读");
 });
 
 test("a public event has a page anyone can open, and shows on the chapter home page", async ({ browser, page }) => {

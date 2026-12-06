@@ -49,7 +49,7 @@ export function getPost(chapterId: string, id: string): Promise<PostRow | null> 
   return cached(`site:${chapterId}:post:${id}`, PUBLIC_TTL_MS, () =>
     withContext({ chapterId }, async (tx) => {
       const [row] = await tx<PostRow[]>`
-        select id, title, summary, cover_url, external_url, body_md, published_at from posts
+        select id, title, summary, cover_url, external_url, body_md, html, published_at from posts
         where chapter_id = ${chapterId} and id = ${id} and published_at <= now()`;
       return row ?? null;
     }),

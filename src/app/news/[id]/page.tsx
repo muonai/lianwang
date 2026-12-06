@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { requireSite } from "@/lib/guard";
 import { getPost } from "@/lib/site";
 import { Markdown } from "@/components/Markdown";
+import { PageView } from "@/components/PageView";
+import { getSiteLanguage } from "@/lib/language";
 
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { chapter } = await requireSite();
@@ -17,7 +19,9 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
       {post.external_url && (
         <p><a href={post.external_url} target="_blank" rel="noopener noreferrer">{tr("阅读公众号原文")}</a></p>
       )}
-      <Markdown>{post.body_md || post.summary}</Markdown>
+      {post.html
+        ? <PageView html={post.html} title={post.title} lang={(await getSiteLanguage()).lang} primaryColor={chapter.settings.primaryColor} accentColor={chapter.settings.accentColor} />
+        : <Markdown>{post.body_md || post.summary}</Markdown>}
     </article>
   );
 }

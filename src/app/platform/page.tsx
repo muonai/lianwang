@@ -36,16 +36,23 @@ export default async function Platform({ searchParams }: { searchParams: Promise
     );
     counts.set(c.id, n);
   }
-  // Published pages that run scripts or load from other websites, for a platform admin to look over.
+  // Published pages and news that run scripts or load from other websites, for a platform admin to look over.
   const allHosts = chapters.flatMap((c) => c.hosts);
-  const flagged: { chapter: ChapterRow; id: string; slug: string; title: string; html: string; findings: PageFindings }[] = [];
+  const flagged: { chapter: ChapterRow; id: string; title: string; html: string; findings: PageFindings; view: string; edit: string }[] = [];
   for (const c of chapters) {
     const pages = await withContext({ chapterId: c.id, personId: person.id }, (tx) =>
       tx<{ id: string; slug: string; title: string; html: string }[]>`select id, slug, title, html from pages where chapter_id = ${c.id} and status = 'published'`,
     );
-    for (const p of pages) {
+    const news = await withContext({ chapterId: c.id, personId: person.id }, (tx) =>
+      tx<{ id: string; title: string; html: string }[]>`select id, title, html from posts where chapter_id = ${c.id} and html <> ''`,
+    );
+    const items = [
+      ...pages.map((p) => ({ ...p, view: `/${encodeURIComponent(p.slug)}`, edit: `/admin/pages/${p.id}` })),
+      ...news.map((n) => ({ ...n, view: `/news/${n.id}`, edit: `/admin/posts/${n.id}` })),
+    ];
+    for (const p of items) {
       const findings = inspectPage(p.html, allHosts);
-      if (needsReview(findings)) flagged.push({ chapter: c, ...p, findings });
+      if (needsReview(findings)) flagged.push({ chapter: c, id: p.id, title: p.title, html: p.html, findings, view: p.view, edit: p.edit });
     }
   }
 
@@ -80,7 +87,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
             <tbody>
               {flagged.map((f) => {
                 const host = f.chapter.hosts[0];
-                const url = host ? urlOn(host, `/${encodeURIComponent(f.slug)}`) : "#";
+                const url = host ? urlOn(host, f.view) : "#";
                 return (
                   <tr key={f.id}>
                     <td>{f.chapter.name}</td>
@@ -90,7 +97,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
                     <td>
                       <span className="flex flex-wrap gap-2">
                         <CopyButton className="btn btn-sm btn-ghost" label={tr("复制给 AI 的审查说明")} done={tr("已复制")} text={reviewPrompt(tr, { siteName: f.chapter.name, pageTitle: f.title, pageUrl: url, findings: f.findings, html: f.html })} />
-                        {host && <a className="btn btn-sm btn-ghost" href={urlOn(host, `/admin/pages/${f.id}`)}>{tr("去编辑")}</a>}
+                        {host && <a className="btn btn-sm btn-ghost" href={urlOn(host, f.edit)}>{tr("去编辑")}</a>}
                       </span>
                     </td>
                   </tr>
