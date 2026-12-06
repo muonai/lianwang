@@ -244,6 +244,8 @@ test("a page may run its own scripts, sealed off from the site; the admin is war
 test("news is written like a page: a title first, then a body from the admin's assistant", async ({ browser, page }) => {
   const admin = await signedIn(browser, "bay", ADMIN);
   await admin.goto(site("bay", "/admin/posts"));
+  // A title is all it takes to start; nothing asks for an article published elsewhere.
+  await expect(admin.getByRole("textbox")).toHaveCount(1);
   await admin.getByLabel("标题", { exact: true }).fill("新一届理事会名单公布");
   await admin.getByRole("button", { name: "发布", exact: true }).click();
   await expect(admin.getByRole("status")).toHaveText("新闻已发布。可以在下面补充摘要和正文。");
@@ -263,6 +265,15 @@ test("news is written like a page: a title first, then a body from the admin's a
   await page.goto(site("bay", link!));
   await expect(page.getByRole("heading", { name: "新一届理事会名单公布" })).toBeVisible();
   await expect(body(page).getByRole("heading", { name: "感谢上一届理事会" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "阅读原文" })).toHaveCount(0);
+
+  // A link to where it was first published is optional, and only adds a link on the item.
+  await admin.getByLabel("原文链接（选填）").fill("https://mp.weixin.qq.com/s/example");
+  // The earlier "saved" notice is still on screen, so wait for this save itself.
+  await Promise.all([admin.waitForResponse((r) => r.request().method() === "POST"), admin.getByRole("button", { name: "保存", exact: true }).click()]);
+  await expect(admin.getByRole("status")).toHaveText("已保存。");
+  await page.goto(site("bay", link!));
+  await expect(page.getByRole("link", { name: "阅读原文" })).toHaveAttribute("href", "https://mp.weixin.qq.com/s/example");
 
   // It can be found again in the list and edited.
   await admin.goto(site("bay", "/admin/posts"));
@@ -1058,7 +1069,7 @@ test("a platform admin can open any chapter's community and admin, and what they
   await expect(admin.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "管理", exact: true })).toBeVisible();
 
   await admin.goto(site("med", "/admin/posts"));
-  await admin.getByLabel("标题", { exact: true }).fill("平台管理员测试新闻");
+  await admin.getByLabel("标题").fill("平台管理员测试新闻");
   await admin.getByRole("button", { name: "发布", exact: true }).click();
   await expect(admin.getByRole("status")).toHaveText("新闻已发布。可以在下面补充摘要和正文。");
 

@@ -357,5 +357,8 @@ const en: Record<string, string> = {
   "【参考】今天是 {0}，我们默认的时区是 {1}。“下周六”这样的说法请换算成具体日期；如果原文没有写清日期或时间，请先问我，不要猜。": "[For reference] Today is {0}, and our usual time zone is {1}. Turn phrases like \"next Saturday\" into an actual date; if the text does not make the date or time clear, ask me first and do not guess.",
   "【活动信息】\n（在这里粘贴群里的通知、海报上的文字，或者直接用几句话说明。）": "[The event]\n(Paste the announcement from your chat group or the text on the flyer here, or just describe it in a few sentences.)",
   "【这是一篇新闻】它会出现在网站的“最新消息”里，有标题、日期和一句摘要，下面要做的是正文。请在代码块之外，另外建议一个标题和一句不超过 60 字的摘要，我会分别填进去。": "[This is a news item] It will appear under the site's latest news, with a title, a date and a one-sentence summary; what you are making below is the body. Outside the code block, also suggest a title and a summary of at most 30 words, which I will fill in separately.",
+  "原文链接（选填）": "Link to the original (optional)",
+  "这条新闻已经发在别处（例如公众号）时才需要填。填了以后，新闻里会多一个“阅读原文”的链接；如果下面没有写正文，点标题就直接打开原文。": "Only needed when this news was first published somewhere else. With it, the item gains a “Read the original” link; if no body is written below, its title opens the original directly.",
+  "阅读原文": "Read the original",
 };
 export default en;

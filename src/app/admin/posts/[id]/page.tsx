@@ -37,7 +37,11 @@ export default async function EditPost({ params, searchParams }: Props) {
         <section className="card grid gap-3">
           <div><label className="label" htmlFor="title">{tr("标题")}</label><input id="title" name="title" className="input" defaultValue={post.title} required maxLength={120} /></div>
           <div><label className="label" htmlFor="summary">{tr("摘要")}</label><input id="summary" name="summary" className="input" defaultValue={post.summary} maxLength={300} /></div>
-          <div><label className="label" htmlFor="external_url">{tr("公众号文章链接（选填，填写后点击标题直接打开原文）")}</label><input id="external_url" name="external_url" type="url" className="input" defaultValue={post.external_url ?? ""} placeholder="https://mp.weixin.qq.com/s/..." /></div>
+          <div>
+            <label className="label" htmlFor="external_url">{tr("原文链接（选填）")}</label>
+            <input id="external_url" name="external_url" type="url" className="input" defaultValue={post.external_url ?? ""} placeholder="https://" />
+            <p className="muted text-xs mt-1">{tr("这条新闻已经发在别处（例如公众号）时才需要填。填了以后，新闻里会多一个“阅读原文”的链接；如果下面没有写正文，点标题就直接打开原文。")}</p>
+          </div>
           {!post.html && post.body_md && <p className="muted text-sm">{tr("这条新闻原来的正文是纯文字，仍会照常显示。在下面粘贴新的正文并保存后，就改用新的正文。")}</p>}
         </section>
         <PageEditor
