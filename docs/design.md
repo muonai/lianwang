@@ -26,6 +26,11 @@ Creating a chapter adds rows, not a deployment.
 Each chapter site has a public part anyone can read and a community (校友社区) that needs
 sign-in. Several addresses can point at one chapter, for example a bare domain and `www`.
 
+There is a third kind of site, for public pages only (`kind = 'site'`): an organisation's main
+address, or a site kept for people who know an old address. It has no community, so its menu has
+no 校友社区 or 登录, it is not listed among the chapters, and platform admins look after its pages.
+A platform admin creates one in the platform console by choosing 仅网站.
+
 ### Roles
 
 | Role | Can | Cannot |

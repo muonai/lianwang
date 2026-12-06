@@ -21,7 +21,8 @@ export type Chapter = {
   id: string;
   slug: string;
   name: string;
-  kind: "network" | "chapter";
+  /** network: the network home. chapter: a site and a community. site: public pages only. */
+  kind: "network" | "chapter" | "site";
   template: "quick" | "standard" | "full";
   settings: ChapterSettings;
   status: "active" | "archived";

@@ -1169,3 +1169,33 @@ test("a pasted video link plays in the post, and a pasted address becomes a link
   await expect(card.locator(".video iframe")).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/jNQXAC9IVRw");
   await expect(card.getByRole("link", { name: "https://example.org/form" })).toHaveAttribute("href", "https://example.org/form");
 });
+
+test("a site of public pages only: no community, no sign-in link, not listed as a chapter", async ({ browser, page }) => {
+  const admin = await signedIn(browser, "global", ADMIN);
+  await admin.goto(site("global", "/platform"));
+  await admin.getByLabel("名称").fill("示例大学校友总会");
+  await admin.getByLabel("英文短名（用作子域名）").fill("home");
+  await admin.getByLabel("类型").selectOption("site");
+  await admin.getByRole("button", { name: "创建" }).click();
+  await expect(admin.getByRole("status")).toContainText("已创建 示例大学校友总会（home.localhost）。由平台管理员维护。");
+  await expect(admin.getByTestId("chapters").getByRole("row").filter({ hasText: "示例大学校友总会" })).toContainText("仅网站");
+
+  // Visitors see its pages and nothing about a community.
+  await page.goto(site("home"));
+  await expect(page).toHaveTitle("示例大学校友总会");
+  const nav = page.getByRole("navigation", { name: "主导航" });
+  await expect(nav.getByRole("link", { name: "校友社区" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "登录" })).toHaveCount(0);
+  expect((await page.goto(site("home", "/community")))?.status()).toBe(404);
+
+  // It is not one of the chapters.
+  await page.goto(site("global"));
+  await expect(page.getByTestId("chapter-list")).not.toContainText("示例大学校友总会");
+
+  // A platform admin edits it like any other site, without the member and event screens.
+  const onSite = await signedIn(browser, "home", ADMIN);
+  await onSite.goto(site("home", "/admin"));
+  const tabs = onSite.getByRole("navigation", { name: "管理导航" });
+  await expect(tabs.getByRole("link", { name: "页面" })).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "成员与邀请" })).toHaveCount(0);
+});

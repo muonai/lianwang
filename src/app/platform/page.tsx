@@ -47,7 +47,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
               <tr key={c.id}>
                 <td className="font-semibold">{c.name}</td>
                 <td>{c.slug}</td>
-                <td>{c.kind === "network" ? tr("联网首页") : tr("校友会")}</td>
+                <td>{c.kind === "network" ? tr("联网首页") : c.kind === "site" ? tr("仅网站") : tr("校友会")}</td>
                 <td>{c.template}</td>
                 <td>{counts.get(c.id)}</td>
                 <td>{c.hosts.map((h) => <div key={h}><a href={urlOn(h)}>{h}</a></div>)}</td>
@@ -62,6 +62,13 @@ export default async function Platform({ searchParams }: { searchParams: Promise
         <form action={createChapterAction} className="grid gap-3 sm:grid-cols-2">
           <div><label className="label" htmlFor="name">{tr("名称")}</label><input id="name" name="name" className="input" placeholder={tr("某某大学纽约校友会")} required maxLength={60} /></div>
           <div><label className="label" htmlFor="slug">{tr("英文短名（用作子域名）")}</label><input id="slug" name="slug" className="input" placeholder="nyc" pattern="[a-z][a-z0-9-]{1,28}" required /></div>
+          <div>
+            <label className="label" htmlFor="kind">{tr("类型")}</label>
+            <select id="kind" name="kind" className="select" defaultValue="chapter">
+              <option value="chapter">{tr("校友会：网站和社区")}</option>
+              <option value="site">{tr("仅网站：只有公开页面，没有社区，由平台管理员维护")}</option>
+            </select>
+          </div>
           <div>
             <label className="label" htmlFor="template">{tr("模板")}</label>
             <select id="template" name="template" className="select" defaultValue="quick">
@@ -81,7 +88,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
               {TIME_ZONES.map((z) => <option key={z.id} value={z.id}>{tr(z.label)}</option>)}
             </select>
           </div>
-          <div><label className="label" htmlFor="admin_email">{tr("首位管理员的邮箱")}</label><input id="admin_email" name="admin_email" type="email" className="input" required /></div>
+          <div><label className="label" htmlFor="admin_email">{tr("首位管理员的邮箱")}</label><input id="admin_email" name="admin_email" type="email" className="input" /><p className="muted text-xs mt-1">{tr("“仅网站”不需要填写。")}</p></div>
           <div><button className="btn" type="submit">{tr("创建")}</button></div>
         </form>
       </section>
