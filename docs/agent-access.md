@@ -17,66 +17,124 @@ round trip is a copy and a paste.
 
 ## Level 3: the assistant connects to the site
 
-An admin connects their own assistant to their chapter's site once. After that they can say
-"draft a page for the spring picnic from this flyer" and find the draft waiting in the editor.
+A person connects their own agent to a chapter's site. From then on the agent can keep up with
+what is happening and prepare things for them, without copying and pasting. Two examples:
+
+- **A member** has their agent check the chapter's coming events each morning, put them in their
+  calendar, and now and then draft a post for them to send.
+- **An admin** says "draft a page for the spring picnic from this flyer" and finds the draft
+  waiting in the editor.
+
+It is for **both members and admins**. What an agent may do follows from who connected it.
 
 ### Limits it must stay within
 
-1. **Still no model in the product.** The site offers a connection; the assistant is the person's own.
-2. **An assistant has less power than its person.** It acts for one person in one chapter, and only
-   through the same permission checks and chapter isolation as that person's own requests.
-3. **It drafts; a person publishes.** Nothing an assistant writes is visible to anyone else until a
-   person has opened it, looked at the preview and pressed publish.
-4. **It never sees member data.** No member list, no email addresses, no community posts.
-5. **Everything is logged and revocable.** Each action is recorded with the connection's name, and
-   the person can cut the connection at any time.
+1. **Still no model in the product.** The site offers a connection; the agent is the person's own.
+2. **An agent has less power than its person.** It acts for one person in one chapter, through the
+   same permission checks and chapter isolation as that person's own requests, and then less: see
+   the tables below. A member's agent can never do what only an admin may.
+3. **It prepares; a person sends.** Nothing an agent writes is visible to anyone else until its
+   person has looked at it and confirmed.
+4. **It never sees other people's contact details.** No email addresses, no WeChat IDs, no member list.
+5. **A connection is short-lived.** It lasts **7 days by default and never longer than 7 days**, for
+   now, to be safe. The person renews it with one tap, and can end it at any time.
+6. **Everything is logged.** Each action is recorded with the connection's name.
 
-### How it would work
+### What an agent could do
 
-- **Connection.** The site would speak the Model Context Protocol (MCP), the common way assistants
-  connect to outside tools, at one address on each chapter's site.
-- **Access.** In 我的档案 → 连接 AI 助手 a person creates a named connection for one chapter. It
-  expires (90 days by default), can be revoked, and is stored only as a hash, like an invitation link.
-- **What the assistant could do in a first version:**
+**Any member's agent**
 
-  | It can | It cannot |
-  |---|---|
-  | Read the site's name, colours, base styles and picture library | Publish or delete anything |
-  | Read the chapter's pages and news, including drafts | Read members, emails or the community |
-  | Save a page or a news item **as a draft** | Change settings, roles or invitations |
-  | Prepare an event for a person to confirm | Touch another chapter |
-  | Upload a picture to the library | |
+| It can read | It can prepare, for the member to confirm | It cannot |
+|---|---|---|
+| Coming events the member can see, in their chapter and those shared by other chapters | A post | Send or publish anything by itself |
+| Posts the member can see, and their replies | A reply | Read contact details or the member list |
+| The chapter's public pages and news | An event | Delete, moderate or invite |
+| | "I'm going" to an event | Act in a chapter its person does not belong to |
 
-- **The person's step.** The draft appears in the usual editor with the usual preview and the usual
-  report of scripts and outside content. Publishing is the same button as today.
+**An admin's agent, in addition**
+
+| It can read | It can prepare, for the admin to confirm | It cannot |
+|---|---|---|
+| Draft pages and news | A page or a news item, as a draft | Publish or delete |
+| The site's name, colours, base styles and picture library | A picture for the library | Change settings, roles or invitations |
+| | | Read the audit log or member data |
+
+### Reading must be cheap and pleasant
+
+An agent that checks in every day should cost the site almost nothing and get exactly what it needs.
+
+- **"What changed since" is the main question.** Every list takes a `since` time and returns only
+  what is new or changed after it, newest first, in small pages. A daily check with nothing new is
+  one tiny answer.
+- **Answers are made for agents.** Short, plain structures with the fields an agent needs: for an
+  event its name, start time with time zone, place, summary, link, and whether its person is going.
+  No markup to strip, no second request to learn the basics.
+- **Unchanged means free.** A request can say what it already has, and the site answers "nothing
+  new" without doing the work again.
+- **Fair limits.** Reads are allowed generously, writes sparingly, per connection.
+- **Mistakes explain themselves.** An expired connection, a missing permission or a bad field comes
+  back as one sentence saying what is wrong and what to do, so the agent can tell its person.
+
+### Open to any agent, not one product
+
+- **One plain interface underneath:** ordinary web requests that return JSON, described on one page
+  the site serves itself. Any agent, script or automation tool can use it.
+- **MCP on top:** the Model Context Protocol, the common way assistants connect to outside tools,
+  offered as a thin layer over the same operations. Nothing can be done through one that cannot be
+  done through the other.
+- **A calendar feed for events:** one personal address that any calendar app or agent can subscribe
+  to, showing the events its person can see. For many people this alone covers "keep me up to date".
+- **A description for agents:** a short page at a fixed address saying what the site is, what a
+  connection can do, and how to ask, so an agent that has never seen the site can find its way.
+
+### Connecting
+
+In 我的档案 → 连接 AI 助手 a person creates a connection: a name ("my morning agent"), the chapter,
+and what it may do (read only, or read and prepare). The site shows the key once; it is stored only
+as a hash, like an invitation link. The same screen lists a person's connections with when each was
+last used and when it ends, and a button to end or renew it. Whatever an agent has prepared waits
+in one place, 待我确认, where its person confirms or discards each item.
 
 ### What it needs
 
 - A table of connections (a chapter table, so the isolation rules and their tests cover it).
-- A draft state for events; pages already have one, and news would gain one.
-- A new actor kind in the audit log, so an assistant's actions are told apart from a person's.
+- A place for things awaiting confirmation: posts, replies and events have no draft state today.
+  Pages already have one, and news would gain one.
+- A new actor kind in the audit log, so an agent's actions are told apart from a person's.
 - Limits on how fast a connection may act.
 
 ### Risks, and what bounds them
 
-- **A leaked connection.** It can only read public-facing content and leave drafts. It expires, and
-  revoking it is one tap.
-- **An assistant misled by what it reads.** Text on a page can contain instructions aimed at an
-  assistant. Draft-only writing means the worst outcome is a bad draft that a person then sees.
-  Keeping community posts out of reach removes the largest source of such text.
+- **A leaked key.** It can read what one member can read, without anyone's contact details, and can
+  only leave things for its person to confirm. It ends within 7 days, and ending it sooner is one tap.
+- **An agent misled by what it reads.** Posts are written by other people and can contain
+  instructions aimed at an agent. Because an agent can only prepare, the worst outcome is a bad
+  draft that its person then sees and discards. This is the main reason "prepare, never send" is
+  a limit and not a setting.
+- **Members' posts leaving the site.** A member's agent reads what that member can read, and passes
+  it to whatever service runs the agent. That is the member's choice about their own access, but
+  members should be told plainly when they connect, and a chapter's admins should be able to switch
+  agent access off for their chapter.
 - **More to maintain.** This is a second way into the site. It should reuse the existing actions
-  rather than repeat them.
+  and permission checks rather than repeat them.
 
 ### Open questions
 
-1. Which sign-in the major assistants require for a connection like this. Some accept a key; some
-   insist on a fuller hand-shake (OAuth). This decides how much has to be built and must be checked
-   against their current documentation before any work starts.
-2. Whether ordinary members get this too, for example to draft a post or an event, or admins only.
-3. Whether a person is told when their assistant leaves a draft, and how.
+1. Which sign-in the major assistants require for an MCP connection. Some accept a key; some insist
+   on a fuller hand-shake (OAuth). The plain interface with a key works for general agents either
+   way; this decides how much more the MCP layer needs. To be checked against their current
+   documentation before any work starts.
+2. Whether an agent may ever send without confirmation, for a narrow case such as "I'm going".
+   Proposed answer for now: no.
+3. Whether a person is told when their agent leaves something to confirm, and how (an email, or a
+   mark in the menu).
+4. Whether agent access is on for every chapter or something each chapter's admins turn on.
 
 ### Suggested order
 
-1. Connections, reading, and page drafts.
-2. News and event drafts, and picture upload.
-3. Member-side drafting, if question 2 is answered yes.
+1. Connections with the 7-day limit, the plain interface, and reading: events (with `since` and the
+   calendar feed), public pages and news. Members and admins alike.
+2. Preparing, and the 待我确认 screen: posts, replies, events and "I'm going" for members; page and
+   news drafts and pictures for admins.
+3. Reading posts and replies, once question 4 and the notice to members are settled.
+4. The MCP layer, once question 1 is answered.
