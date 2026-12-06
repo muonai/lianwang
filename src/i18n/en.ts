@@ -334,5 +334,10 @@ const en: Record<string, string> = {
   "查看照片：{0}": "View photo: {0}",
   "{0} 发的照片": "Photo posted by {0}",
   "查看帖子": "Open the post",
+  "告诉 AI 可以用哪些图片（已选 {0} 张，共 {1} 张）": "Pictures the AI may use ({0} chosen of {1})",
+  "勾选的图片，地址会写进给 AI 的说明里。新上传的会自动勾上；图片多的时候，默认只勾这个页面已经用到的。": "The addresses of ticked pictures go into the instructions for the AI. A newly uploaded picture is ticked for you; when there are many pictures, only those this page already uses start ticked.",
+  "全选": "All",
+  "全不选": "None",
+  "给 AI 用": "Offer to AI",
 };
 export default en;

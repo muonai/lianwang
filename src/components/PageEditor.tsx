@@ -9,6 +9,9 @@ import { PageFindingsNote } from "./PageFindingsNote";
 import { PictureGrid } from "./PictureGrid";
 import { PictureUploader } from "./PictureUploader";
 
+/** Up to this many pictures, all of them are offered to the assistant by default. */
+const FEW_PICTURES = 12;
+
 type Props = {
   initial: string;
   prompt: Omit<PromptInput, "html" | "pictures">;
@@ -27,6 +30,13 @@ export function PageEditor({ initial, prompt, pictures: initialPictures, ownHost
   const tr = useTr();
   const [html, setHtml] = useState(initial);
   const [pictures, setPictures] = useState(initialPictures);
+  // Which pictures the assistant is told about. A short list goes in whole; from a long one,
+  // only what the page already uses, plus whatever is uploaded now. The admin can change it.
+  const [chosen, setChosen] = useState<Set<string>>(() => {
+    const used = (url: string) => initial.includes(url.replace(/^https?:\/\/[^/]+/, ""));
+    return new Set(initialPictures.filter((p) => initialPictures.length <= FEW_PICTURES || used(p.url)).map((p) => p.url));
+  });
+  const toggle = (url: string) => setChosen((old) => { const next = new Set(old); if (!next.delete(url)) next.add(url); return next; });
   const [preview, setPreview] = useState(false);
   const [narrow, setNarrow] = useState(true);
   const origin = prompt.siteUrl.replace(/\/$/, "");
@@ -43,13 +53,25 @@ export function PageEditor({ initial, prompt, pictures: initialPictures, ownHost
       <section className="card grid gap-3">
         <h2 className="font-bold">{tr("第一步：把说明交给你的 AI 助手")}</h2>
         <p className="muted text-sm">{tr("点下面的按钮复制一份说明，粘贴到你常用的 AI 助手（ChatGPT、Claude、豆包、Kimi 等），在最后写上你的要求，或者贴上参考网页的链接。说明里已经带上了这个页面现在的内容和本站的样式。")}</p>
-        <div><CopyButton text={pagePrompt(tr, { ...prompt, pictures, html })} label={tr("复制给 AI 的说明")} done={tr("已复制，去粘贴给 AI 吧")} /></div>
+        <div><CopyButton text={pagePrompt(tr, { ...prompt, pictures: pictures.filter((p) => chosen.has(p.url)), html })} label={tr("复制给 AI 的说明")} done={tr("已复制，去粘贴给 AI 吧")} /></div>
         <details>
-          <summary className="cursor-pointer text-sm">{tr("页面要用的图片（{0}）", [pictures.length])}</summary>
+          <summary className="cursor-pointer text-sm">{tr("告诉 AI 可以用哪些图片（已选 {0} 张，共 {1} 张）", [chosen.size, pictures.length])}</summary>
           <div className="grid gap-3 mt-2">
-            <p className="muted text-sm">{tr("先把图片上传到这里，说明里会自动带上它们的地址。")} <a href="/admin/pictures" target="_blank" rel="noopener noreferrer">{tr("管理全部图片")}</a></p>
-            <PictureUploader uploadTo={uploadTo} onUploaded={(p) => setPictures((list) => [{ url: origin + p.url, name: p.name }, ...list])} />
-            <PictureGrid pictures={pictures.slice(0, 30)} actions={(p) => <CopyButton className="btn btn-sm btn-ghost" text={p.url} label={tr("复制地址")} done={tr("已复制")} />} />
+            <p className="muted text-sm">{tr("勾选的图片，地址会写进给 AI 的说明里。新上传的会自动勾上；图片多的时候，默认只勾这个页面已经用到的。")} <a href="/admin/pictures" target="_blank" rel="noopener noreferrer">{tr("管理全部图片")}</a></p>
+            <div className="flex flex-wrap items-center gap-2">
+              <PictureUploader uploadTo={uploadTo} onUploaded={(p) => { const url = origin + p.url; setPictures((list) => [{ url, name: p.name }, ...list]); setChosen((old) => new Set(old).add(url)); }} />
+              {pictures.length > 0 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setChosen(new Set(pictures.map((p) => p.url)))}>{tr("全选")}</button>}
+              {pictures.length > 0 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setChosen(new Set())}>{tr("全不选")}</button>}
+            </div>
+            <PictureGrid
+              pictures={pictures}
+              actions={(p) => (
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={chosen.has(p.url)} onChange={() => toggle(p.url)} />
+                  {tr("给 AI 用")}
+                </label>
+              )}
+            />
           </div>
         </details>
       </section>

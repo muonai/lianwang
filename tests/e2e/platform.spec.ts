@@ -164,10 +164,16 @@ test("an admin keeps the site's pictures in one place: upload several, copy an a
   // The page editor offers the same pictures and puts them into the instructions for the assistant.
   await admin.goto(site("bay", "/admin/pages"));
   await admin.getByRole("row", { name: /理事会成员/ }).getByRole("link", { name: "编辑" }).click();
-  await admin.getByText("页面要用的图片（2）").click();
-  await expect(admin.getByTestId("pictures")).toContainText("team.png");
+  // With only a few pictures, all are offered to the assistant; the admin can leave some out.
+  await admin.getByText("告诉 AI 可以用哪些图片（已选 2 张，共 2 张）").click();
+  const offered = admin.getByTestId("pictures");
+  await offered.getByRole("listitem").filter({ hasText: "team.png" }).getByLabel("给 AI 用").uncheck();
+  await expect(admin.getByText("告诉 AI 可以用哪些图片（已选 1 张，共 2 张）")).toBeVisible();
   await admin.getByRole("button", { name: "复制给 AI 的说明" }).click();
-  expect(await admin.evaluate(() => navigator.clipboard.readText())).toContain(address);
+  const told = await admin.evaluate(() => navigator.clipboard.readText());
+  expect(told).toContain(address);
+  expect(told).toContain("emblem.png");
+  expect(told).not.toContain("team.png");
 
   // A picture a page uses cannot be deleted; an unused one can.
   const box = admin.getByLabel("页面内容（HTML）");
