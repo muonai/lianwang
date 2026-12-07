@@ -2,9 +2,20 @@
 
 How the platform works and why it is built this way. It describes what the code does today.
 
-The examples use a made-up alumni network, the same one the seed data creates
-(`npm run setup`): 示例大学 with a network home and two chapters. Alumni are the default
-wording, not a requirement: see [Languages and wording](#languages-and-wording).
+## The ideas it rests on
+
+1. **One app, one database, many sites.** The address of a request decides the site. A new chapter is a few rows, not a deployment.
+2. **Chapters are isolated by the database, not by care.** Every chapter row is behind row-level security; what crosses chapters goes through a few narrow, named functions.
+3. **People bring their own AI assistant; the product has none.** Pages and news are HTML an admin writes with their assistant; an event form fills itself from an assistant's reply; a person's agent can connect, read and prepare. A person always sends what others will see.
+4. **An admin's page is never trusted, and never limited.** It may hold any markup and script, and is shown in a sealed frame that cannot act as the visitor.
+5. **Content is shown as written; only the interface is translated.** Interface text is looked up by key, one file per language, English by default. An installation chooses its own words for member, chapter and community.
+6. **Settings, never code, per organisation.** Names, pages, colours, time zone, language and wording are data. The repository carries no organisation's content.
+7. **Small and cheap to run.** One container, one Postgres, no staging, nobody on call.
+
+Interface names below are the English ones. The examples use the made-up alumni network that
+`npm run setup` creates, a network home and two chapters; its sample content is written in
+Chinese. Alumni are the default wording, not a requirement: see
+[Languages and wording](#languages-and-wording).
 
 - [Part 1 · What people can do](#part-1--what-people-can-do)
 - [Part 2 · How it is built](#part-2--how-it-is-built)
@@ -19,17 +30,17 @@ Creating a chapter adds rows, not a deployment.
 
 | Site in the example | Local address | What it is |
 |---|---|---|
-| 示例大学海外校友联网 | `global.localhost:3000` | The network home: the list of chapters, the global community, the platform console. |
-| 示例大学湾区校友会 | `bay.localhost:3000` | A chapter with several public pages. |
-| 示例大学医学院湾区校友会 | `med.localhost:3000` | A chapter with a one-page site. |
+| The network home | `global.localhost:3000` | The network home: the list of chapters, the global community, the platform console. |
+| A Bay Area chapter | `bay.localhost:3000` | A chapter with several public pages. |
+| A medical school chapter | `med.localhost:3000` | A chapter with a one-page site. |
 
-Each chapter site has a public part anyone can read and a community (校友社区) that needs
+Each chapter site has a public part anyone can read and a community that needs
 sign-in. Several addresses can point at one chapter, for example a bare domain and `www`.
 
 There is a third kind of site, for public pages only (`kind = 'site'`): an organisation's main
 address, or a site kept for people who know an old address. It has no community, so its menu has
-no 校友社区 or 登录, it is not listed among the chapters, and platform admins look after its pages.
-A platform admin creates one in the platform console by choosing 仅网站.
+no Community or Sign in, it is not listed among the chapters, and platform admins look after its pages.
+A platform admin creates one in the platform console by choosing Site only.
 
 ### Roles
 
@@ -58,7 +69,7 @@ Joining is by invitation.
 - **Applying from another chapter**: a member of one chapter applies to another with one tap. That chapter's admin approves or declines, and both sides get an email. An invitation link admits them at once.
 
 The first visit is: email, a six-digit code typed on the same screen, then a short form.
-There are no passwords. A newcomer lands in 打个招呼 with a greeting drafted from their
+There are no passwords. A newcomer lands in Say hello with a greeting drafted from their
 profile, ready to edit and post.
 
 The profile has a required name, plus admission year and major (required by default,
@@ -76,30 +87,30 @@ visitor sees a short introduction, the member count, a sign-in button and how to
 
 | Space | Holds | Default audience |
 |---|---|---|
-| 动态 (feed) | Newest posts and events from every space in this chapter, with announcements on top. Never another chapter's posts. | n/a |
-| 欢迎 | One page written by the chapter's admins. | This chapter |
-| 打个招呼 | Introductions. | All chapters |
-| 论坛 | The general space. Posts can carry a label, be filtered, searched and marked resolved. | All chapters |
-| 兴趣小组 | One post per group: what it is, who runs it, how to join. The post is the group's page. | All chapters |
-| 活动 | Events, organised by any member. | All chapters |
-| 成员 | The member list, searchable by name, year, major and tag, in this chapter or all. | All chapters' members |
+| Feed | Newest posts and events from every space in this chapter, with announcements on top. Never another chapter's posts. | n/a |
+| Welcome | One page written by the chapter's admins. | This chapter |
+| Say hello | Introductions. | All chapters |
+| Forum | The general space. Posts can carry a label, be filtered, searched and marked resolved. | All chapters |
+| Interest groups | One post per group: what it is, who runs it, how to join. The post is the group's page. | All chapters |
+| Events | Events, organised by any member. | All chapters |
+| Members | The member list, searchable by name, year, major and tag, in this chapter or all. | All chapters' members |
 
 - **Posts**: Markdown and up to four photos, one level of replies. Authors edit their own text and photos and delete their own; admins pin and delete. The author gets one email when someone replies and can switch that off.
-- **Interest groups**: a group is its introduction post, created by any member. There is no group membership. A forum post can name one group, chosen in the post box or by posting from the group's page; it stays an ordinary forum post, shows the group as a link, and is listed on the group's page. Whoever started the group, and the chapter's admins, can change its name, introduction and pictures from 小组设置 (an admin's change is logged), can change who sees it in either direction, and can end it: its posts stay and it takes no new ones. In the global community a shared group lists its shared posts; members of other chapters reply but do not post into it.
+- **Interest groups**: a group is its introduction post, created by any member. There is no group membership. A forum post can name one group, chosen in the post box or by posting from the group's page; it stays an ordinary forum post, shows the group as a link, and is listed on the group's page. Whoever started the group, and the chapter's admins, can change its name, introduction and pictures from Group settings (an admin's change is logged), can change who sees it in either direction, and can end it: its posts stay and it takes no new ones. In the global community a shared group lists its shared posts; members of other chapters reply but do not post into it.
 - **Events**: name, time and time zone, place, details, optional picture and optional Luma link. Members say they are going and reply. Registration itself stays on Luma.
 - **Phones first**: most visits come from a link tapped in a chat app. On a phone the header is one line plus a menu row that scrolls sideways, the community's main places (feed, forum, groups, events, me) sit in a bar fixed at the bottom, and the rest are a row of chips. There is no separate app. On a wide screen the page grows to 1,536 px, with the reading column capped so lines stay readable.
 - **Video and links**: video is not uploaded. A YouTube, Bilibili or Vimeo link pasted on its own line plays in place, wherever Markdown is used (posts, replies, event details, pages). Only those three players are ever embedded. Any other pasted address becomes a link.
 - **Photos**: one photo is shown whole, never cropped, so a QR code stays usable; several are a grid of squares. Tapping one opens it full screen, with swipe between photos. A phone photo is scaled down in the browser before upload, so it sends quickly and stays under the 8 MB limit. Animated GIFs are kept as they are and play in the post.
-- **照片** in the community menu is a view, not an album: it gathers the photos of the chapter's posts into one grid, newest first, 24 posts to a page. A tap shows the photo large with the post's title, who posted it and a link to the post. Nothing is uploaded there, so a photo is seen by exactly the people who can see its post, and removing it means editing or deleting the post.
+- **Photos** in the community menu is a view, not an album: it gathers the photos of the chapter's posts into one grid, newest first, 24 posts to a page. A tap shows the photo large with the post's title, who posted it and a link to the post. Nothing is uploaded there, so a photo is seen by exactly the people who can see its post, and removing it means editing or deleting the post.
 - **Confirming**: deleting, removing a member, revoking a link, declining an application, cancelling an event and restoring an earlier version of a page each ask once more, in the page itself, before anything happens.
 - **Reaching people**: the platform sends no feed notifications. Every post and event has a share button that copies its title and link for pasting into a chat group.
-- **Time zones**: each chapter has one, the default for its events, and each event records its own. A time is shown as local time at the event with the zone named. A reader elsewhere also sees their own time.
+- **Time zones**: each chapter has one, the default for its events and the zone its other dates are shown in, and each event records its own. An event's time is shown as local time at the event with the zone named. A reader elsewhere also sees their own time.
 - **Adding spaces**: an admin adds a posts space from settings and chooses how widely it is shared. No code.
 
 #### Audience: one setting per post
 
-Every post is either **all chapters** (全部校友会), seen and answered by members of every
-chapter, or **this chapter only** (仅本会). Whoever can see a post can reply to it; there is
+Every post is either **all chapters**, seen and answered by members of every
+chapter, or **this chapter only**. Whoever can see a post can reply to it; there is
 no per-reply setting. The space sets the widest audience its posts may have and the default.
 A post can be narrower than its space, never wider, and a database trigger enforces that.
 Events have one more level, **public**, which only admins may choose.
@@ -113,17 +124,17 @@ admins are responsible for it.
 
 - **Choosing chapters**: every chapter is shown by default. A member can untick the chapters they do not want to see, from a small control above the feed; a chapter that joins later is shown until they untick it. The choice filters the lists only. Announcements, and a post opened by its link, are always shown.
 - **Announcements**: platform admins only. Shown at the top of every chapter's feed for two weeks.
-- **Forwarding** (转发到本会): a member forwards a shared post or event into their own chapter's forum. It becomes a local post that points at the original. The original is never copied; if it is withdrawn, the forward says so.
+- **Forwarding** (Forward to my chapter): a member forwards a shared post or event into their own chapter's forum. It becomes a local post that points at the original. The original is never copied; if it is withdrawn, the forward says so.
 - **Withdrawing**: the author, a chapter admin, or a platform admin can narrow a post to its chapter, and it leaves the global community at once.
 
 ### Chapter sites and admin
 
 - **Pages** are plain HTML that the chapter's admin pastes in, usually written with their own AI assistant. The admin has full control: any markup, styles and scripts.
-  1. In 管理 → 页面 the admin clicks 复制给 AI 的说明. The copied text carries the site's name and colours, its base styles, the pictures already uploaded, the page as it is now, and a request that the assistant explain the risks of any script or outside content before adding it.
+  1. In Admin → Pages the admin clicks Copy instructions for AI. The copied text carries the site's name and colours, its base styles, the pictures already uploaded, the page as it is now, and a request that the assistant explain the risks of any script or outside content before adding it.
   2. They paste it into any assistant, say what they want (or give a link to a page to follow), and iterate there.
   3. They paste the result back, look at the preview at phone and computer width, and publish.
   4. The last 20 versions of each page are kept, with a button to restore one.
-- **Pictures for pages** are kept in the site's picture library (管理 → 图片): upload several at once, see thumbnails, copy a picture's address, delete one that no page or emblem uses. The page editor shows the same pictures with a tick on each: ticked pictures have their addresses put into the instructions for the assistant. Up to twelve pictures are all ticked to begin with; beyond that only the ones the page already uses, and anything uploaded while editing. A photo from a member's post is not in the library until an admin taps 用到网站页面 on it in 照片; removing such a picture from the library leaves the post untouched.
+- **Pictures for pages** are kept in the site's picture library (Admin → Pictures): upload several at once, see thumbnails, copy a picture's address, delete one that no page or emblem uses. The page editor shows the same pictures with a tick on each: ticked pictures have their addresses put into the instructions for the assistant. Up to twelve pictures are all ticked to begin with; beyond that only the ones the page already uses, and anything uploaded while editing. A photo from a member's post is not in the library until an admin taps Use on site pages on it in Photos; removing such a picture from the library leaves the post untouched.
 - **Events have one home, the community.** Any member organises one there; an admin may also mark it public, which puts it on the public site. The admin screens have no event form of their own.
 - **News** is written the same way: a title first, then a summary and a body, with the same editor, frame, pictures and reporting as a page. The instructions ask the assistant to propose the title and summary too. Older items keep their Markdown body until someone edits them. A link to where the news was first published, such as a WeChat article, is optional: it adds a link on the item, and only an item with no body of its own opens that link directly.
 - **A page is shown in a sealed frame** (`PageFrame`, a sandboxed `iframe` without `allow-same-origin`), between the site's own header and footer. Its scripts run, but as a stranger to the site: no sign-in cookie, no way to call the site as the visitor, no access outside the frame. This is the safety boundary; the HTML itself is not cleaned.
@@ -131,7 +142,7 @@ admins are responsible for it.
 - **Another website inside a page** (a calendar, a map, a form, a video) is asked for with `<site-embed src="https://…">`. Frames written inside the sealed page mostly fail, so the site shows an embed as an ordinary frame of that website's own, between the parts of the page.
 - **Scripts are reported, not forbidden.** On every save the site records in the audit log how many scripts a page has and which websites it loads from, tells the admin in plain words, and marks the page in the page list. When a chapter admin publishes new scripts or outside content, platform admins get one email, and the platform console lists such pages with a button that copies review instructions for the platform admin's own AI assistant. The platform itself does not judge or fix pages.
 - **Public events** each have a page anyone can open, with add-to-calendar.
-- **Admin screens**: pages, news, events, members and applications, invitations, community spaces, settings, a full data export, and a log of every change by admins and platform admins.
+- **Admin screens**: pages, news, pictures, members and applications, invitations, community spaces, settings, a full data export, and a log of every change by admins and platform admins.
 
 ### Languages and wording
 
@@ -167,7 +178,7 @@ in the app depends on that choice beyond the two drivers above.
 
 ### Data and isolation
 
-- **Chapter tables** carry a `chapter_id`: memberships, invitations, pages, news, events, attendees, spaces, posts, replies, files, page versions, invitation-list drafts, audit log. Each has a row-level security policy: a request sees only rows of the chapter it stated at the start of its transaction (`withContext()` in `src/lib/db.ts`).
+- **Chapter tables** carry a `chapter_id`: memberships, invitations, pages, news, events, attendees, spaces, posts, replies, files, page versions, invitation-list drafts, agent connections and the items they prepared, audit log. Each has a row-level security policy: a request sees only rows of the chapter it stated at the start of its transaction (`withContext()` in `src/lib/db.ts`).
 - **Global tables**: chapters and their addresses, people, sessions, sign-in codes, platform admins. A person has one account and one membership per chapter.
 - **The app's database role** owns no tables and cannot bypass the policies. A query that forgets its chapter filter returns nothing from other chapters.
 
@@ -195,9 +206,12 @@ compare roles themselves. Server actions check permission before doing work.
 A screen never contains its own words. It calls `tr("area.key")`, and the text of each language
 is in `src/i18n/locales/<language>.json`, English included; English is the default and what a
 missing translation falls back to. A test fails when a screen uses a key no file has, when a
-language lacks a key, or when text is written in the code. The installation's own words are
-filled in through placeholders such as `{member}` and `{chapters}` in every language, and plural
-forms are separate entries (`key#one`, `key#other`). What is stored or shown in an address, such
+language lacks a key, when text is written in the code, or when an entry is only a piece of a
+sentence. Every entry is a whole phrase with `{0}` values, so each language orders its own words;
+a link inside a sentence is a value too, and lists of names are joined by the language's own
+rules. No code tests which language is in use. The installation's own words are filled in through
+placeholders such as `{member}` and `{chapters}`; each language's file holds its default words
+(`term.*`), and plural forms are separate entries (`key#one`, `key#other`). What is stored or shown in an address, such
 as a forum label, is a code; its word is looked up like any other text. Adding a language is
 described in [`translating.md`](translating.md).
 
@@ -208,7 +222,7 @@ The site is built so that people can bring their own AI assistant to it, in thre
 1. **Hand-over** (pages, news): the site gives instructions to copy, the assistant writes HTML, the person pastes it back.
 2. **Paste to fill** (events): the assistant returns a small JSON object, and the event form fills itself in from it (`src/lib/event-fill.ts`). The form stays the main way; this is an optional shortcut above it. Only known fields are read, a time zone must be one the site knows, and a link must be http or https. Nothing is saved until the member has checked the form and published.
 
-3. **Connection** (members and admins): a person connects their own agent to their chapter. It reads what they can read, never contact details, and prepares posts, replies, events and pages that wait in 待我确认 until the person sends them. A connection lasts seven days at most. An admin can mute a member who posts too much. [`agent-access.md`](agent-access.md) describes it in full.
+3. **Connection** (members and admins): a person connects their own agent to their chapter. It reads what they can read, never contact details, and prepares posts, replies, events and pages that wait in Waiting for me until the person sends them. A connection lasts seven days at most. An admin can mute a member who posts too much. [`agent-access.md`](agent-access.md) describes it in full.
 
 In all three, a person sends everything that other people see.
 
@@ -236,7 +250,7 @@ are additive, so the previous version keeps working if a release is sent back.
 
 | Layer | Proves |
 |---|---|
-| Unit and isolation (`npm run check`) | Permission rules, parsing, that every piece of interface text has its English, and that every read, write and doorway refuses another chapter's local data. A new chapter table fails the suite until it is covered. |
+| Unit and isolation (`npm run check`) | Permission rules, parsing, that every language has every piece of interface text, and that every read, write and doorway refuses another chapter's local data. A new chapter table fails the suite until it is covered. |
 | Browser, end to end (`npm run test:e2e`) | Every flow in Part 1, across the three example sites, in a real browser against a production build. |
 
 Migrations are additive first: add the new column, release, remove the old one in a later
@@ -262,3 +276,5 @@ backups; moving it is a database restore, the same steps as recovery in the runb
 - A space cannot be deleted from the screen.
 - Expired sessions are not cleaned up.
 - The English text has not been reviewed by a second reader.
+- The sample content (`db/seed.ts`, `demo/build.ts`) and the browser tests are still written in Chinese.
+- An event's time zone is chosen from a short fixed list, not from every zone.

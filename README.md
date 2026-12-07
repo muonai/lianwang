@@ -42,8 +42,8 @@ show every part of the product. It lives in its own database, built from [`demo/
 
 | Site | Address |
 |---|---|
-| 示例大学湾区校友会 (full site, most content) | http://bay.localhost:3200 |
-| 示例大学医学院湾区校友会 (one-page site) | http://med.localhost:3200 |
+| Bay Area chapter (full site, most content) | http://bay.localhost:3200 |
+| Medical school chapter (one-page site) | http://med.localhost:3200 |
 | Example University Alumni of New York (in English) | http://nyc.localhost:3200 |
 | Network home, global community, platform console (in English) | http://global.localhost:3200 |
 
