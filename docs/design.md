@@ -1,8 +1,47 @@
 # Lianwang │ 联网: design
 
-How the platform works and why it is built this way. It describes what the code does today.
+This document sets where Lianwang is going and the rules that get it there. The code follows
+the design, not the other way round. Parts 1 and 2 describe the stage the code has reached, and
+Part 3 lists what still separates it from the north star.
 
-## The ideas it rests on
+## North star
+
+Lianwang is a lightweight platform for a network of self-run local groups. It keeps people close
+to the group they live in day to day, aware of what matters across the wider network, and free
+of everything else.
+
+**Local first, network aware.**
+
+- A person's home is their local group: its people, its posts, its events. Each group runs
+  itself; nobody owns it and the network cannot reach into it.
+- What reaches a person from beyond their group is what someone chose to share with the
+  network, and each person chooses which groups they hear from. Nothing is ranked or pushed
+  to hold attention: no algorithmic feed, no notification stream.
+- It stays light: small enough for volunteers to run for almost nothing, and for one person
+  to understand.
+
+**Built by agents, used with agents, for people.**
+
+- Coding agents write the changes; a person reviews and merges every one.
+- Members and admins bring their own assistant to read, draft and prepare. The product has no
+  model of its own and favours no assistant.
+- A person is always at the centre of the loop: nothing reaches other people until a person
+  has seen it and sent it.
+
+### How far the code is
+
+| Aim | Today | Still to do |
+|---|---|---|
+| Home in the local group | Chapter communities with spaces, posts, groups, events and a member list. A chapter's feed never shows another chapter's posts. | Reaching people still depends on someone pasting a link into a chat group. |
+| Aware of the wider network | One audience setting per post; a global community that gathers what was shared; forwarding into one's own chapter. | Awareness means visiting the global community. Nothing brings the few relevant things to a person. |
+| Free of the irrelevant | Each person chooses the chapters they see. No ranking, no notification stream. | The choice is by chapter only, not by interest or kind of content. |
+| Self-run groups | Admins are equals, nobody owns a chapter, each chapter has its own settings, pages and language. | All chapters of a network live in one installation run by one operator. Networks do not connect to each other. |
+| Light | One container, one database, no staging, runs on free or near-free plans. | Setting up an installation still takes an engineer. |
+| Built by agents | Every change is written by a coding agent and reviewed by a person; the rules are in `AGENTS.md`. | |
+| Used with agents | Pages and news by hand-over, events by paste-to-fill, and a connection for a person's own agent to read and prepare. | Not yet tried with the common assistant products. An agent can read and prepare, but cannot yet help a person follow only what matters to them. |
+| People at the centre | Every prepared item waits for its person and goes out through the ordinary form. | |
+
+## The rules it rests on
 
 1. **One app, one database, many sites.** The address of a request decides the site. A new chapter is a few rows, not a deployment.
 2. **Chapters are isolated by the database, not by care.** Every chapter row is behind row-level security; what crosses chapters goes through a few narrow, named functions.
