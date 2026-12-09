@@ -58,7 +58,10 @@ export async function MemberDirectory({ chapter, personId, basePath, sp }: Who &
               </div>
             </div>
             {r.tags.length > 0 && <div className="mt-3 flex flex-wrap gap-1">{r.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>}
-            <div className="muted text-xs mt-2">{list(r.chapters.map((c) => names.get(c) ?? "").filter(Boolean))}</div>
+            {/* In one chapter's list everyone belongs to it, so only a person's other chapters are worth saying. */}
+            {all
+              ? <div className="muted text-xs mt-2">{list(r.chapters.map((c) => names.get(c) ?? "").filter(Boolean))}</div>
+              : r.chapters.some((c) => c !== scopeId && names.has(c)) && <div className="muted text-xs mt-2">{tr("ui.also_in", [list(r.chapters.filter((c) => c !== scopeId).map((c) => names.get(c) ?? "").filter(Boolean))])}</div>}
           </li>
         ))}
       </ul>
