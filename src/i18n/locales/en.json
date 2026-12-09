@@ -696,6 +696,7 @@
   "time.sydney_time": "Sydney time",
   "time.tokyo_time": "Tokyo time",
   "ui.all_optional_the_link_and_wechat_id": "All optional. The link and WeChat ID are how other {members} can reach you. They are shown only to members of the {chapters}. There is no messaging here, and your email is never shown to anyone.",
+  "ui.also_in": "Also in {0}",
   "ui.are_you_sure_this_cannot_be_undone": "Are you sure? This cannot be undone.",
   "ui.back_to_members": "Back to members",
   "ui.change_picture": "Change picture",
