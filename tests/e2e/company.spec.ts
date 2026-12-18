@@ -209,3 +209,31 @@ test("J4 the company names what its forum posts are about, in each office's lang
   await expect(wen.getByTestId("forum-tools").getByRole("navigation").getByRole("link")).toHaveText(["全部", "IT 支持", "Facilities"]);
 });
 
+test("J8 an event one office shared with everyone shows in another office's upcoming events; an office-only one does not", async ({ browser }) => {
+  const maya = await signedIn(browser, "sf", "maya@example-co.test");
+  const when = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
+  for (const [title, visibility] of [["Company all-hands", "network"], ["SF office lunch", "members"]]) {
+    await maya.goto(co("sf", "/community/e/new"));
+    await maya.locator("#title").fill(title);
+    await maya.locator("#starts_at").fill(`${when}T10:00`);
+    await maya.locator("#location").fill("Room Fog");
+    await maya.locator("#visibility").selectOption(visibility);
+    await maya.getByRole("button", { name: "Publish event" }).click();
+    await expect(maya.getByRole("heading", { name: title })).toBeVisible();
+  }
+  await look(maya);
+
+  const wen = await signedIn(browser, "beijing", "wen@example-co.test");
+  await wen.goto(co("beijing", "/community"));
+  const elsewhere = wen.getByTestId("event-elsewhere");
+  await expect(elsewhere).toHaveCount(1);
+  await expect(elsewhere).toContainText("Company all-hands");
+  await expect(elsewhere).toContainText("Example Co San Francisco");
+  await expect(wen.getByRole("main")).not.toContainText("SF office lunch");
+  // It opens in the global workspace, where anyone in the company can say they are going.
+  await expect(elsewhere.getByRole("link", { name: "Company all-hands" })).toHaveAttribute("href", new RegExp(`^http://hq\\.localhost:${CO_PORT}/community/e/`));
+  // The office that organised it lists it once, as its own.
+  await maya.goto(co("sf", "/community"));
+  await expect(maya.getByTestId("event-elsewhere")).toHaveCount(0);
+});
+
