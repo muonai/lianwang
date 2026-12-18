@@ -687,6 +687,7 @@
   "time.sydney_time": "悉尼时间",
   "time.tokyo_time": "东京时间",
   "ui.all_optional_the_link_and_wechat_id": "都可以不填。链接和微信号是其他{member}联系您的途径，只对各地{chapter}的成员显示。平台没有站内私信，也不会向任何人显示您的邮箱。",
+  "ui.also_in": "也在{0}",
   "ui.are_you_sure_this_cannot_be_undone": "确定吗？此操作无法撤销。",
   "ui.back_to_members": "返回成员列表",
   "ui.change_picture": "更换图片",

@@ -421,6 +421,12 @@ test("the member list searches within a chapter and across chapters", async ({ b
   await expect(admin.getByTestId("directory")).not.toContainText("平台管理员");
   await admin.goto(site("bay", "/community/members?scope=all"));
   await expect(admin.getByTestId("directory").getByRole("listitem").filter({ hasText: "张三" })).toContainText("示例大学湾区校友会、示例大学医学院湾区校友会");
+  // In one chapter's own list, only a person's other chapters are named.
+  await admin.goto(site("bay", "/community/members"));
+  const here = admin.getByTestId("directory").getByRole("listitem").filter({ hasText: "张三" });
+  await expect(here).toContainText("也在示例大学医学院湾区校友会");
+  await expect(here).not.toContainText("示例大学湾区校友会");
+  await admin.goto(site("bay", "/community/members?scope=all"));
 
   await admin.getByTestId("directory").getByRole("link", { name: "张三" }).click();
   await expect(admin.getByRole("heading", { name: "张三" })).toBeVisible();
