@@ -10,24 +10,22 @@ is built it moves into [`design.md`](design.md) and is removed from here.
 | **Goal** | Any organisation made of local groups can set Lianwang up from the platform console alone, with no alumni word or assumption left that a setting cannot change. |
 | **For whom, why now** | The second organisation to adopt the open-source project. A local trial on 2026-12-18 (a made-up company with five offices) ran end to end on settings alone and found what would stop a real one. |
 | **Measure** | A new browser test, "a company with five offices", passes in `npm run test:e2e`. It sets the company up through the console only, and fails if any screen it visits contains: alumni, alumnus, WeChat, Luma, admission, major, council, donation. The existing alumni tests pass with their expectations unchanged. |
-| **Out of scope** | A private mode inside the platform (decided 2026-12-18: an organisation that wants privacy runs its installation on a private network or behind its own access gateway). Company sign-in through an identity provider (SSO). New interface languages. Messaging. Teams or departments. Showing email addresses. Renaming the database and cloud service called `alumni`. |
+| **Out of scope** | A private mode inside the platform (decided 2026-12-18: an organisation that wants privacy runs its installation on a private network or behind its own access gateway). Any change to sign-in or to who may join (decided 2026-12-18: sign-in stays an emailed code and joining stays by invitation; company sign-in and a list of allowed email domains are on hold). New interface languages. Messaging. Teams or departments. Showing email addresses. Renaming the database and cloud service called `alumni`. |
 | **Limits** | Nothing is released to a live installation without the operator. After the database change, a live alumni installation looks exactly as it did the day before. |
 
 ## Overview
 
 Everything an organisation chooses is already a setting on the network home (language, the words
-for member, chapter and community). This work adds three more settings there, and turns every
+for member, chapter and community). This work adds two more settings there, and turns every
 remaining alumni word into either one of those settings or a neutral word.
 
 ```mermaid
 flowchart LR
   subgraph S["Installation settings (network home)"]
     B[profile fields]
-    C[who may join: email domains]
     D[forum labels]
   end
   B --> P[join form, profile, member list, export, agent]
-  C --> J[joining and invitations]
   D --> F[forum post box and filters]
   W[Neutral words in the locale files] --> U[share button, sign-up link, starter page, time zones]
 ```
@@ -40,7 +38,7 @@ No new table, no new dependency, no new service. One database file adds two colu
 |---|---|---|---|
 | 1 | Running it privately | Decided: not a feature; one section in the runbook | Tiny |
 | 2 | Profile fields the installation defines | Proposed | Medium: the one real refactor |
-| 3 | Who may join, and removing a person everywhere | Proposed | Small |
+| 3 | Removing a person everywhere | Approved 2026-12-18 | Small |
 | 4 | Forum labels as a setting | Proposed | Small |
 | 5 | Neutral words and defaults | Proposed | Small, many files |
 | 6 | Any time zone | Proposed | Small; deletes code |
@@ -119,29 +117,29 @@ join form asks for the name and Job title, with Team under More; the member list
 person by their team; the export has a column for each field. Journey J2. And: the alumni
 installation in the existing tests still asks for year and major and still finds people by year.
 
-### 3 · Who may join, and removing a person everywhere
+### 3 · Removing a person everywhere
 
-**Today.** Any email address holding an invitation link joins. A person who leaves the
-organisation is removed chapter by chapter, by each chapter's admin.
+**Today.** Invitations decide who gets in. Nothing decides who gets out across chapters: a
+person who leaves the organisation, or is banned, is removed chapter by chapter, and stays
+signed in for up to 90 days until someone does.
 
 Rules:
 
-1. **An optional list of email domains**, `settings.joinDomains` on the network home. Empty
-   (the default) means any address, as today. When set, a new person can join only with an address
-   in one of those domains; the join page says so before sending a code.
-2. **It is checked where a membership is created**: accepting an invitation, a batch invitation,
-   an application from another chapter. People who are already members are not affected.
-3. **"Remove everywhere" in the platform console.** A platform admin finds a person by email
-   and removes them from every chapter in one confirmed step. Their sign-ins end at once, and
-   their agent connections stop with the membership, as they do today. Each chapter's log
-   records it as `platform`.
-4. **No identity-provider sign-in.** A code sent to a company mailbox proves what a company
-   sign-in would prove, with no new dependency and no per-installation setup. It does not end
-   access the moment a mailbox is closed: a sign-in lasts 90 days, so rule 3 is the way to end it.
+1. **"Remove everywhere" in the platform console.** A platform admin finds a person by email
+   and removes them from every chapter in one step, confirmed in the page.
+2. **Their sign-ins end at once.** Their agent connections stop with the membership, as they
+   do today.
+3. **Each chapter's log records it** as `platform`, like every other change a platform admin makes.
+4. **It can be undone the ordinary way**: an invitation lets the person join again. Their profile
+   and their posts are kept.
+5. **Sign-in and joining do not change.** An emailed code signs a person in; an invitation lets
+   them join. Company sign-in through an identity provider, and a list of allowed email
+   domains, are on hold: they would make sign-in more complicated for a gain invitations
+   already give.
 
-**Shown working when:** with `example-co.test` set, `omar@personal-mail.test` holding a valid
-link is told which addresses are accepted and no code is sent; after "Remove everywhere" on
-Lena, her open browser gets "page not found" in both her offices on the next click. Journey J3.
+**Shown working when:** after "Remove everywhere" on a member of two offices, their open
+browser gets "page not found" in both on the next click, and both offices' logs show the
+removal as `platform`. Journey J3.
 
 ### 4 · Forum labels as a setting
 
@@ -213,7 +211,7 @@ installation through the screens only. Made-up data: Example Co; offices San Fra
 |---|---|---|---|
 | J0 | Empty start | Run the runbook's SQL; sign in as the first platform admin | The platform console opens with no chapters |
 | J2 | Profile fields | Add Job title (required), Team (optional). A newcomer joins. Search the member list for the team. Export | Form asks name and Job title; search finds them; export has both columns |
-| J3 | Who may join | Set the domain. Try to join with another address. Then "Remove everywhere" on a member of two offices | Refused before a code is sent. Removed person gets "page not found" in both |
+| J3 | Removing a person everywhere | A person is a member of two offices and signed in to both. The platform admin removes them everywhere | "Page not found" in both offices on the next click; both logs record it |
 | J4 | Forum labels | Add two labels; post with one; filter by it on the Chinese office | Exactly two labels, in each office's language |
 | J5 | Any time zone | Create the Bangalore office; organise an event | India Time, and the reader's own time |
 | J6 | Neutral words | Every screen visited in J0 and J2 to J5 | None of the eight words |
@@ -232,7 +230,7 @@ as today. The check command is `npm run check`, then `npm run test:e2e`.
 |---|---|---|
 | Field values in one JSON column | Fields differ per installation; a column each cannot | A `person_fields` table: a join on every member list for six short strings |
 | Settings on the network home's `settings` | Language and wording already live there | A settings table |
-| Email domain list | Proves a company mailbox with what is already built | An identity-provider library: a dependency and setup per installation |
+| Sign-in and joining left as they are | An emailed code and an invitation already work for any organisation | An identity-provider library, and a list of allowed email domains: both on hold |
 | `Intl` for zones and their names | Built into Node; deletes translated entries | A time zone package |
 
 ## What is stored
@@ -242,8 +240,7 @@ One new file, `db/schema/0009_any_organisation.sql`. Additive only.
 - `persons.fields jsonb not null default '{}'`, filled from the four old columns.
 - `events.signup_url text`, filled from `luma_url`; the event doorway returns both for one release.
 - On the network home's `settings`, only where a value is missing: `profileFields` (today's four),
-  `forumLabels` (today's six), `terms` (today's default words). New key used by code:
-  `joinDomains`.
+  `forumLabels` (today's six), `terms` (today's default words).
 - Dropped in a later release: `persons.admission_year`, `major`, `link_url`, `wechat_id`,
   `events.luma_url`, `chapters.template`.
 
@@ -255,7 +252,7 @@ Each slice is one pull request that works without the next.
 2. **Profile fields** (part 2), with J0 and J2 as the start of `company.spec.ts`. The riskiest
    slice: it touches the most screens and carries the database change for live data. The
    old-shape test is written first.
-3. **Who may join, remove everywhere** (part 3).
+3. **Remove everywhere** (part 3).
 4. **Forum labels** (part 4).
 5. **Any time zone** (part 6).
 6. **Neutral words and defaults** (part 5), with the runbook section of part 1. Last, because J6
@@ -273,10 +270,7 @@ Each slice is one pull request that works without the next.
 
 Each is worded so that "yes" accepts the recommendation.
 
-1. **No company sign-in through an identity provider; an email-domain list and "Remove
-   everywhere" instead?** You asked for company sign-in. This is the smaller thing that gives
-   the same proof of a company mailbox.
-2. **Add part 8, below, to this design?**
+1. **Add part 8, below, to this design?**
 
 ### 8 · Other chapters' shared events in a chapter's "Upcoming events" (proposed, awaiting a yes)
 
@@ -304,3 +298,5 @@ organise both in Bangalore, look from San Francisco.
 
 - 2026-12-18: no private mode in the platform; see part 1.
 - 2026-12-18: year and major are optional, configurable fields; a new installation has neither.
+- 2026-12-18: "Remove everywhere" is added. Company sign-in through an identity provider and a
+  list of allowed email domains are on hold, so that sign-in stays simple.

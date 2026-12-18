@@ -305,7 +305,7 @@ backups; moving it is a database restore, the same steps as recovery in the runb
 ## Part 3 · Known gaps
 
 Proposed next, not built: [any organisation](next-any-organisation.md) (profile fields
-the installation defines, who may join, forum labels as a setting, neutral words, any time zone).
+the installation defines, removing a person everywhere, forum labels as a setting, neutral words, any time zone).
 
 - Not yet tried inside WeChat's own browser: joining, opening a shared link, staying signed in.
 - Sending through Resend and storing files in Google Cloud Storage have no automated tests; the local drivers are what the tests use.
