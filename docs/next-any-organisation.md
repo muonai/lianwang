@@ -320,7 +320,7 @@ journeys and the 55 journeys of the made-up alumni network completed (62 of 62),
 | J4 | The forum offers exactly "IT help" and "Facilities"; the Chinese office shows "IT 支持" | `J4-*.png` |
 | J5 | "Thu, January 7 at 15:00 Gulf Standard Time", with the reader's own time beside it | `J5-event-in-gulf-time.png` |
 | J8 | The Beijing office's upcoming events show "Company all-hands · Example Co San Francisco"; the office-only lunch is absent | `J8-shared-event-seen-from-beijing.png` |
-| J6 | 23 screens read; none says alumni, WeChat, Luma, admission, major, council or donation | `J6-screens-read.txt` |
+| J6 | 21 screens read; none says alumni, WeChat, Luma, admission, major, council or donation | `J6-screens-read.txt` |
 | J7 | The alumni network's 55 journeys pass, with the wording changes listed under part 2 and part 6 | the run above |
 
 Not exercised: the database files against a real installation's data (covered only by
