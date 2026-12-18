@@ -72,6 +72,8 @@ describe("interface text", () => {
     expect(translate("en", DEFAULT_TERMS, "editor.pictures_kept_elsewhere", [1])).toContain("1 picture is kept");
     expect(translate("en", DEFAULT_TERMS, "editor.pictures_kept_elsewhere", [3])).toContain("3 pictures are kept");
     expect(translate("zh", DEFAULT_TERMS, "editor.pictures_kept_elsewhere", [3])).toContain("3 张图片");
+    expect(translate("en", DEFAULT_TERMS, "community.replies", [1])).toBe("1 reply");
+    expect(translate("en", DEFAULT_TERMS, "community.replies", [2])).toBe("2 replies");
     const club = termsOr({ zh: { member: "会员", chapter: "分会", community: "会员社区" }, en: { member: "member", members: "members", chapter: "club", chapters: "clubs" } });
     expect(translate("en", club, "common.invite_members")).toBe("Invite members");
     expect(translate("zh", club, "common.chapters")).toBe("各地分会");

@@ -16,7 +16,7 @@ export function cleanProfile(raw: Partial<Record<keyof ProfileInput, unknown>>):
   const year = Number.isInteger(yearNum) && yearNum >= 1900 && yearNum <= new Date().getFullYear() ? yearNum : null;
   const link = str(raw.link_url, 300);
   const wechat = str(raw.wechat_id, 40);
-  const tagList = Array.isArray(raw.tags) ? raw.tags : String(raw.tags ?? "").split(/[,，、\s]+/);
+  const tagList = Array.isArray(raw.tags) ? raw.tags : String(raw.tags ?? "").split(/[,，、]+/);
   return {
     name: str(raw.name, 60),
     admission_year: year,

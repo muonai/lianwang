@@ -388,7 +388,7 @@
   "community.removed_from_the_global_community_the_post": "已从全球{community}移出，帖子仍保留在它所属的{chapter}。",
   "community.reopen": "重新打开",
   "community.reopen_this_group": "重新开放小组",
-  "community.replies": "{0} 条回复",
+  "community.replies#other": "{0} 条回复",
   "community.reply": "回复",
   "community.reply_to_title": "回复：{0}",
   "community.resolved": "已解决",

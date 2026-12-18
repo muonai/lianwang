@@ -272,7 +272,7 @@ One new file, `db/schema/0009_any_organisation.sql`. Additive only.
 
 Each slice is one pull request that works without the next.
 
-1. **Two bugs** (part 7). Independent, and they affect live sites today.
+1. ✅ **Two bugs** (part 7). Code written 2026-12-18. Independent, and they affect live sites today.
 2. **Profile fields** (part 2), with J0 and J2 as the start of `company.spec.ts`. The riskiest
    slice: it touches the most screens and carries the database change for live data. The
    old-shape test is written first.
