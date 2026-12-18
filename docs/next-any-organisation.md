@@ -1,6 +1,6 @@
 # Next: any organisation
 
-Status: **proposed, nothing built.** This page leads the code for one piece of work. When a part
+Status: **approved 2026-12-18, being built.** This page leads the code for one piece of work. When a part
 is built it moves into [`design.md`](design.md) and is removed from here.
 
 ## Goal
@@ -37,12 +37,13 @@ No new table, no new dependency, no new service. One database file adds two colu
 | # | Part | Status | Size |
 |---|---|---|---|
 | 1 | Running it privately | Decided: not a feature; one section in the runbook | Tiny |
-| 2 | Profile fields the installation defines | Proposed | Medium: the one real refactor |
+| 2 | Profile fields the installation defines | Approved | Medium: the one real refactor |
 | 3 | Removing a person everywhere | Approved 2026-12-18 | Small |
-| 4 | Forum labels as a setting | Proposed | Small |
-| 5 | Neutral words and defaults | Proposed | Small, many files |
-| 6 | Any time zone | Proposed | Small; deletes code |
-| 7 | Two bugs found in the trial | Proposed | Tiny |
+| 4 | Forum labels as a setting | Approved | Small |
+| 5 | Neutral words and defaults | Approved | Small, many files |
+| 6 | Any time zone | Approved | Small; deletes code |
+| 7 | Two bugs found in the trial | Approved | Tiny |
+| 8 | Other chapters' shared events in "Upcoming events" | Approved | Small |
 
 ### 1 · Running it privately
 
@@ -201,6 +202,28 @@ Rules:
 - **"1 replies"**: add the `#one` form. Proof: the i18n test already fails when a counted key
   lacks one, once the key is marked as counted.
 
+### 8 · Other chapters' shared events in a chapter's "Upcoming events"
+
+**Today.** A company all-hands organised in Tokyo and shared with all offices does not appear
+anywhere in the San Francisco office's community. A person must visit the global community to
+learn of it.
+
+Rules:
+
+1. **The "Upcoming events" list beside a chapter's feed also shows events that other chapters
+   shared with all**, each naming its chapter, after the chapter's own. At most three.
+2. **It respects the chapters a person turned off**, like every other list of shared content.
+3. **Posts are not included, and the feed itself is unchanged.** A chapter's feed still never
+   shows another chapter's posts. Mixing them in is the larger question: in a network of fifty
+   chapters it would bury the local group, which is the one thing "local first" protects.
+
+It reads through the existing `network_events` doorway, which the agent interface already uses
+for the same list. No database change.
+
+**Shown working when:** an event organised in one office and shared with all appears, with that
+office's name, in another office's "Upcoming events"; an office-only event does not. Journey:
+organise both in Bangalore, look from San Francisco.
+
 ## End-to-end test
 
 One new browser test file, `tests/e2e/company.spec.ts`, on its own database, built from an empty
@@ -214,7 +237,8 @@ installation through the screens only. Made-up data: Example Co; offices San Fra
 | J3 | Removing a person everywhere | A person is a member of two offices and signed in to both. The platform admin removes them everywhere | "Page not found" in both offices on the next click; both logs record it |
 | J4 | Forum labels | Add two labels; post with one; filter by it on the Chinese office | Exactly two labels, in each office's language |
 | J5 | Any time zone | Create the Bangalore office; organise an event | India Time, and the reader's own time |
-| J6 | Neutral words | Every screen visited in J0 and J2 to J5 | None of the eight words |
+| J8 | Shared events nearby | Organise one shared and one office-only event in Bangalore; look at San Francisco's "Upcoming events" | The shared one shows, naming Bangalore; the other does not |
+| J6 | Neutral words | Every screen visited in J0, J2 to J5 and J8 | None of the eight words |
 | J7 | Alumni still works | The existing `platform.spec.ts`, unchanged in what it expects | Passes |
 
 Not covered by a journey, said plainly: a live installation's database change (rule 2.5, 4.3 and
@@ -254,9 +278,10 @@ Each slice is one pull request that works without the next.
    old-shape test is written first.
 3. **Remove everywhere** (part 3).
 4. **Forum labels** (part 4).
-5. **Any time zone** (part 6).
-6. **Neutral words and defaults** (part 5), with the runbook section of part 1. Last, because J6
-   can only pass when 2 to 5 are in.
+5. **Shared events in "Upcoming events"** (part 8).
+6. **Any time zone** (part 6).
+7. **Neutral words and defaults** (part 5), with the runbook section of part 1. Last, because J6
+   can only pass when 2 to 6 are in.
 
 ## Evidence
 
@@ -268,31 +293,7 @@ Each slice is one pull request that works without the next.
 
 ## Open questions
 
-Each is worded so that "yes" accepts the recommendation.
-
-1. **Add part 8, below, to this design?**
-
-### 8 · Other chapters' shared events in a chapter's "Upcoming events" (proposed, awaiting a yes)
-
-**Today.** A company all-hands organised in Tokyo and shared with all offices does not appear
-anywhere in the San Francisco office's community. A person must visit the global community to
-learn of it.
-
-Rules:
-
-1. **The "Upcoming events" list beside a chapter's feed also shows events that other chapters
-   shared with all**, each naming its chapter, after the chapter's own. At most three.
-2. **It respects the chapters a person turned off**, like every other list of shared content.
-3. **Posts are not included, and the feed itself is unchanged.** A chapter's feed still never
-   shows another chapter's posts. Mixing them in is the larger question: in a network of fifty
-   chapters it would bury the local group, which is the one thing "local first" protects.
-
-It reads through the existing `network_events` doorway, which the agent interface already uses
-for the same list. No database change.
-
-**Shown working when:** an event organised in one office and shared with all appears, with that
-office's name, in another office's "Upcoming events"; an office-only event does not. Journey:
-organise both in Bangalore, look from San Francisco.
+None.
 
 ## Decided
 
@@ -300,3 +301,4 @@ organise both in Bangalore, look from San Francisco.
 - 2026-12-18: year and major are optional, configurable fields; a new installation has neither.
 - 2026-12-18: "Remove everywhere" is added. Company sign-in through an identity provider and a
   list of allowed email domains are on hold, so that sign-in stays simple.
+- 2026-12-18: part 8 is added: other chapters' shared events in "Upcoming events".
