@@ -9,7 +9,8 @@ import { Notice, flash } from "@/components/Notice";
 import { inspectPage, needsReview, type PageFindings } from "@/lib/page-html";
 import { reviewPrompt } from "@/lib/page-prompt";
 import { CopyButton } from "@/components/CopyButton";
-import { createChapterAction, savePlatformSettingsAction } from "./actions";
+import { createChapterAction, removeEverywhereAction, savePlatformSettingsAction } from "./actions";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { getProfileFields, getSiteLanguage } from "@/lib/language";
 import { MAX_FIELDS, fieldLabel } from "@/lib/profile";
 
@@ -149,6 +150,14 @@ export default async function Platform({ searchParams }: { searchParams: Promise
           <div><button className="btn" type="submit">{tr("platform.create")}</button></div>
         </form>
       </section>
+      <form action={removeEverywhereAction} className="card max-w-2xl grid gap-3" data-testid="remove-everywhere">
+        <div>
+          <h2 className="font-bold">{tr("platform.remove_a_person_everywhere")}</h2>
+          <p className="muted text-sm mt-1">{tr("platform.for_someone_who_left_or_was_banned")}</p>
+        </div>
+        <div><label className="label" htmlFor="remove-email">{tr("platform.their_email_address")}</label><input id="remove-email" name="email" type="email" className="input" required /></div>
+        <div><ConfirmSubmit className="btn btn-danger" label={tr("platform.remove_everywhere")} /></div>
+      </form>
       <form action={savePlatformSettingsAction} className="card max-w-2xl grid gap-4" data-testid="platform-settings">
         <div>
           <h2 className="font-bold">{tr("platform.platform_settings")}</h2>
