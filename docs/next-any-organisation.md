@@ -8,26 +8,24 @@ is built it moves into [`design.md`](design.md) and is removed from here.
 | | |
 |---|---|
 | **Goal** | Any organisation made of local groups can set Lianwang up from the platform console alone, with no alumni word or assumption left that a setting cannot change. |
-| **For whom, why now** | The second organisation to adopt the open-source project. A local trial on 2026-12-18 (a made-up company with five offices) ran end to end on settings alone and found four things that would stop a real one. |
+| **For whom, why now** | The second organisation to adopt the open-source project. A local trial on 2026-12-18 (a made-up company with five offices) ran end to end on settings alone and found what would stop a real one. |
 | **Measure** | A new browser test, "a company with five offices", passes in `npm run test:e2e`. It sets the company up through the console only, and fails if any screen it visits contains: alumni, alumnus, WeChat, Luma, admission, major, council, donation. The existing alumni tests pass with their expectations unchanged. |
-| **Out of scope** | Company sign-in through an identity provider (SSO). New interface languages. Messaging. Teams or departments. Showing email addresses. Renaming the database and cloud service called `alumni`. |
+| **Out of scope** | A private mode inside the platform (decided 2026-12-18: an organisation that wants privacy runs its installation on a private network or behind its own access gateway). Company sign-in through an identity provider (SSO). New interface languages. Messaging. Teams or departments. Showing email addresses. Renaming the database and cloud service called `alumni`. |
 | **Limits** | Nothing is released to a live installation without the operator. After the database change, a live alumni installation looks exactly as it did the day before. |
 
 ## Overview
 
 Everything an organisation chooses is already a setting on the network home (language, the words
-for member, chapter and community). This work adds four more settings there, and turns every
+for member, chapter and community). This work adds three more settings there, and turns every
 remaining alumni word into either one of those settings or a neutral word.
 
 ```mermaid
 flowchart LR
   subgraph S["Installation settings (network home)"]
-    A[access: open or private]
     B[profile fields]
     C[who may join: email domains]
     D[forum labels]
   end
-  A --> G["requireSite(): who may read a page"]
   B --> P[join form, profile, member list, export, agent]
   C --> J[joining and invitations]
   D --> F[forum post box and filters]
@@ -40,7 +38,7 @@ No new table, no new dependency, no new service. One database file adds two colu
 
 | # | Part | Status | Size |
 |---|---|---|---|
-| 1 | Private installation | Proposed | Small |
+| 1 | Running it privately | Decided: not a feature; one section in the runbook | Tiny |
 | 2 | Profile fields the installation defines | Proposed | Medium: the one real refactor |
 | 3 | Who may join, and removing a person everywhere | Proposed | Small |
 | 4 | Forum labels as a setting | Proposed | Small |
@@ -48,56 +46,23 @@ No new table, no new dependency, no new service. One database file adds two colu
 | 6 | Any time zone | Proposed | Small; deletes code |
 | 7 | Two bugs found in the trial | Proposed | Tiny |
 
-### 1 · Private installation
+### 1 · Running it privately
 
-**Today.** Every chapter has a public face that cannot be closed: its pages, its news, public
-events, the member count on the community introduction, and the list of chapters on the network
-home. `can(viewer, "site.read")` exists in `src/lib/access.ts` and always answers yes.
+**Decided 2026-12-18: the platform gets no private mode.** An organisation that wants its sites
+closed to the internet runs its installation where only its people can reach it: on a private
+network, or behind an access gateway its cloud already offers. The platform stays one thing,
+open pages and a members' community, and privacy stays one decision made in one place.
 
-**Is this a significant change?** No. The permission already exists and every public page
-already passes through one function, `requireSite()`. The switch makes that permission answer
-from a setting. No table, policy, doorway or page structure changes.
+The runbook gains a short section, "Running it privately", that says:
 
-```mermaid
-flowchart TD
-  R[A request for any page] --> Q{Installation private?}
-  Q -- no --> O[As today]
-  Q -- yes --> M{Active member of any chapter, or platform admin?}
-  M -- yes --> O
-  M -- "no, signed out" --> SI["Sign in, then back to this page"]
-  M -- "no, signed in" --> NF[Page not found]
-```
+1. Put the installation on a private network or behind an access gateway; nothing in the app changes.
+2. Invitation and sign-in emails carry links to the site, so people must be on that network to open them.
+3. A person's own AI agent reaches the site from wherever the agent runs. An assistant running
+   outside the network cannot connect; that is a consequence of the choice, not a fault.
+4. Mark public events and pages with that in mind: "public" then means "everyone on the network".
 
-Rules:
-
-1. **One setting, for the whole installation**: `settings.access` on the network home, `open`
-   (default) or `private`, changed in the platform console. Per-chapter privacy is not offered,
-   because a member of one chapter already reads every chapter's shared content and member list;
-   a private chapter inside an open network would promise more than the platform keeps.
-2. **`site.read` is the decision.** `Viewer` gains `privateInstallation`; `can(v, "site.read")`
-   becomes "not private, or an active member of any chapter". Platform admins pass as always.
-   This is the same test as `directory.read`, so "inside" means one thing everywhere.
-3. **`requireSite()` enforces it.** A signed-out visitor goes to sign-in and returns to the page
-   they asked for. A signed-in person with no membership gets "page not found". Sign-in and the
-   invitation page call a variant that skips the check, because they are the way in.
-4. **Signed out, a private site shows its name and a sign-in button.** No menu of pages, no
-   tagline, no contact email, no member count, no title of a shared post from its link.
-5. **Pages stay; they are now for members.** An office's pages become its handbook. Nothing is
-   deleted when the switch is turned on, and turning it off shows the pages again.
-6. **No public events.** The "Public" choice is not offered when organising an event, and an
-   event already marked public is treated as "all chapters".
-7. **Search engines are told not to index** a private installation (`robots: noindex`).
-8. **Pictures keep their unguessable address.** `/files/<id>` stays readable by anyone who has
-   the address, because a page's sealed frame cannot send the sign-in cookie. This is the one
-   thing a private installation does not close, and the platform console says so beside the switch.
-
-Touches: `access.ts`, `auth.ts` (one field), `guard.ts`, `layout.tsx`, the community
-introduction, two route handlers (`events/[id]/ics`, `agent`), the event form, the platform
-console. About 80 lines and their tests.
-
-**Shown working when:** with the switch on, a signed-out browser opening `/`, `/news/<id>`,
-`/events/<id>`, `/community` and the network home sees only the site's name and Sign in; after
-sign-in as a member of another chapter, each of those pages opens. Journey J1.
+**Shown working when:** the runbook section exists and an engineer who has not seen the code
+can follow it. No code, no test.
 
 ### 2 · Profile fields the installation defines
 
@@ -121,8 +86,9 @@ Rules:
 3. **Values are stored on the person as one JSON object**, `persons.fields`, keyed by the field's
    id. A field removed from the list is no longer shown or asked for; its values stay in the
    database until the person next saves their profile.
-4. **A new installation starts with one optional field, "Link".** Alumni is then a
-   configuration, not the default: year (required), major (required), link, chat ID.
+4. **A new installation starts with one optional field, "Link", and no year or major.** Year and
+   major are fields like any other: an installation that wants them adds them and chooses whether
+   each is required or optional. Alumni is then a configuration, not the default.
 5. **A live installation keeps what it has.** The database file writes its current four fields
    into the setting, with today's labels and today's required/optional/hidden choices, and copies
    every person's values into `fields`. Nobody's profile changes.
@@ -246,13 +212,11 @@ installation through the screens only. Made-up data: Example Co; offices San Fra
 | | Function | Journey | Result to observe |
 |---|---|---|---|
 | J0 | Empty start | Run the runbook's SQL; sign in as the first platform admin | The platform console opens with no chapters |
-| J1 | Private installation | Turn it on. Signed out, open an office's home, a news item, an event, the community, the network home | Name and Sign in only, five times. Signed in as a member of another office: all five open |
-| J1b | Open is unchanged | Turn it off | The same five pages open signed out |
 | J2 | Profile fields | Add Job title (required), Team (optional). A newcomer joins. Search the member list for the team. Export | Form asks name and Job title; search finds them; export has both columns |
 | J3 | Who may join | Set the domain. Try to join with another address. Then "Remove everywhere" on a member of two offices | Refused before a code is sent. Removed person gets "page not found" in both |
 | J4 | Forum labels | Add two labels; post with one; filter by it on the Chinese office | Exactly two labels, in each office's language |
 | J5 | Any time zone | Create the Bangalore office; organise an event | India Time, and the reader's own time |
-| J6 | Neutral words | Every screen visited in J0 to J5 | None of the eight words |
+| J6 | Neutral words | Every screen visited in J0 and J2 to J5 | None of the eight words |
 | J7 | Alumni still works | The existing `platform.spec.ts`, unchanged in what it expects | Passes |
 
 Not covered by a journey, said plainly: a live installation's database change (rule 2.5, 4.3 and
@@ -278,8 +242,8 @@ One new file, `db/schema/0009_any_organisation.sql`. Additive only.
 - `persons.fields jsonb not null default '{}'`, filled from the four old columns.
 - `events.signup_url text`, filled from `luma_url`; the event doorway returns both for one release.
 - On the network home's `settings`, only where a value is missing: `profileFields` (today's four),
-  `forumLabels` (today's six), `terms` (today's default words). New keys used by code:
-  `access`, `joinDomains`.
+  `forumLabels` (today's six), `terms` (today's default words). New key used by code:
+  `joinDomains`.
 - Dropped in a later release: `persons.admission_year`, `major`, `link_url`, `wechat_id`,
   `events.luma_url`, `chapters.template`.
 
@@ -288,20 +252,20 @@ One new file, `db/schema/0009_any_organisation.sql`. Additive only.
 Each slice is one pull request that works without the next.
 
 1. **Two bugs** (part 7). Independent, and they affect live sites today.
-2. **Private installation** (part 1), with J0, J1, J1b as the start of `company.spec.ts`.
-3. **Profile fields** (part 2). The riskiest slice: it touches the most screens and carries the
-   database change for live data. The old-shape test is written first.
-4. **Who may join, remove everywhere** (part 3).
-5. **Forum labels** (part 4).
-6. **Any time zone** (part 6).
-7. **Neutral words and defaults** (part 5), last, because J6 can only pass when 2 to 6 are in.
+2. **Profile fields** (part 2), with J0 and J2 as the start of `company.spec.ts`. The riskiest
+   slice: it touches the most screens and carries the database change for live data. The
+   old-shape test is written first.
+3. **Who may join, remove everywhere** (part 3).
+4. **Forum labels** (part 4).
+5. **Any time zone** (part 6).
+6. **Neutral words and defaults** (part 5), with the runbook section of part 1. Last, because J6
+   can only pass when 2 to 5 are in.
 
 ## Evidence
 
 - The trial of 2026-12-18: eleven scenarios, all completed on settings alone; the findings above
   are what it could not configure.
-- Read in the code before writing: `site.read` exists and is constant; every public page calls
-  `requireSite()`; profile data crosses chapters through no database function, so part 2 changes
+- Read in the code before writing: profile data crosses chapters through no database function, so part 2 changes
   one table and no doorway except the event one (for `signup_url`).
 - Not checked: how a 400-entry zone list feels on a phone. Slice 6 starts by looking at it.
 
@@ -312,10 +276,31 @@ Each is worded so that "yes" accepts the recommendation.
 1. **No company sign-in through an identity provider; an email-domain list and "Remove
    everywhere" instead?** You asked for company sign-in. This is the smaller thing that gives
    the same proof of a company mailbox.
-2. **Privacy is for the whole installation, not per chapter?**
-3. **A new installation says "member", asks for no year or major, and has no forum labels, so
-   alumni becomes one configuration among others?** Live installations are pinned to what they
-   show today.
-4. **Leave the chapter feed as it is?** The trial found that a company-wide event does not reach
-   an office's own feed. That is the north star's open gap for every kind of organisation, and
-   it deserves its own design, not a line in this one.
+2. **Add part 8, below, to this design?**
+
+### 8 · Other chapters' shared events in a chapter's "Upcoming events" (proposed, awaiting a yes)
+
+**Today.** A company all-hands organised in Tokyo and shared with all offices does not appear
+anywhere in the San Francisco office's community. A person must visit the global community to
+learn of it.
+
+Rules:
+
+1. **The "Upcoming events" list beside a chapter's feed also shows events that other chapters
+   shared with all**, each naming its chapter, after the chapter's own. At most three.
+2. **It respects the chapters a person turned off**, like every other list of shared content.
+3. **Posts are not included, and the feed itself is unchanged.** A chapter's feed still never
+   shows another chapter's posts. Mixing them in is the larger question: in a network of fifty
+   chapters it would bury the local group, which is the one thing "local first" protects.
+
+It reads through the existing `network_events` doorway, which the agent interface already uses
+for the same list. No database change.
+
+**Shown working when:** an event organised in one office and shared with all appears, with that
+office's name, in another office's "Upcoming events"; an office-only event does not. Journey:
+organise both in Bangalore, look from San Francisco.
+
+## Decided
+
+- 2026-12-18: no private mode in the platform; see part 1.
+- 2026-12-18: year and major are optional, configurable fields; a new installation has neither.
