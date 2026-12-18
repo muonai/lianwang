@@ -102,6 +102,7 @@ test("J2 the company names its own words and profile fields; a newcomer is asked
   const maya = await createOffice(browser, "sf", "Example Co San Francisco", "maya@example-co.test", async (card) => {
     // Asked for: the name and the one required field. Everything else is folded away.
     await expect(card.locator("input:visible")).toHaveCount(2);
+    await expect(card.page().getByRole("heading", { name: "Join Example Co San Francisco" })).toBeVisible();
     await proof(card.page(), "J2-join-form-asks-name-and-job-title");
     await card.getByLabel("Name").fill("Maya Lindqvist");
     await card.getByLabel("Job title").fill("Head of Design");

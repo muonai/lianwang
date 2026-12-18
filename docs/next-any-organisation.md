@@ -327,8 +327,8 @@ Not exercised: the database files against a real installation's data (covered on
 `tests/isolation/upgrade.test.ts`, on made-up rows); `npm run demo`; sending email through
 Resend; a phone-sized screen for the 400-entry zone list.
 
-Found while looking at the pictures and left alone: the English join page's heading reads
-"JoinExample Co San Francisco", with no space, and the console still says a new chapter is
+Found while looking at the pictures and fixed the same day: the English join page's heading
+read "JoinExample Co San Francisco", with no space, and the console said a new chapter is
 "admitted by the panel of representatives".
 
 

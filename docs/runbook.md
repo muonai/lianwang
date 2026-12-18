@@ -68,7 +68,7 @@ in the app changes. Keep three things in mind:
 
 ## Add a chapter
 
-1. The panel of chapter representatives agrees.
+1. Whoever decides for your organisation agrees.
 2. A platform admin creates it at `global.example.org/platform`. The person named as its first admin gets an invitation email.
 3. `infra/map-domain.sh <slug>.example.org`, and add the URL to `PRODUCTION_SITES`.
 
