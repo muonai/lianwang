@@ -111,10 +111,16 @@ The first visit is: email, a six-digit code typed on the same screen, then a sho
 There are no passwords. A newcomer lands in Say hello with a greeting drafted from their
 profile, ready to edit and post.
 
-The profile has a required name, plus admission year and major (required by default,
-configurable). Everything else sits in one folded section and is optional: tags, a short
-introduction, a LinkedIn or personal link, a WeChat ID. Those two are the only ways to be
-contacted. There is no messaging, and email addresses are never shown to other members.
+The profile has a required name, tags and a short introduction, plus the **fields the
+installation defined** in the platform console: up to six, each a short text or a link, each
+required or optional, each with a label in every interface language. A new installation has
+one optional link. The made-up alumni network asks for year of admission and major (required),
+a LinkedIn or personal link and a WeChat ID (optional). What an installation requires is the
+line under a person's name wherever people are listed; everything optional sits in one folded
+section of the form. A person's values are kept in `persons.fields`, keyed by the field's id,
+so renaming a field keeps them and removing one hides them. There is no messaging, and email
+addresses are never shown to other members: a link or a handle someone chose to add is the
+only way to reach them.
 
 A sign-in lasts 90 days and renews on every visit. One sign-in covers every chapter address
 under the same domain. A link opened while signed out returns to that page after sign-in.
@@ -132,7 +138,7 @@ visitor sees a short introduction, the member count, a sign-in button and how to
 | Forum | The general space. Posts can carry a label, be filtered, searched and marked resolved. | All chapters |
 | Interest groups | One post per group: what it is, who runs it, how to join. The post is the group's page. | All chapters |
 | Events | Events, organised by any member. | All chapters |
-| Members | The member list, searchable by name, year, major and tag, in this chapter or all. | All chapters' members |
+| Members | The member list, searchable by name, tag and the installation's short text fields, in this chapter or all. | All chapters' members |
 
 - **Posts**: Markdown and up to four photos, one level of replies. Authors edit their own text and photos and delete their own; admins pin and delete. The author gets one email when someone replies and can switch that off.
 - **Interest groups**: a group is its introduction post, created by any member. There is no group membership. A forum post can name one group, chosen in the post box or by posting from the group's page; it stays an ordinary forum post, shows the group as a link, and is listed on the group's page. Whoever started the group, and the chapter's admins, can change its name, introduction and pictures from Group settings (an admin's change is logged), can change who sees it in either direction, and can end it: its posts stay and it takes no new ones. In the global community a shared group lists its shared posts; members of other chapters reply but do not post into it.
@@ -187,7 +193,7 @@ admins are responsible for it.
 
 - The interface comes in English and Chinese; English is the default, and another language is one file. Each site uses **one language for everyone**, chosen by its admin. The network home's setting is the installation default.
 - **Only the interface is translated**: menus, buttons, labels, notices, emails, dates. Anything an admin or member can edit (pages, introductions, space names, posts, events, chapter names) is content and is shown exactly as written. Changing the language never rewrites content.
-- The platform admin can change what a **member**, a **chapter** and the **community** are called, in each language, and whether admission year and major are required, optional or hidden. This is what lets a club or society that is not an alumni network use the platform.
+- The platform admin can change what a **member**, a **chapter** and the **community** are called, in each language, and which profile fields are asked for. This is what lets a club or society that is not an alumni network use the platform.
 
 ## Part 2 · How it is built
 

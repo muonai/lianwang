@@ -106,7 +106,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
   }
   if (!personId) return { id: s.id, email: s.email, person: null };
   const [person] = await sql<Person[]>`
-    select id, email, name, admission_year, major, link_url, wechat_id, notify_replies, hidden_chapters, tags, intro_md from persons where id = ${personId}`;
+    select id, email, name, fields, notify_replies, hidden_chapters, tags, intro_md from persons where id = ${personId}`;
   return { id: s.id, email: s.email, person: person ?? null };
 });
 

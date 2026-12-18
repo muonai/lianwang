@@ -1,6 +1,7 @@
 // Read-side queries for the community. Every function takes a transaction that is
 // already inside the chapter's context (see withContext in db.ts).
 import type { Tx } from "./db";
+import { detailLine, type FieldValues, type ProfileField } from "./profile";
 import type { Audience, SpaceKind } from "./spaces";
 import { zoneName } from "./timezones";
 import { lang, locale, tr, timeZone } from "@/i18n";
@@ -37,7 +38,7 @@ export type EventCard = {
 };
 
 export type ReplyRow = { id: string; body_md: string; created_at: Date; author_id: string; author_name: string };
-export type MemberBrief = { id: string; name: string; admission_year: number | null; major: string | null };
+export type MemberBrief = { id: string; name: string; fields: FieldValues };
 
 export const MAX_IMAGES = 4;
 export const IMAGE_PATH = /^\/files\/[0-9a-f-]{36}\.(png|jpg|webp|gif)$/;
@@ -126,7 +127,7 @@ export async function listEvents(tx: Tx, chapterId: string, personId: string, op
 
 export async function newMembers(tx: Tx, chapterId: string, limit = 5): Promise<MemberBrief[]> {
   return [...(await tx<MemberBrief[]>`
-    select p.id, p.name, p.admission_year, p.major from memberships m join persons p on p.id = m.person_id
+    select p.id, p.name, p.fields from memberships m join persons p on p.id = m.person_id
     where m.chapter_id = ${chapterId} and m.status = 'active' order by m.joined_at desc limit ${limit}`)];
 }
 
@@ -194,16 +195,10 @@ export function eventDate(d: Date, zone: string) {
   };
 }
 
-/** The year someone joined the organisation, as a short tag beside their name. {1} is the last two digits, for languages that use them. */
-export const shortYear = (year: number) => tr("common.entered", [String(year)]);
-
-/** A short greeting drafted from the profile. The member edits it before posting. */
-export function helloDraft(p: { name: string; admission_year: number | null; major: string | null; intro_md: string }): string {
-  const year = p.admission_year ? shortYear(p.admission_year) : "";
-  const major = p.major ?? "";
-  const hello = year && major ? tr("community.hello_named_with_both", [p.name, year, major])
-    : year || major ? tr("community.hello_named_with_one", [p.name, year || major])
-    : tr("community.hi_everyone_i_m", [p.name]);
+/** A short greeting drafted from the profile: the name, and what this installation requires of everyone. The member edits it before posting. */
+export function helloDraft(p: { name: string; fields: FieldValues; intro_md: string }, defs: ProfileField[]): string {
+  const details = detailLine(p.fields, defs);
+  const hello = details ? tr("community.hello_named_with_one", [p.name, details]) : tr("community.hi_everyone_i_m", [p.name]);
   const intro = p.intro_md.trim();
   const closing = tr("community.glad_to_be_here");
   return intro ? tr("community.hello_draft_with_intro", [hello, intro, closing]) : tr("community.hello_draft", [hello, closing]);

@@ -1,0 +1,121 @@
+// A second kind of organisation, set up the way its operator would: an empty installation,
+// then only the platform console and the ordinary screens (docs/next-any-organisation.md).
+// A made-up company, Example Co, with offices instead of chapters and employees instead of alumni.
+import { test, expect, type Browser, type Page } from "@playwright/test";
+import { PORT, codeFor, lastMail, mark } from "./helpers";
+
+const CO_PORT = PORT + 1;
+const co = (name: string, path = "/") => `http://${name}.localhost:${CO_PORT}${path}`;
+const IT = "it@example-co.test";
+
+/** Every screen the journeys visit, as text, so the last test can look for words no setting could remove. */
+const seen: { where: string; text: string }[] = [];
+async function look(page: Page) {
+  seen.push({ where: page.url(), text: await page.locator("body").innerText() });
+}
+
+async function verifyEmail(page: Page, email: string) {
+  const skip = mark();
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("Code").fill(await codeFor(email, skip));
+  await page.getByLabel("Code").press("Enter");
+}
+
+const pages = new Map<string, Page>();
+/** A signed-in page for (person, site). Cookies are per site locally, so each pair signs in once. */
+async function signedIn(browser: Browser, name: string, email: string): Promise<Page> {
+  const key = `${name}:${email}`;
+  let page = pages.get(key);
+  if (!page) {
+    page = await (await browser.newContext({ locale: "en-US" })).newPage();
+    pages.set(key, page);
+    await page.goto(co(name, "/signin"));
+    await verifyEmail(page, email);
+    await expect(page).toHaveURL(/\/community(\?|$)/);
+  }
+  return page;
+}
+
+/** The platform admin creates an office; its first admin accepts the emailed invitation with the given profile. */
+async function createOffice(browser: Browser, slug: string, name: string, email: string, fill: (card: ReturnType<Page["getByTestId"]>) => Promise<void>): Promise<Page> {
+  const admin = await signedIn(browser, "hq", IT);
+  const since = mark();
+  await admin.goto(co("hq", "/platform"));
+  await admin.locator("#name").fill(name);
+  await admin.locator("#slug").fill(slug);
+  await admin.locator("#admin_email").fill(email);
+  await admin.getByRole("button", { name: "Create" }).click();
+  await expect(admin.getByRole("status")).toContainText(`Created ${name} (${slug}.localhost)`);
+  let link = "";
+  await expect.poll(() => (link = lastMail(email, since)?.text.match(/http:\/\/[\w.]+:\d+\/join\/[\w-]+/)?.[0] ?? "")).not.toBe("");
+  const page = await (await browser.newContext({ locale: "en-US" })).newPage();
+  pages.set(`${slug}:${email}`, page);
+  await page.goto(link);
+  await verifyEmail(page, email);
+  const card = page.getByTestId("profile-card");
+  await look(page);
+  await fill(card);
+  await card.getByRole("button", { name: "Join" }).click();
+  await expect(page).toHaveURL(/\/community\/s\/hello/);
+  return page;
+}
+
+test("J0 an empty installation: the first platform admin signs in and finds no offices yet", async ({ browser }) => {
+  const admin = await signedIn(browser, "hq", IT);
+  await admin.goto(co("hq", "/platform"));
+  await expect(admin.getByRole("heading", { name: "Platform", exact: true })).toBeVisible();
+  await expect(admin.getByTestId("chapters").getByRole("row")).toHaveCount(2); // the heading row and the network home
+  await look(admin);
+});
+
+test("J2 the company names its own words and profile fields; a newcomer is asked exactly those", async ({ browser }) => {
+  const admin = await signedIn(browser, "hq", IT);
+  await admin.goto(co("hq", "/platform"));
+  const form = admin.getByTestId("platform-settings");
+  for (const [id, word] of Object.entries({ en_member: "employee", en_members: "employees", en_chapter: "office", en_chapters: "offices", en_community: "workspace" })) await form.locator(`#${id}`).fill(word);
+  // A new installation has one optional field, a link. The company adds a required and an optional one.
+  const rows = form.getByTestId("profile-field-row");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0).locator('[name="pf_label_en_0"]')).toHaveValue("Link");
+  await rows.nth(1).locator('[name="pf_label_en_1"]').fill("Job title");
+  await rows.nth(1).locator('[name="pf_label_zh_1"]').fill("职位");
+  await rows.nth(1).locator('[name="pf_ask_1"]').selectOption("required");
+  await rows.nth(2).locator('[name="pf_label_en_2"]').fill("Team");
+  await form.getByRole("button").click();
+  await expect(admin.getByRole("status")).toHaveText("Platform settings saved.");
+  await expect(form.getByTestId("profile-field-row")).toHaveCount(5);
+  await look(admin);
+
+  const maya = await createOffice(browser, "sf", "Example Co San Francisco", "maya@example-co.test", async (card) => {
+    // Asked for: the name and the one required field. Everything else is folded away.
+    await expect(card.locator("input:visible")).toHaveCount(2);
+    await card.getByLabel("Name").fill("Maya Lindqvist");
+    await card.getByLabel("Job title").fill("Head of Design");
+    await card.getByTestId("optional-fields").locator("summary").click();
+    await card.getByLabel("Team").fill("Payments");
+    await card.getByLabel("Link").fill("https://example.com/maya");
+    await card.getByLabel(/^Tags/).fill("design systems, running");
+  });
+  await expect(maya.getByRole("status")).toHaveText("Welcome to Example Co San Francisco! Say hello to everyone.");
+  await expect(maya.getByTestId("composer").getByLabel("Text")).toHaveValue("Hi everyone, I'm Maya Lindqvist (Head of Design). Glad to be here!");
+  await look(maya);
+
+  // Found by an optional field; the required one is the line under the name.
+  await maya.goto(co("sf", "/community/members?q=payments"));
+  const item = maya.getByTestId("directory").getByRole("listitem");
+  await expect(item).toHaveCount(1);
+  await expect(item).toContainText("Maya Lindqvist");
+  await expect(item).toContainText("Head of Design");
+  await expect(item).toContainText("design systems");
+  await look(maya);
+  await item.getByRole("link", { name: "Maya Lindqvist" }).click();
+  await expect(maya.getByTestId("field-team")).toHaveText("Team: Payments");
+  await expect(maya.getByRole("link", { name: "Link", exact: true })).toHaveAttribute("href", "https://example.com/maya");
+  await look(maya);
+
+  // The export carries every field the installation defined.
+  const res = await maya.request.get(co("sf", "/admin/export"));
+  const me = (await res.json()).members.find((m: { name: string }) => m.name === "Maya Lindqvist");
+  expect(me.fields).toEqual({ job_title: "Head of Design", team: "Payments", link: "https://example.com/maya" });
+});

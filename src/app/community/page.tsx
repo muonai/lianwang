@@ -1,7 +1,9 @@
 import { tr } from "@/i18n";
 import { withContext } from "@/lib/db";
-import { ANNOUNCEMENT_DAYS, eventDate, listEvents, listGroups, listSpaces, shortYear, attachSources, listTopics, networkTopics, newMembers, type EventCard, type TopicCard } from "@/lib/community";
+import { ANNOUNCEMENT_DAYS, eventDate, listEvents, listGroups, listSpaces, attachSources, listTopics, networkTopics, newMembers, type EventCard, type TopicCard } from "@/lib/community";
 import { Avatar, Icon } from "@/components/ui";
+import { detailLine } from "@/lib/profile";
+import { getProfileFields } from "@/lib/language";
 import { Markdown } from "@/components/Markdown";
 import { Notice, flash } from "@/components/Notice";
 import { Composer } from "@/components/community/Composer";
@@ -27,6 +29,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<Rec
   const { chapter, person, isAdmin } = member;
   const { error, notice } = flash(sp);
   const view = await chapterView();
+  const defs = await getProfileFields();
   const data = await withContext({ chapterId: chapter.id, personId: person.id }, async (tx) => ({
     spaces: await listSpaces(tx, chapter.id),
     groups: await listGroups(tx, chapter.id),
@@ -107,7 +110,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<Rec
                 <Avatar id={m.id} name={m.name} size={34} />
                 <div className="min-w-0 leading-tight">
                   <a className="font-semibold" style={{ color: "var(--ink)" }} href={`/community/members/${m.id}`}>{m.name}</a>
-                  <div className="muted text-sm">{[m.admission_year ? shortYear(m.admission_year) : null, m.major].filter(Boolean).join(" ")}</div>
+                  <div className="muted text-sm">{detailLine(m.fields, defs)}</div>
                 </div>
               </li>
             ))}

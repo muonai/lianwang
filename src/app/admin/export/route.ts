@@ -18,7 +18,7 @@ export async function GET() {
       posts: await tx`select title, summary, external_url, body_md, published_at from posts where chapter_id = ${id} order by published_at`,
       events: await tx`select title, starts_at, location, luma_url, summary from events where chapter_id = ${id} order by starts_at`,
       members: await tx`
-        select p.name, p.email, p.admission_year, p.major, p.link_url, p.wechat_id, p.tags, p.intro_md, m.role, m.status, m.joined_at, i.name as invited_by
+        select p.name, p.email, p.fields, p.tags, p.intro_md, m.role, m.status, m.joined_at, i.name as invited_by
         from memberships m join persons p on p.id = m.person_id left join persons i on i.id = m.invited_by
         where m.chapter_id = ${id} order by m.joined_at`,
     };

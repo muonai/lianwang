@@ -1,4 +1,4 @@
-import { langOr, tr, lang, msg, wordsFor, wordsUsedBy, LANGS, type Word } from "@/i18n";
+import { langOr, tr, lang, msg, translator, wordsFor, wordsUsedBy, LANGS, type Word } from "@/i18n";
 import { getTr } from "@/i18n/server";
 import { notFound } from "next/navigation";
 import { db, withContext } from "@/lib/db";
@@ -11,6 +11,7 @@ import { reviewPrompt } from "@/lib/page-prompt";
 import { CopyButton } from "@/components/CopyButton";
 import { createChapterAction, savePlatformSettingsAction } from "./actions";
 import { getProfileFields, getSiteLanguage } from "@/lib/language";
+import { MAX_FIELDS, fieldLabel } from "@/lib/profile";
 
 export async function generateMetadata() {
   return { title: (await getTr())("common.platform"), robots: { index: false } };
@@ -173,15 +174,23 @@ export default async function Platform({ searchParams }: { searchParams: Promise
             </fieldset>
           );
         })}
-        <fieldset className="grid gap-3 sm:grid-cols-2">
-          <legend className="label">{tr("platform.asked_when_joining_the_name_is_always")}</legend>
-          {([["field_year", tr("common.year_of_admission"), fields.year], ["field_major", tr("common.major"), fields.major]] as const).map(([name, label, value]) => (
-            <div key={name}>
-              <label className="label" htmlFor={name}>{label}</label>
-              <select id={name} name={name} className="select" defaultValue={value}>
+        <fieldset className="grid gap-2" data-testid="profile-fields">
+          <legend className="label">{tr("platform.profile_fields_name_tags_and_introduction")}</legend>
+          {/* The fields it has, then empty rows up to the limit: a row with no label is not saved. */}
+          {[...fields, ...Array.from({ length: Math.min(2, MAX_FIELDS - fields.length) }, () => null)].map((f, i) => (
+            <div key={f?.id ?? `new${i}`} className="grid gap-2 grid-cols-2 sm:grid-cols-4" data-testid="profile-field-row">
+              <input type="hidden" name={`pf_id_${i}`} value={f?.id ?? ""} />
+              {LANGS.map((l) => (
+                <input key={l.id} name={`pf_label_${l.id}_${i}`} className="input" defaultValue={f ? fieldLabel(f, l.id, translator(l.id, terms)("ui.link")) : ""} maxLength={40} placeholder={tr("platform.field_label_in", [l.label])} aria-label={tr("platform.field_label_in", [l.label])} />
+              ))}
+              <select name={`pf_kind_${i}`} className="select" defaultValue={f?.kind ?? "text"} aria-label={tr("platform.field_kind")}>
+                <option value="text">{tr("platform.short_text")}</option>
+                <option value="link">{tr("ui.link")}</option>
+              </select>
+              <select name={`pf_ask_${i}`} className="select" defaultValue={f ? (f.required ? "required" : "optional") : "optional"} aria-label={tr("platform.asked")}>
                 <option value="required">{tr("platform.required")}</option>
                 <option value="optional">{tr("platform.optional")}</option>
-                <option value="hidden">{tr("platform.hidden")}</option>
+                {f && <option value="remove">{tr("platform.remove_this_field")}</option>}
               </select>
             </div>
           ))}

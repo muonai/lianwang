@@ -1,14 +1,16 @@
-import { tr, rich, list } from "@/i18n";
+import { tr, rich, list, lang } from "@/i18n";
 import { withContext } from "@/lib/db";
 import { listChapters } from "@/lib/tenant";
 import { Avatar } from "@/components/ui";
 import { Markdown } from "@/components/Markdown";
 import type { Chapter } from "@/lib/types";
+import { detailLine, fieldLabel, type FieldValues } from "@/lib/profile";
+import { getProfileFields } from "@/lib/language";
 
 // The member list and profile, used both inside the community and at /directory
 // (where members of other chapters and the network home reach it).
 
-type Row = { id: string; name: string; admission_year: number | null; major: string | null; link_url: string | null; tags: string[]; chapters: string[] };
+type Row = { id: string; name: string; fields: FieldValues; tags: string[]; chapters: string[] };
 type Who = { chapter: Chapter; personId: string; basePath: string };
 
 export async function MemberDirectory({ chapter, personId, basePath, sp }: Who & { sp: Record<string, string | undefined> }) {
@@ -19,16 +21,19 @@ export async function MemberDirectory({ chapter, personId, basePath, sp }: Who &
   const scopeId = picked?.id ?? (chapter.kind === "chapter" && sp.scope !== "all" ? chapter.id : null);
   const all = scopeId === null;
   const like = `%${q.replace(/[%_\\]/g, "\\$&")}%`;
-  const year = /^\d{4}$/.test(q) ? Number(q) : null;
+  const defs = await getProfileFields();
+  // Search looks in the short text fields this installation shows, never in one it removed.
+  const textIds = defs.filter((f) => f.kind === "text").map((f) => f.id);
   const rows = await withContext({ chapterId: chapter.id, personId }, (tx) =>
     tx<Row[]>`
-      select p.id, p.name, p.admission_year, p.major, p.link_url, p.tags, array_agg(d.chapter_id::text) as chapters
+      select p.id, p.name, p.fields, p.tags, array_agg(d.chapter_id::text) as chapters
       from directory_memberships() d join persons p on p.id = d.person_id
-      where (${q === ""} or p.name ilike ${like} or p.major ilike ${like} or p.admission_year = ${year}
+      where (${q === ""} or p.name ilike ${like}
+             or exists (select 1 from jsonb_each_text(p.fields) f where f.key = any(${textIds}) and f.value ilike ${like})
              or exists (select 1 from unnest(p.tags) t where t ilike ${like}))
       group by p.id
       having ${all} or bool_or(d.chapter_id = ${scopeId})
-      order by p.admission_year nulls last, p.name limit 300`,
+      order by p.name limit 300`,
   );
   const names = new Map(chapters.map((c) => [c.id, c.name]));
 
@@ -37,7 +42,7 @@ export async function MemberDirectory({ chapter, personId, basePath, sp }: Who &
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-2xl font-bold">{tr("common.members")}</h1>
         <form className="flex flex-wrap gap-2" action={basePath}>
-          <input name="q" className="input !w-56" placeholder={tr("ui.name_year_major_or_tag")} defaultValue={q} aria-label={tr("common.search")} />
+          <input name="q" className="input !w-56" placeholder={tr("ui.name_tag_or_any_detail")} defaultValue={q} aria-label={tr("common.search")} />
           <select name="scope" className="select !w-auto" defaultValue={picked?.slug ?? (all ? "all" : "this")} aria-label={tr("ui.scope")}>
             {chapter.kind === "chapter" && <option value="this">{tr("ui.this_chapter")}</option>}
             <option value="all">{tr("common.all_chapters")}</option>
@@ -54,7 +59,7 @@ export async function MemberDirectory({ chapter, personId, basePath, sp }: Who &
               <Avatar id={r.id} name={r.name} size={44} />
               <div className="min-w-0 leading-tight">
                 <a className="font-semibold text-lg" style={{ color: "var(--ink)" }} href={`${basePath}/${r.id}`}>{r.name}</a>
-                <div className="muted text-sm">{[r.admission_year ? tr("common.entered", [r.admission_year]) : null, r.major].filter(Boolean).join(" · ")}</div>
+                <div className="muted text-sm">{detailLine(r.fields, defs)}</div>
               </div>
             </div>
             {r.tags.length > 0 && <div className="mt-3 flex flex-wrap gap-1">{r.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>}
@@ -73,12 +78,15 @@ export async function MemberDirectory({ chapter, personId, basePath, sp }: Who &
 export async function MemberProfile({ chapter, personId, basePath, id }: Who & { id: string }) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const [row] = await withContext({ chapterId: chapter.id, personId }, (tx) =>
-    tx<{ name: string; admission_year: number | null; major: string | null; link_url: string | null; wechat_id: string | null; tags: string[]; intro_md: string; chapters: string[] }[]>`
-      select p.name, p.admission_year, p.major, p.link_url, p.wechat_id, p.tags, p.intro_md, array_agg(d.chapter_id::text) as chapters
+    tx<{ name: string; fields: FieldValues; tags: string[]; intro_md: string; chapters: string[] }[]>`
+      select p.name, p.fields, p.tags, p.intro_md, array_agg(d.chapter_id::text) as chapters
       from directory_memberships() d join persons p on p.id = d.person_id
       where p.id = ${id} group by p.id`,
   );
   if (!row) return null;
+  const defs = await getProfileFields();
+  // The required short fields are the line under the name; everything else a person filled in is listed below.
+  const extra = defs.filter((f) => row.fields[f.id] && (f.kind === "link" || !f.required));
   const names = new Map((await listChapters()).map((c) => [c.id, c.name]));
   return (
     <article className="max-w-2xl card grid gap-3">
@@ -86,14 +94,15 @@ export async function MemberProfile({ chapter, personId, basePath, id }: Who & {
         <Avatar id={id} name={row.name} size={64} />
         <div>
           <h1 className="text-2xl font-bold">{row.name}</h1>
-          <div className="muted">{[row.admission_year ? tr("common.entered", [row.admission_year]) : null, row.major].filter(Boolean).join(" · ")}</div>
+          <div className="muted">{detailLine(row.fields, defs)}</div>
         </div>
       </div>
       {row.tags.length > 0 && <div className="flex flex-wrap gap-1">{row.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>}
-      {(row.link_url || row.wechat_id) ? (
+      {extra.length > 0 ? (
         <div className="flex flex-wrap items-center gap-3">
-          {row.link_url && <a className="btn btn-sm" href={row.link_url} target="_blank" rel="noopener noreferrer nofollow">{/linkedin\.com/i.test(row.link_url) ? tr("ui.contact_on_linkedin") : tr("ui.visit_personal_site")}</a>}
-          {row.wechat_id && <span data-testid="wechat">{rich(tr, "ui.wechat_id_is", [<span className="font-semibold select-all">{row.wechat_id}</span>])}</span>}
+          {extra.map((f) => f.kind === "link"
+            ? <a key={f.id} className="btn btn-sm" href={row.fields[f.id]} target="_blank" rel="noopener noreferrer nofollow">{fieldLabel(f, lang(), tr("ui.link"))}</a>
+            : <span key={f.id} data-testid={`field-${f.id}`}>{rich(tr, "ui.field_is", [fieldLabel(f, lang(), tr("ui.link")), <span className="font-semibold select-all">{row.fields[f.id]}</span>])}</span>)}
         </div>
       ) : (
         <p className="muted text-sm">{tr("ui.this_member_has_not_left_a_way")}</p>

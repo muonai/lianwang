@@ -2,7 +2,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
-export const PORT = 3100;
+export const PORT = Number(process.env.E2E_PORT ?? 3100);
 export const site = (name: "bay" | "med" | "global" | string, path = "/") => `http://${name}.localhost:${PORT}${path}`;
 
 type Mail = { to: string; subject: string; text: string; at: string };

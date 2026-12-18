@@ -31,7 +31,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<Recor
         <h1 className="text-xl font-bold mb-4">{tr("common.my_profile")}</h1>
         <Notice error={error} notice={notice} />
         <form action={updateProfileAction} className="grid gap-3">
-          <ProfileFields value={{ name: person.name, admission_year: person.admission_year, major: person.major ?? "", tags: person.tags, intro_md: person.intro_md, link_url: person.link_url ?? "", wechat_id: person.wechat_id ?? "" }} />
+          <ProfileFields value={{ name: person.name, tags: person.tags, intro_md: person.intro_md, fields: person.fields }} />
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="notify_replies" defaultChecked={person.notify_replies} />{tr("me.email_me_when_someone_replies_to_my")}</label>
           <div><button className="btn" type="submit">{tr("common.save")}</button></div>
         </form>

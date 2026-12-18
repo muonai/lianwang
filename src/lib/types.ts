@@ -11,8 +11,8 @@ export type ChapterSettings = {
   language?: string;
   /** Network home only: what this installation calls a member, a chapter and the community. */
   terms?: unknown;
-  /** Network home only: whether the two profile fields are required, optional or hidden. */
-  profileFields?: { year?: string; major?: string };
+  /** Network home only: the profile fields this installation defined (src/lib/profile.ts). */
+  profileFields?: unknown;
   /** The network home's introduction paragraph. */
   intro?: string;
 };
@@ -34,10 +34,7 @@ export type Person = {
   id: string;
   email: string;
   name: string;
-  admission_year: number | null;
-  major: string | null;
-  link_url: string | null;
-  wechat_id: string | null;
+  fields: Record<string, string>;
   notify_replies: boolean;
   /** Chapters this person turned off in the global community. Empty means all are shown. */
   hidden_chapters: string[];

@@ -5,6 +5,7 @@ import { cache } from "react";
 import { getChapter, listChapters } from "./tenant";
 import { langOr, setLanguage, termsOr, type Lang, type Terms } from "@/i18n";
 import { timeZoneOr } from "./timezones";
+import { fieldsOr, type ProfileField } from "./profile";
 
 export const getSiteLanguage = cache(async (): Promise<{ lang: Lang; terms: Terms }> => {
   const chapter = await getChapter();
@@ -15,15 +16,8 @@ export const getSiteLanguage = cache(async (): Promise<{ lang: Lang; terms: Term
   return { lang, terms };
 });
 
-export type FieldMode = "required" | "optional" | "hidden";
-const modeOr = (v: unknown, d: FieldMode): FieldMode => (v === "required" || v === "optional" || v === "hidden" ? v : d);
-
-/**
- * Whether the two profile fields beyond the name are asked for. An alumni
- * network requires both; another kind of organisation can make them optional or hide them.
- */
-export const getProfileFields = cache(async (): Promise<{ year: FieldMode; major: FieldMode }> => {
+/** The profile fields this installation defined, beyond the name, tags and introduction everyone has. */
+export const getProfileFields = cache(async (): Promise<ProfileField[]> => {
   const network = (await listChapters()).find((c) => c.kind === "network");
-  const f = network?.settings.profileFields;
-  return { year: modeOr(f?.year, "required"), major: modeOr(f?.major, "required") };
+  return fieldsOr(network?.settings.profileFields);
 });

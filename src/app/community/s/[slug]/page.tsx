@@ -4,6 +4,7 @@ import { withContext } from "@/lib/db";
 import { attachSources, helloDraft, likePattern, listEvents, listSpaces, listGroups, listTopics } from "@/lib/community";
 import { TOPIC_LABELS, isLabel, labelKey } from "@/lib/spaces";
 import { Avatar } from "@/components/ui";
+import { getProfileFields } from "@/lib/language";
 import { Markdown } from "@/components/Markdown";
 import { Notice, flash } from "@/components/Notice";
 import { Composer } from "@/components/community/Composer";
@@ -86,7 +87,7 @@ export default async function SpacePage({ params, searchParams }: Props) {
                   avatar={<Avatar id={person.id} name={person.name} size={36} />}
                   spaces={composerSpaces([space], isAdmin, data.groups)}
                   startOpen={sp.compose === "hello"}
-                  initialBody={sp.compose === "hello" ? helloDraft(person) : undefined}
+                  initialBody={sp.compose === "hello" ? helloDraft(person, await getProfileFields()) : undefined}
                 />
               )}
               {space.slug === "forum" && (

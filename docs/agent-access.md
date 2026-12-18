@@ -29,7 +29,7 @@ Level 3 is for **members and admins alike**. Two examples:
    A member's agent can never do what only an admin may.
 3. **It prepares; a person sends.** Nothing an agent writes is visible to anyone else until its
    person has opened it and sent it themselves. No exceptions, not even "I'm going" to an event.
-4. **It never sees contact details.** No email addresses, no WeChat IDs, no member list.
+4. **It never sees contact details.** No email addresses, no profile fields, no member list.
 5. **A connection lasts 7 days at most.** The database itself refuses a longer one. The person
    renews it with one tap, and can end it at any time.
 6. **Connecting and ending are logged** in the chapter's audit log.
