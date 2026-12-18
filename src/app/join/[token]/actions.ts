@@ -44,8 +44,9 @@ export async function joinConfirmAction(form: FormData) {
   if (!ctx?.session) redirect(base);
   const { chapter, session } = ctx;
   const existing = session.person;
-  const profile = profileFromForm(form);
-  if (!existing && profileIncomplete(profile, await getProfileFields())) {
+  const defs = await getProfileFields();
+  const profile = profileFromForm(form, defs);
+  if (!existing && profileIncomplete(profile, defs)) {
     redirect(withQuery(base, { error: tr("common.fill_in_every_required_field") }));
   }
 
@@ -57,9 +58,8 @@ export async function joinConfirmAction(form: FormData) {
     let personId = existing?.id;
     if (!personId) {
       const [p] = await tx<{ id: string }[]>`
-        insert into persons (email, name, admission_year, major, link_url, wechat_id, tags, intro_md)
-        values (${session.email}, ${profile.name}, ${profile.admission_year}, ${profile.major || null},
-                ${profile.link_url || null}, ${profile.wechat_id || null}, ${profile.tags}, ${profile.intro_md})
+        insert into persons (email, name, fields, tags, intro_md)
+        values (${session.email}, ${profile.name}, ${tx.json(profile.fields)}, ${profile.tags}, ${profile.intro_md})
         on conflict (email) do update set updated_at = now() returning id`;
       personId = p.id;
     }

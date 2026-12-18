@@ -113,6 +113,22 @@ Profile fields                                   (name, tags and introduction ar
   [ Add a field ]                                           [ Save ]
 ```
 
+Corrections made while building (2026-12-18):
+
+- **What an installation requires is the line under a name** in lists ("Head of Design",
+  "2008 · Computer Science"); optional fields show on the person's own page. This keeps a chat
+  handle out of every list. The greeting uses the same line.
+- **The alumni tests' expectations changed in three places**, all wording: the drafted greeting
+  ("我是张三（2008 · 计算机科学）" where it said "我是2008级计算机科学的张三"), the link button (now the
+  field's label) and the field ids in the form. The Measure above said "unchanged"; these are the
+  exceptions.
+- **One database file per slice**, not one for the whole work, so a slice can be released alone:
+  this slice is `0009_profile_fields.sql`.
+- **Removing a field and adding it again makes a new field**; values typed under the old one do
+  not come back. Rename the label instead.
+- The browser tests take their port from `E2E_PORT` when another program holds 3100, and
+  start a second, empty installation on the next port for `company.spec.ts`.
+
 **Shown working when:** the platform admin adds "Job title" (required) and "Team"; a newcomer's
 join form asks for the name and Job title, with Team under More; the member list finds that
 person by their team; the export has a column for each field. Journey J2. And: the alumni
@@ -273,7 +289,7 @@ One new file, `db/schema/0009_any_organisation.sql`. Additive only.
 Each slice is one pull request that works without the next.
 
 1. ✅ **Two bugs** (part 7). Code written 2026-12-18. Independent, and they affect live sites today.
-2. **Profile fields** (part 2), with J0 and J2 as the start of `company.spec.ts`. The riskiest
+2. ✅ **Profile fields** (part 2), code written 2026-12-18, with J0 and J2 as the start of `company.spec.ts`. The riskiest
    slice: it touches the most screens and carries the database change for live data. The
    old-shape test is written first.
 3. **Remove everywhere** (part 3).

@@ -355,7 +355,7 @@ export async function requestJoinAction() {
     await sendEmail({
       to,
       subject: tr("community.applied_to_join", [person.name, ctx.chapter.name]),
-      text: tr("community.is_already_a_member_of_another_chapter", [person.name, person.admission_year ?? "?", person.major ?? "", ctx.chapter.name]),
+      text: tr("community.is_already_a_member_of_another_chapter", [person.name, ctx.chapter.name]),
     }).catch(() => {});
   }
   redirect(withQuery("/community", { notice: tr("community.application_submitted_you_will_get_in_once") }));

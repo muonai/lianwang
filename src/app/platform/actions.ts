@@ -1,5 +1,6 @@
 "use server";
 import { getTr } from "@/i18n/server";
+import { MAX_FIELDS, fieldsOr } from "@/lib/profile";
 import { redirect } from "@/lib/action";
 import { db, withContext } from "@/lib/db";
 import { getContext, normalizeEmail } from "@/lib/auth";
@@ -94,11 +95,23 @@ export async function savePlatformSettingsAction(form: FormData) {
   const admin = ctx?.session?.person;
   if (!ctx || !admin || ctx.chapter.kind !== "network" || !can(ctx.viewer, "platform.manage")) redirect("/");
   const word = (k: string) => str(form, k, 30);
-  const mode = (k: string) => (["required", "optional", "hidden"].includes(String(form.get(k))) ? String(form.get(k)) : "required");
+  // One row per field. A row keeps its id, so the values people already typed stay attached; a new row gets a fresh one.
+  const taken = new Set(Array.from({ length: MAX_FIELDS + 2 }, (_, i) => str(form, `pf_id_${i}`, 30)).filter(Boolean));
+  const newId = (label: Record<string, string>) => {
+    // Named after its first label where that makes a usable id ("Job title" -> job_title), so an export reads well.
+    const named = (Object.values(label).find(Boolean) ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 30);
+    const id = /^[a-z]/.test(named) && !taken.has(named) ? named : `f${crypto.randomUUID().slice(0, 8)}`;
+    taken.add(id);
+    return id;
+  };
+  const rows = Array.from({ length: MAX_FIELDS + 2 }, (_, i) => {
+    const label = Object.fromEntries(LANGS.map((l) => [l.id, str(form, `pf_label_${l.id}_${i}`, 40)]));
+    return { id: str(form, `pf_id_${i}`, 30), label, kind: form.get(`pf_kind_${i}`), required: form.get(`pf_ask_${i}`) === "required", remove: form.get(`pf_ask_${i}`) === "remove" };
+  }).filter((r) => !r.remove && Object.values(r.label).some(Boolean)).map((r) => ({ ...r, id: r.id || newId(r.label) }));
   const settings = {
     language: langOr(form.get("language")),
     terms: termsOr(Object.fromEntries(LANGS.map((l) => [l.id, Object.fromEntries(WORDS.map((w) => [w, word(`${l.id}_${w}`)]))]))),
-    profileFields: { year: mode("field_year"), major: mode("field_major") },
+    profileFields: fieldsOr(rows),
     intro: str(form, "intro", 500),
   };
   await withContext({ chapterId: ctx.chapter.id, personId: admin.id }, async (tx) => {

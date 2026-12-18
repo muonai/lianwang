@@ -84,7 +84,7 @@ docs/            design.md (how it works; update it with every behavior change),
   `useTr()`. Never build a sentence by joining translated pieces; use `{0}` values
   (`rich(tr, key, [<a>…</a>])` when a value is a link, `list(names)` to join names). Code never tests which language is in use.
 - Each site has one language (`settings.language`); the network home's is the default. The words
-  for member, chapter and community, and whether year and major are asked for, are installation
+  for member, chapter and community, and the profile fields beyond the name (`src/lib/profile.ts`), are installation
   settings on the network home (`src/lib/language.ts`). In every locale file write `{member}`,
   `{chapters}`, `{community}` and so on instead of the words themselves.
 - What is stored or appears in an address is a code, never a word in some language: forum labels

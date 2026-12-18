@@ -2,7 +2,7 @@
 // editing, the invitation and joining flow, a second membership,
 // the directory, and the platform console.
 import { expect, test, type Page } from "@playwright/test";
-import { lastMail, mark, signedIn, site, verifyEmail } from "./helpers";
+import { PORT, lastMail, mark, signedIn, site, verifyEmail } from "./helpers";
 
 const ADMIN = "admin@example.org"; // platform admin and an admin of 示例大学湾区校友会
 const MED_ADMIN = "med-admin@example.org"; // an admin of 示例大学医学院湾区校友会
@@ -20,7 +20,7 @@ test("each address serves its own site", async ({ page }) => {
   await expect(body(page).getByText("成立于2008年")).toBeVisible();
 
   // The bare domain shows the same site as the bay subdomain.
-  await page.goto("http://localhost:3100/理事会成员");
+  await page.goto(`http://localhost:${PORT}/理事会成员`);
   await expect(page).toHaveTitle("理事会成员 - 示例大学湾区校友会");
   await expect(body(page).getByTestId("leaders").getByRole("listitem")).toHaveCount(4);
 
@@ -158,7 +158,7 @@ test("an admin keeps the site's pictures in one place: upload several, copy an a
   const emblem = grid.getByRole("listitem").filter({ hasText: "emblem.png" });
   await emblem.getByRole("button", { name: "复制地址" }).click();
   const address = await admin.evaluate(() => navigator.clipboard.readText());
-  expect(address).toMatch(/^http:\/\/bay\.localhost:3100\/files\/[0-9a-f-]{36}\.png$/);
+  expect(address).toMatch(/^http:\/\/bay\.localhost:\d+\/files\/[0-9a-f-]{36}\.png$/);
   expect(await admin.evaluate(async (url) => (await fetch(url)).headers.get("content-type"), address)).toBe("image/png");
 
   // The page editor offers the same pictures and puts them into the instructions for the assistant.
@@ -330,7 +330,7 @@ test("a member generates an invitation link", async ({ browser }) => {
   await admin.goto(site("bay", "/me/invite"));
   await admin.getByRole("button", { name: "生成邀请链接" }).click();
   inviteLink = (await admin.getByTestId("invite-link").innerText()).trim();
-  expect(inviteLink).toMatch(/^http:\/\/bay\.localhost:3100\/join\/[\w-]+$/);
+  expect(inviteLink).toMatch(/^http:\/\/bay\.localhost:\d+\/join\/[\w-]+$/);
 });
 
 test("a newcomer joins by link: email code, a three-field form, done", async ({ browser }) => {
@@ -356,7 +356,7 @@ test("a newcomer joins by link: email code, a three-field form, done", async ({ 
   await expect(page).toHaveURL(/\/community\/s\/hello/);
   await expect(page.getByRole("status")).toHaveText("欢迎加入示例大学湾区校友会！跟大家打个招呼吧。");
   const composer = page.getByTestId("composer");
-  await expect(composer.getByLabel("正文")).toHaveValue("大家好，我是2008级计算机科学的张三。很高兴加入校友社区，请多关照！");
+  await expect(composer.getByLabel("正文")).toHaveValue("大家好，我是张三（2008 · 计算机科学）。很高兴加入校友社区，请多关照！");
   await composer.getByLabel("正文").fill("大家好，我是2008级计算机科学的张三，刚搬到湾区，请多关照！");
   await composer.getByRole("button", { name: "发布" }).click();
   await expect(page.getByTestId("topic")).toContainText("刚搬到湾区");
@@ -366,7 +366,7 @@ test("a newcomer joins by link: email code, a three-field form, done", async ({ 
   // An optional WeChat ID, for members who want to be reachable that way.
   const more = page.getByTestId("optional-fields");
   await expect(more).not.toHaveAttribute("open", ""); // folded by default, even when partly filled
-  await expect(more.locator("summary")).toContainText("已填写链接");
+  await expect(more.locator("summary")).toContainText("已填写LinkedIn 或个人主页");
   await more.locator("summary").click();
   await more.getByLabel("微信号").fill("zhangsan_08");
   await page.getByRole("button", { name: "保存" }).click();
@@ -382,7 +382,7 @@ test("the admin sees the new member and who invited them", async ({ browser }) =
   const admin = await signedIn(browser, "bay", ADMIN);
   await admin.goto(site("bay", "/admin/members"));
   const row = admin.getByTestId("members").getByRole("row", { name: /张三/ });
-  await expect(row).toContainText("2008级 · 计算机科学");
+  await expect(row).toContainText("2008 · 计算机科学");
   await expect(row).toContainText("平台管理员");
 });
 
@@ -431,8 +431,8 @@ test("the member list searches within a chapter and across chapters", async ({ b
   await admin.getByTestId("directory").getByRole("link", { name: "张三" }).click();
   await expect(admin.getByRole("heading", { name: "张三" })).toBeVisible();
   // The only way to reach someone is the link they chose to add. There is no message button.
-  await expect(admin.getByRole("link", { name: "访问个人主页" })).toHaveAttribute("href", "https://example.com/zhangsan");
-  await expect(admin.getByTestId("wechat")).toHaveText("微信号：zhangsan_08");
+  await expect(admin.getByRole("link", { name: "LinkedIn 或个人主页" })).toHaveAttribute("href", "https://example.com/zhangsan");
+  await expect(admin.getByTestId("field-wechat")).toHaveText("微信号：zhangsan_08");
   await expect(admin.getByText(NEWCOMER)).toHaveCount(0); // email addresses are never shown to other members
 });
 
@@ -566,7 +566,7 @@ test("a post can be labelled, found by filter and search, answered by email, and
   await expect(admin.getByTestId("replies")).toContainText("我室友正好要搬走");
   const mail = lastMail(NEWCOMER, before);
   expect(mail?.subject).toBe("平台管理员 回复了「求租 Sunnyvale 单间，二月入住」");
-  expect(mail?.text).toMatch(/http:\/\/global\.localhost:3100\/community\/t\/[0-9a-f-]{36}/); // shared with all chapters
+  expect(mail?.text).toMatch(/http:\/\/global\.localhost:\d+\/community\/t\/[0-9a-f-]{36}/); // shared with all chapters
   expect(lastMail(ADMIN, before)).toBeUndefined();
 
   // The author marks it done.
@@ -654,8 +654,8 @@ test("every chapter site links to the network in its footer", async ({ page }) =
   await page.goto(site("bay"));
   const line = page.getByTestId("network-line");
   await expect(line).toHaveText("各地校友会 · 全球校友社区");
-  await expect(line.getByRole("link", { name: "各地校友会" })).toHaveAttribute("href", "http://global.localhost:3100/");
-  await expect(line.getByRole("link", { name: "全球校友社区" })).toHaveAttribute("href", "http://global.localhost:3100/community");
+  await expect(line.getByRole("link", { name: "各地校友会" })).toHaveAttribute("href", `http://global.localhost:${PORT}/`);
+  await expect(line.getByRole("link", { name: "全球校友社区" })).toHaveAttribute("href", `http://global.localhost:${PORT}/community`);
   await page.goto(site("global"));
   await expect(page.getByTestId("network-line")).toHaveCount(0);
 });
@@ -845,7 +845,7 @@ test("the global community gathers what chapters shared, and only that", async (
   // Its photo was uploaded in 湾区 and still loads here, on another site.
   await expect(shared.getByRole("img", { name: "帖子照片" })).toHaveJSProperty("naturalWidth", 1);
   await expect(medAdmin.getByText("年度预算")).toHaveCount(0);
-  await expect(medAdmin.getByTestId("where-to-post").getByRole("link", { name: "去示例大学医学院湾区校友会" })).toHaveAttribute("href", "http://med.localhost:3100/community");
+  await expect(medAdmin.getByTestId("where-to-post").getByRole("link", { name: "去示例大学医学院湾区校友会" })).toHaveAttribute("href", `http://med.localhost:${PORT}/community`);
 
   // Public events from every chapter are listed; a members-only one is not.
   await medAdmin.goto(site("global", "/community/s/events"));
@@ -907,7 +907,7 @@ test("a member forwards another chapter's post and event into their own chapter"
   const embed = forward.getByTestId("forwarded");
   await expect(embed).toContainText("转发自 示例大学湾区校友会 · 平台管理员");
   await expect(embed).toContainText("周末金门公园野餐，有人一起吗");
-  await expect(embed).toHaveAttribute("href", /^http:\/\/global\.localhost:3100\/community\/t\//);
+  await expect(embed).toHaveAttribute("href", /^http:\/\/global\.localhost:\d+\/community\/t\//);
 
   // The forward is local: the global feed still has the original once, and no copy.
   await medAdmin.goto(site("global", "/community"));
@@ -997,7 +997,7 @@ test("a batch invitation sends one single-use, email-bound link per person", asy
   await expect(admin.getByRole("status")).toHaveText("已发出 2 封邀请，跳过 1 位已是成员的校友。");
 
   const mail = lastMail("lisi@example.org", since);
-  const link = mail?.text.match(/http:\/\/bay\.localhost:3100\/join\/[\w-]+/)?.[0] ?? "";
+  const link = mail?.text.match(/http:\/\/bay\.localhost:\d+\/join\/[\w-]+/)?.[0] ?? "";
   expect(link).not.toBe("");
 
   // Someone else cannot use 李四's link.
@@ -1025,7 +1025,7 @@ test("the platform admin creates a chapter, which is live at its own address", a
   await expect(page).toHaveTitle("示例大学纽约校友会");
 
   // The emailed invitation makes them the new chapter's first admin.
-  const link = lastMail("nyc-owner@example.org", since)?.text.match(/http:\/\/nyc\.localhost:3100\/join\/[\w-]+/)?.[0] ?? "";
+  const link = lastMail("nyc-owner@example.org", since)?.text.match(/http:\/\/nyc\.localhost:\d+\/join\/[\w-]+/)?.[0] ?? "";
   expect(link).not.toBe("");
   await page.goto(link);
   await verifyEmail(page, "nyc-owner@example.org");
@@ -1091,7 +1091,7 @@ test("an admin makes one invitation link for a whole WeChat group", async ({ bro
   await admin.getByLabel("人数上限").fill("500");
   await admin.getByRole("button", { name: "生成链接" }).click();
   const link = (await admin.getByTestId("group-link").innerText()).trim();
-  expect(link).toMatch(/^http:\/\/bay\.localhost:3100\/join\/[\w-]+$/);
+  expect(link).toMatch(/^http:\/\/bay\.localhost:\d+\/join\/[\w-]+$/);
   await expect(admin.getByRole("row").filter({ hasText: "湾区校友一群" })).toContainText("0 / 500");
 
   const ctx = await browser.newContext({ locale: "zh-CN" });
@@ -1184,11 +1184,11 @@ test("the platform admin renames members, chapters and the community, and choose
     await form.locator("#zh_member").fill(member);
     await form.locator("#zh_chapter").fill(chapter);
     await form.locator("#zh_community").fill(community);
-    await form.locator("#field_major").selectOption(major);
+    await form.locator('[name="pf_ask_1"]').selectOption(major); // the second field is the major
     await form.getByRole("button").click();
     await expect(admin.getByRole("status")).toHaveText("平台设置已保存。");
   };
-  await save("会员", "分会", "会员社区", "hidden");
+  await save("会员", "分会", "会员社区", "optional");
 
   const member = await signedIn(browser, "bay", ADMIN);
   await member.goto(site("bay", "/"));
@@ -1198,12 +1198,14 @@ test("the platform admin renames members, chapters and the community, and choose
   await expect(member.getByRole("banner")).toContainText("示例大学湾区校友会");
   await member.goto(site("bay", "/me"));
   await expect(member.getByLabel("姓名")).toBeVisible();
-  await expect(member.locator("#admission_year")).toBeVisible();
-  await expect(member.locator("#major")).toHaveCount(0);
+  await expect(member.locator("#field_year")).toBeVisible();
+  // No longer required, so it moves in with the optional fields.
+  await expect(member.getByTestId("optional-fields").locator("#field_major")).toHaveCount(1);
 
   await save("校友", "校友会", "校友社区", "required");
   await member.goto(site("bay", "/me"));
-  await expect(member.locator("#major")).toBeVisible();
+  await expect(member.locator("#field_major")).toBeVisible();
+  await expect(member.getByTestId("optional-fields").locator("#field_major")).toHaveCount(0);
   await expect(member.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "校友社区" })).toBeVisible();
 });
 
@@ -1446,7 +1448,7 @@ async function connect(p: Page, where: string, name: string, canPrepare: boolean
   if (canPrepare) await p.getByLabel("也允许它替我准备帖子、回复和活动（都要我确认后才会发出）").check();
   await p.getByRole("button", { name: "新建连接" }).click();
   const link = await p.getByTestId("agent-link").locator("code").innerText();
-  expect(link).toMatch(new RegExp(`^http://${where}\\.localhost:3100/agent/[A-Za-z0-9_-]{20,}$`));
+  expect(link).toMatch(new RegExp(`^http://${where}\\.localhost:\\d+/agent/[A-Za-z0-9_-]{20,}$`));
   return link;
 }
 

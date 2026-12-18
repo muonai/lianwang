@@ -2,22 +2,25 @@ import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { tr, locale, list } from "@/i18n";
 import { withContext } from "@/lib/db";
 import { requireCan } from "@/lib/guard";
+import { detailLine } from "@/lib/profile";
+import { getProfileFields } from "@/lib/language";
 import { invitationState, STATE_LABEL, type Invitation } from "@/lib/invitations";
 import { getHost, urlOn } from "@/lib/tenant";
 import { Notice, flash } from "@/components/Notice";
 import { createGroupInviteAction, decideJoinRequestAction, previewInvitesAction, removeMemberAction, revokeInvitationAction, sendBatchInvitesAction, setMutedAction, setRoleAction } from "../actions";
 
-type MemberRow = { person_id: string; name: string; admission_year: number | null; major: string | null; role: string; joined_at: Date; inviter: string | null; muted: boolean };
+type MemberRow = { person_id: string; name: string; fields: Record<string, string>; role: string; joined_at: Date; inviter: string | null; muted: boolean };
 
 export default async function AdminMembers({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const { chapter, person } = await requireCan("members.manage", "/admin/members");
   const { error, notice } = flash(sp);
+  const defs = await getProfileFields();
   const groupLink = sp.token && /^[A-Za-z0-9_-]{10,80}$/.test(sp.token) ? urlOn(await getHost(), `/join/${sp.token}`) : null;
   const previewId = sp.preview && /^[0-9a-f-]{36}$/i.test(sp.preview) ? sp.preview : null;
   const { members, invitations, preview, requests } = await withContext({ chapterId: chapter.id, personId: person.id }, async (tx) => ({
-    requests: [...(await tx<{ person_id: string; name: string; admission_year: number | null; major: string | null; chapters: string[] }[]>`
-      select m.person_id, p.name, p.admission_year, p.major,
+    requests: [...(await tx<{ person_id: string; name: string; fields: Record<string, string>; chapters: string[] }[]>`
+      select m.person_id, p.name, p.fields,
              array(select c.name from directory_memberships() d join chapters c on c.id = d.chapter_id where d.person_id = m.person_id) as chapters
       from memberships m join persons p on p.id = m.person_id
       where m.chapter_id = ${chapter.id} and m.status = 'pending' order by m.joined_at`)],
@@ -26,7 +29,7 @@ export default async function AdminMembers({ searchParams }: { searchParams: Pro
           select output from drafts where chapter_id = ${chapter.id} and id = ${previewId} and kind = 'invite_list' and status = 'drafted'`)[0]?.output ?? null)
       : null,
     members: [...(await tx<MemberRow[]>`
-      select m.person_id, p.name, p.admission_year, p.major, m.role, m.joined_at, i.name as inviter, m.muted_at is not null as muted
+      select m.person_id, p.name, p.fields, m.role, m.joined_at, i.name as inviter, m.muted_at is not null as muted
       from memberships m join persons p on p.id = m.person_id left join persons i on i.id = m.invited_by
       where m.chapter_id = ${chapter.id} and m.status = 'active' order by m.joined_at desc`)],
     invitations: [...(await tx<(Invitation & { creator: string | null })[]>`
@@ -45,12 +48,12 @@ export default async function AdminMembers({ searchParams }: { searchParams: Pro
           <h2 className="font-bold mb-2">{tr("admin.applications_to_join_count", [String(requests.length)])}</h2>
           <p className="muted text-sm mb-3">{tr("admin.these_people_are_already_members_of_another")}</p>
           <table className="grid-table">
-            <thead><tr><th>{tr("common.name")}</th><th>{tr("admin.year_major")}</th><th>{tr("admin.member_of")}</th><th></th></tr></thead>
+            <thead><tr><th>{tr("common.name")}</th><th>{tr("admin.details")}</th><th>{tr("admin.member_of")}</th><th></th></tr></thead>
             <tbody>
               {requests.map((r) => (
                 <tr key={r.person_id}>
                   <td className="font-semibold"><a href={`/directory/${r.person_id}`}>{r.name}</a></td>
-                  <td>{[r.admission_year ? tr("common.entered", [r.admission_year]) : null, r.major].filter(Boolean).join(" · ")}</td>
+                  <td>{detailLine(r.fields, defs)}</td>
                   <td>{list(r.chapters)}</td>
                   <td>
                     <div className="flex gap-2">
@@ -108,12 +111,12 @@ export default async function AdminMembers({ searchParams }: { searchParams: Pro
       <section className="card overflow-x-auto">
         <h2 className="font-bold mb-2">{tr("admin.members_count", [String(members.length)])}</h2>
         <table className="grid-table" data-testid="members">
-          <thead><tr><th>{tr("common.name")}</th><th>{tr("admin.year_major")}</th><th>{tr("admin.invited_by")}</th><th>{tr("admin.joined")}</th><th>{tr("admin.role")}</th><th></th></tr></thead>
+          <thead><tr><th>{tr("common.name")}</th><th>{tr("admin.details")}</th><th>{tr("admin.invited_by")}</th><th>{tr("admin.joined")}</th><th>{tr("admin.role")}</th><th></th></tr></thead>
           <tbody>
             {members.map((m) => (
               <tr key={m.person_id}>
                 <td className="font-semibold"><a href={`/directory/${m.person_id}`}>{m.name}</a>{m.muted && <span className="text-xs font-normal ml-2 px-2 py-0.5 rounded-full border" style={{ borderColor: "var(--line)" }} data-testid="muted">{tr("admin.muted")}</span>}</td>
-                <td>{[m.admission_year ? tr("common.entered", [m.admission_year]) : null, m.major].filter(Boolean).join(" · ")}</td>
+                <td>{detailLine(m.fields, defs)}</td>
                 <td>{m.inviter ?? (m.role === "admin" ? "—" : tr("admin.applied_approved_by_an_admin"))}</td>
                 <td className="whitespace-nowrap">{m.joined_at.toLocaleDateString(locale())}</td>
                 <td>{m.role === "admin" ? tr("common.admin_2") : tr("common.members")}</td>

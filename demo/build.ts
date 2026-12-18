@@ -97,8 +97,8 @@ async function build(adminUrl: string) {
       for (const [i, p] of PEOPLE.entries()) {
         const key = p.email.split("@")[0];
         const [{ id }] = await tx<{ id: string }[]>`
-          insert into persons (email, name, admission_year, major, tags, intro_md, link_url, wechat_id, created_at)
-          values (${p.email}, ${p.name}, ${p.year}, ${p.major}, ${p.tags}, ${p.intro}, ${p.link ?? null}, ${p.wechat ?? null}, now() - ${`${40 - i} days`}::interval)
+          insert into persons (email, name, fields, tags, intro_md, created_at)
+          values (${p.email}, ${p.name}, ${tx.json({ year: String(p.year), major: p.major, ...(p.link ? { link: p.link } : {}), ...(p.wechat ? { wechat: p.wechat } : {}) })}, ${p.tags}, ${p.intro}, now() - ${`${40 - i} days`}::interval)
           returning id`;
         who[key] = id;
         for (const [slug, role] of p.in) {

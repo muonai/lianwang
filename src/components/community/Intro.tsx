@@ -33,7 +33,7 @@ export async function CommunityIntro({ ctx }: { ctx: RequestContext }) {
   const points: [string, string, string][] = isNetwork ? [
     ["posts", tr("community.what_members_share"), tr("community.posts_that_members_of_every_chapter_shared")],
     ["events", tr("community.events_everywhere"), tr("community.travelling_or_moving_see_what_the_local")],
-    ["members", tr("common.member_directory"), tr("community.find_members_everywhere_by_year_and_major")],
+    ["members", tr("common.member_directory"), tr("community.find_members_everywhere")],
   ] : [
     ["hello", tr("community.meet_members"), tr("community.see_who_is_nearby_and_say_hello")],
     ["posts", tr("community.share_what_is_happening"), tr("community.catch_up_ask_questions_and_swap")],

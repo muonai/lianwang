@@ -35,6 +35,14 @@ const people = (list: [string, string][]) =>
 
 const zh: Tr = (key, args) => translate("zh", DEFAULT_TERMS, key, args);
 
+/** What this made-up alumni network asks of its members. Another kind of organisation would list other fields. */
+export const ALUMNI_FIELDS = [
+  { id: "year", label: { en: "Year of admission", zh: "入学年份" }, kind: "text", required: true },
+  { id: "major", label: { en: "Major", zh: "专业" }, kind: "text", required: true },
+  { id: "link", label: { en: "LinkedIn or personal site", zh: "LinkedIn 或个人主页" }, kind: "link", required: false },
+  { id: "wechat", label: { en: "WeChat ID", zh: "微信号" }, kind: "text", required: false },
+];
+
 export async function seed(adminUrl: string) {
   const sql = postgres(adminUrl, { max: 1, onnotice: () => {} });
   try {
@@ -47,6 +55,7 @@ export async function seed(adminUrl: string) {
       // This made-up network is a Chinese-language one; the installation's default would be English.
       const global = await chapter("global", NETWORK, "network", "standard", {
         language: "zh",
+        profileFields: ALUMNI_FIELDS,
         tagline: "联谊互助，回馈母校",
         primaryColor: "#1f5a2e",
         accentColor: "#b8503c",
@@ -74,7 +83,7 @@ export async function seed(adminUrl: string) {
 
       const person = async (email: string, name: string, year: number, major: string) =>
         (await tx<{ id: string }[]>`
-          insert into persons (email, name, admission_year, major) values (${email}, ${name}, ${year}, ${major}) returning id`)[0].id;
+          insert into persons (email, name, fields) values (${email}, ${name}, ${tx.json({ year: String(year), major })}) returning id`)[0].id;
       const admin = await person("admin@example.org", "平台管理员", 2008, "计算机科学");
       const medAdmin = await person("med-admin@example.org", "医学院管理员", 2005, "临床医学");
       await tx`insert into platform_admins (person_id) values (${admin})`;
