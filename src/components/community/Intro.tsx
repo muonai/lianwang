@@ -25,9 +25,9 @@ export async function CommunityIntro({ ctx }: { ctx: RequestContext }) {
   const [teaser] = linked
     ? await db()<{ title: string; chapter_name: string }[]>`select * from shared_teaser(${linked[1] === "t" ? linked[2] : null}, ${linked[1] === "e" ? linked[2] : null})`
     : [];
-  // An alumnus of another chapter can apply to join this one, and sees what is coming up here.
-  const alumnusElsewhere = !isNetwork && Boolean(session?.person) && viewer.isActiveMemberAnywhere && !viewer.membership;
-  const upcoming = alumnusElsewhere || viewer.membership?.status === "pending"
+  // A member of another chapter can apply to join this one, and sees what is coming up here.
+  const memberElsewhere = !isNetwork && Boolean(session?.person) && viewer.isActiveMemberAnywhere && !viewer.membership;
+  const upcoming = memberElsewhere || viewer.membership?.status === "pending"
     ? (await withContext({ chapterId: chapter.id, personId: session!.person!.id }, (tx) => networkEvents(tx, { chapterId: chapter.id, upcoming: true }))).slice(0, 3)
     : [];
   const points: [string, string, string][] = isNetwork ? [
@@ -67,11 +67,11 @@ export async function CommunityIntro({ ctx }: { ctx: RequestContext }) {
         {count > 0 && <p className="mt-8 text-sm muted" data-testid="member-count">{tr("community.members_have_joined", [count])}</p>}
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           {!session?.person && <a className="btn" href={`/signin?next=${encodeURIComponent(path)}`}>{tr("common.sign_in")}</a>}
-          {alumnusElsewhere && <form action={requestJoinAction}><button className="btn" type="submit">{tr("community.apply_to_join_chapter", [chapter.name])}</button></form>}
+          {memberElsewhere && <form action={requestJoinAction}><button className="btn" type="submit">{tr("community.apply_to_join_chapter", [chapter.name])}</button></form>}
           {global && can(viewer, "directory.read") && <a className="btn" href={global}>{tr("community.go_to_the_global_community")}</a>}
           {can(viewer, "directory.read") && <a className="btn btn-ghost" href="/directory">{tr("community.see_the_member_directory")}</a>}
         </div>
-        {alumnusElsewhere && (
+        {memberElsewhere && (
           <p className="notice notice-ok mt-6 text-left" role="status">
             {tr("community.member_elsewhere_may_apply", [session!.person!.name, chapter.name])}
           </p>
@@ -81,7 +81,7 @@ export async function CommunityIntro({ ctx }: { ctx: RequestContext }) {
             {tr("community.application_is_waiting", [session!.person!.name, chapter.name])}
           </p>
         )}
-        {session?.person && !isNetwork && !alumnusElsewhere && viewer.membership?.status !== "active" && viewer.membership?.status !== "pending" && (
+        {session?.person && !isNetwork && !memberElsewhere && viewer.membership?.status !== "active" && viewer.membership?.status !== "pending" && (
           <p className="notice notice-err mt-6 text-left" role="status">
             {tr("community.not_a_member_here", [session.person.name, chapter.name])}{" "}<HowToJoin chapter={chapter} />
           </p>

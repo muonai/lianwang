@@ -205,7 +205,7 @@ export function EventCardView({ event, back, view, attendAction }: { event: Even
           <a href={`${href}/ics`}><Icon name="events" size={16} />{tr("common.add_to_calendar")}</a>
         </div>
         <div className="flex gap-2">
-          {event.luma_url && <a className="btn btn-sm btn-ghost" href={event.luma_url} target="_blank" rel="noopener noreferrer">{tr("community.register_on_luma")}</a>}
+          {event.luma_url && <a className="btn btn-sm btn-ghost" href={event.luma_url} target="_blank" rel="noopener noreferrer">{tr("community.sign_up")}</a>}
           {!past && (
             <form action={attendAction}>
               <input type="hidden" name="event" value={event.id} />

@@ -21,7 +21,7 @@ import { urlOn } from "@/lib/tenant";
 const str = (form: FormData, key: string, max = 200) => String(form.get(key) ?? "").trim().slice(0, max);
 
 /**
- * Creates a chapter: its row, its address, starter pages from the template, and
+ * Creates a chapter: its row, its address, a starter page, and
  * a first admin. If that person has no account yet they get a single-use invitation by email.
  * The address still has to be mapped to the app once (infra/map-domain.sh).
  */
@@ -33,7 +33,6 @@ export async function createChapterAction(form: FormData) {
 
   const name = str(form, "name", 60);
   const slug = str(form, "slug", 30).toLowerCase();
-  const template = form.get("template") === "standard" ? "standard" : "quick";
   const site = await getSiteLanguage();
   const language = langOr(form.get("language"), site.lang);
   const say = translator(language, site.terms); // the new chapter's own language, for its starting pages and spaces
@@ -58,10 +57,10 @@ export async function createChapterAction(form: FormData) {
   // One transaction: the chapter, its address, its starter pages and its first admin exist together or not at all.
   const invite = await withContext({ chapterId, personId: admin.id }, async (tx) => {
     await tx`insert into chapters (id, slug, name, kind, template, settings)
-             values (${chapterId}, ${slug}, ${name}, ${kind}, ${template}, ${tx.json({ primaryColor: "#1f5a2e", accentColor: "#b8503c", timezone: timeZoneOr(form.get("timezone")), language })})`;
+             values (${chapterId}, ${slug}, ${name}, ${kind}, 'standard', ${tx.json({ primaryColor: "#1f5a2e", accentColor: "#b8503c", timezone: timeZoneOr(form.get("timezone")), language })})`;
     await tx`insert into chapter_hosts (host, chapter_id, is_primary) values (${host}, ${chapterId}, true)`;
     let order = 0;
-    for (const p of templatePages(template, { name }, say).pages) {
+    for (const p of templatePages({ name }, say).pages) {
       await tx`insert into pages (chapter_id, slug, title, html, status, show_in_nav, nav_order)
                values (${chapterId}, ${p.slug}, ${p.title}, ${p.html}, 'published', ${p.show_in_nav}, ${order++})`;
     }

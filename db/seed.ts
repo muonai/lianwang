@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import postgres from "postgres";
 import { templatePages } from "../src/lib/templates";
 import { insertDefaultSpaces, NETWORK_SPACES } from "../src/lib/spaces";
-import { DEFAULT_TERMS, translate, type Tr } from "../src/i18n/core";
+import { termsOr, translate, type Tr } from "../src/i18n/core";
 
 const here = dirname(fileURLToPath(import.meta.url));
 if (!process.env.DATABASE_ADMIN_URL && existsSync(join(here, "..", ".env.local"))) {
@@ -33,7 +33,10 @@ const DONATE = `<p>感谢您对校友会的支持！校友会的活动经费主�
 const people = (list: [string, string][]) =>
   `<ul class="people" data-testid="leaders">\n${list.map(([name, title]) => `  <li class="card"><strong>${name}</strong><div class="muted">${title}</div></li>`).join("\n")}\n</ul>`;
 
-const zh: Tr = (key, args) => translate("zh", DEFAULT_TERMS, key, args);
+/** An alumni network's own words. A new installation starts with neutral ones ("member"). */
+export const ALUMNI_TERMS = termsOr({ zh: { member: "校友", chapter: "校友会", community: "校友社区" }, en: { member: "alumnus", members: "alumni" } });
+
+const zh: Tr = (key, args) => translate("zh", ALUMNI_TERMS, key, args);
 
 /** What this made-up alumni network's forum posts are about. */
 export const ALUMNI_LABELS = [
@@ -62,6 +65,7 @@ export async function seed(adminUrl: string) {
       // This made-up network is a Chinese-language one; the installation's default would be English.
       const global = await chapter("global", NETWORK, "network", "standard", {
         language: "zh",
+        terms: ALUMNI_TERMS,
         profileFields: ALUMNI_FIELDS,
         forumLabels: ALUMNI_LABELS,
         tagline: "联谊互助，回馈母校",
@@ -109,7 +113,7 @@ export async function seed(adminUrl: string) {
 
       // The second chapter starts from the quick-start template, to be filled in by its own organizer.
       let order = 0;
-      for (const p of templatePages("quick", { name: MED, tagline: "医者仁心" }, zh).pages) await page(med, p.slug, p.title, order++, p.html);
+      for (const p of templatePages({ name: MED, tagline: "医者仁心" }, zh).pages) await page(med, p.slug, p.title, order++, p.html);
 
       await insertDefaultSpaces(tx, bay, BAY, undefined, zh);
       await insertDefaultSpaces(tx, med, MED, undefined, zh);

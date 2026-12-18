@@ -18,7 +18,7 @@ export const localeOf = (lang: Lang) => LOCALES[lang].locale;
 
 /**
  * What this installation calls its people, its local groups and its community. Each language's
- * file has its own defaults ("term.member" and so on: an alumni network's words); an installation
+ * file has its own defaults ("term.member" and so on); an installation
  * keeps only the words it changed, per language.
  */
 export const WORDS = ["member", "members", "chapter", "chapters", "community"] as const;

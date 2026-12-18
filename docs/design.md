@@ -53,7 +53,7 @@ of everything else.
 
 Interface names below are the English ones. The examples use the made-up alumni network that
 `npm run setup` creates, a network home and two chapters; its sample content is written in
-Chinese. Alumni are the default wording, not a requirement: see
+Chinese. Alumni wording is this example's own choice (a new installation says "member"): see
 [Languages and wording](#languages-and-wording).
 
 - [Part 1 · What people can do](#part-1--what-people-can-do)
@@ -88,7 +88,7 @@ A platform admin creates one in the platform console by choosing Site only.
 | Visitor | Read a chapter's public pages and public events. See the introduction to the community. See the title of a shared post or event if they hold its link. | Read anything inside a community. |
 | Member of a chapter | Everything in their chapter's community: post, reply, add photos, organise events, say they are going, invite others, forward shared content in. Read and reply in the global community. See the member list of every chapter. | See another chapter's local posts. Put an event on the public site. Pin, or delete other people's posts. |
 | Chapter admin | All of the above, plus: edit the public site, publish public events, pin and delete, manage members and applications, create group invitation links, add spaces and set how widely each is shared, export the chapter's data. | Anything in another chapter. Announcements. |
-| Platform admin | Everything in every chapter, for support. Create chapters. Post announcements. Take a post out of the global community. Set the installation's language, wording and profile fields. | Nothing is closed to them in the app. What they change in a chapter is written to that chapter's log as `platform`. |
+| Platform admin | Everything in every chapter, for support. Create chapters. Post announcements. Take a post out of the global community. Set the installation's language, wording, profile fields and forum labels. Remove a person from every chapter at once, which also ends their sign-ins. | Nothing is closed to them in the app. What they change in a chapter is written to that chapter's log as `platform`. |
 
 Nobody owns a chapter. Its admins are equals: any admin can make another member an admin or
 take that away, so the people running a chapter can change over time. Nobody can change their
@@ -135,21 +135,22 @@ visitor sees a short introduction, the member count, a sign-in button and how to
 | Feed | Newest posts and events from every space in this chapter, with announcements on top. Never another chapter's posts. | n/a |
 | Welcome | One page written by the chapter's admins. | This chapter |
 | Say hello | Introductions. | All chapters |
-| Forum | The general space. Posts can carry a label, be filtered, searched and marked resolved. | All chapters |
+| Forum | The general space. Posts can carry one of the installation's labels (none until it defines some), be filtered, searched and marked resolved. | All chapters |
 | Interest groups | One post per group: what it is, who runs it, how to join. The post is the group's page. | All chapters |
 | Events | Events, organised by any member. | All chapters |
 | Members | The member list, searchable by name, tag and the installation's short text fields, in this chapter or all. | All chapters' members |
 
 - **Posts**: Markdown and up to four photos, one level of replies. Authors edit their own text and photos and delete their own; admins pin and delete. The author gets one email when someone replies and can switch that off.
 - **Interest groups**: a group is its introduction post, created by any member. There is no group membership. A forum post can name one group, chosen in the post box or by posting from the group's page; it stays an ordinary forum post, shows the group as a link, and is listed on the group's page. Whoever started the group, and the chapter's admins, can change its name, introduction and pictures from Group settings (an admin's change is logged), can change who sees it in either direction, and can end it: its posts stay and it takes no new ones. In the global community a shared group lists its shared posts; members of other chapters reply but do not post into it.
-- **Events**: name, time and time zone, place, details, optional picture and optional Luma link. Members say they are going and reply. Registration itself stays on Luma.
+- **Events**: name, time and time zone, place, details, optional picture and optional sign-up link. Members say they are going and reply. Registration itself stays wherever that link leads.
 - **Phones first**: most visits come from a link tapped in a chat app. On a phone the header is one line plus a menu row that scrolls sideways, the community's main places (feed, forum, groups, events, me) sit in a bar fixed at the bottom, and the rest are a row of chips. There is no separate app. On a wide screen the page grows to 1,536 px, with the reading column capped so lines stay readable.
 - **Video and links**: video is not uploaded. A YouTube, Bilibili or Vimeo link pasted on its own line plays in place, wherever Markdown is used (posts, replies, event details, pages). Only those three players are ever embedded. Any other pasted address becomes a link.
 - **Photos**: one photo is shown whole, never cropped, so a QR code stays usable; several are a grid of squares. Tapping one opens it full screen, with swipe between photos. A phone photo is scaled down in the browser before upload, so it sends quickly and stays under the 8 MB limit. Animated GIFs are kept as they are and play in the post.
 - **Photos** in the community menu is a view, not an album: it gathers the photos of the chapter's posts into one grid, newest first, 24 posts to a page. A tap shows the photo large with the post's title, who posted it and a link to the post. Nothing is uploaded there, so a photo is seen by exactly the people who can see its post, and removing it means editing or deleting the post.
 - **Confirming**: deleting, removing a member, revoking a link, declining an application, cancelling an event and restoring an earlier version of a page each ask once more, in the page itself, before anything happens.
 - **Reaching people**: the platform sends no feed notifications. Every post and event has a share button that copies its title and link for pasting into a chat group.
-- **Time zones**: each chapter has one, the default for its events and the zone its other dates are shown in, and each event records its own. An event's time is shown as local time at the event with the zone named. A reader elsewhere also sees their own time.
+- **Events from elsewhere**: the "Upcoming events" list beside a chapter's feed also shows up to three events that other chapters shared with everyone, each naming its chapter and opening in the global community. Posts are not brought in: the feed stays local.
+- **Time zones**: any zone, named by the language itself ("Pacific Time", "印度时间"); a picker lists the installation's own zones first. Each chapter has one, the default for its events and the zone its other dates are shown in, and each event records its own. An event's time is shown as local time at the event with the zone named. A reader elsewhere also sees their own time.
 - **Adding spaces**: an admin adds a posts space from settings and chooses how widely it is shared. No code.
 
 #### Audience: one setting per post
@@ -310,8 +311,8 @@ backups; moving it is a database restore, the same steps as recovery in the runb
 
 ## Part 3 · Known gaps
 
-Proposed next, not built: [any organisation](next-any-organisation.md) (profile fields
-the installation defines, removing a person everywhere, forum labels as a setting, neutral words, any time zone).
+Built in December 2026 and awaiting an end-to-end check: [any organisation](next-any-organisation.md), the work that
+made profile fields, forum labels, default wording and time zones the installation's own choice.
 
 - Not yet tried inside WeChat's own browser: joining, opening a shared link, staying signed in.
 - Sending through Resend and storing files in Google Cloud Storage have no automated tests; the local drivers are what the tests use.
@@ -325,4 +326,5 @@ the installation defines, removing a person everywhere, forum labels as a settin
 - Expired sessions are not cleaned up.
 - The English text has not been reviewed by a second reader.
 - The sample content (`db/seed.ts`, `demo/build.ts`) and the browser tests are still written in Chinese.
-- An event's time zone is chosen from a short fixed list, not from every zone.
+- The column that holds an event's sign-up link is still called `luma_url`. Nobody sees the name; renaming it is a database change kept for a later release.
+- A chapter that never chose a time zone falls back to Pacific time (`DEFAULT_TIME_ZONE`). Every chapter made in the console has one.

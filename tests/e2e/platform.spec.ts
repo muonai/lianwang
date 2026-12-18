@@ -83,7 +83,7 @@ test("a visitor who opens 校友社区 gets an introduction and a sign-in button
   await expect(page.getByRole("heading", { name: "校友社区" })).toBeVisible();
   await expect(page.getByTestId("member-count")).toHaveText("已有 1 位校友加入");
   await expect(page.getByRole("main").getByRole("link", { name: "登录" })).toHaveAttribute("href", "/signin?next=%2Fcommunity");
-  await expect(page.getByTestId("how-to-join")).toContainText("可以在本会的微信群里请任何一位已加入的校友发一个邀请链接，或者发邮件到 bay@example.org");
+  await expect(page.getByTestId("how-to-join")).toContainText("可以请任何一位已加入的校友发一个邀请链接，或者发邮件到 bay@example.org");
   // Deep links show the same introduction, never content.
   for (const path of ["/community/s/forum", "/community/members", "/community/s/welcome"]) {
     await page.goto(site("bay", path));
@@ -289,7 +289,7 @@ test("an event added in one chapter shows only there", async ({ browser, page })
   await form.getByLabel("活动名称").fill("医学院校友春季聚会");
   await form.getByLabel("时间", { exact: true }).fill("2027-03-20T18:00");
   await form.getByLabel("地点").fill("Palo Alto");
-  await form.getByLabel("Luma 报名链接（选填）").fill("https://lu.ma/med-spring");
+  await form.getByLabel("报名链接（选填）").fill("https://lu.ma/med-spring");
   await form.getByLabel("谁能看到").selectOption("public");
   await form.getByRole("button", { name: "发布活动" }).click();
   await expect(admin.getByTestId("event")).toContainText("医学院校友春季聚会");
@@ -797,7 +797,7 @@ test("a public event has a page anyone can open, and shows on the chapter home p
   await form.getByLabel("活动名称").fill("2027 新春联欢");
   await form.getByLabel("时间", { exact: true }).fill("2027-01-30T17:00");
   await form.getByLabel("地点").fill("Santa Clara");
-  await form.getByLabel("Luma 报名链接（选填）").fill("https://lu.ma/bay-2027");
+  await form.getByLabel("报名链接（选填）").fill("https://lu.ma/bay-2027");
   await form.getByLabel("谁能看到").selectOption("public");
   await form.getByRole("button", { name: "发布活动" }).click();
   await expect(admin.getByTestId("event").getByText("公开")).toBeVisible();
@@ -809,7 +809,7 @@ test("a public event has a page anyone can open, and shows on the chapter home p
   await expect(page).toHaveURL(/\/events\/[0-9a-f-]{36}$/);
   await expect(page).toHaveTitle("2027 新春联欢 - 示例大学湾区校友会");
   const event = page.getByTestId("public-event");
-  await expect(event.getByRole("link", { name: "在 Luma 报名" })).toHaveAttribute("href", "https://lu.ma/bay-2027");
+  await expect(event.getByRole("link", { name: "报名" })).toHaveAttribute("href", "https://lu.ma/bay-2027");
   await expect(event).toContainText("发起人 平台管理员");
   await expect(event.getByRole("link", { name: "登录" })).toHaveAttribute("href", /next=%2Fcommunity%2Fe%2F/);
   expect(await page.evaluate(async () => (await fetch(window.location.pathname + "/ics")).status)).toBe(200);

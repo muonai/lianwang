@@ -66,4 +66,15 @@ describe("upgrading a live installation", () => {
     await apply("0010_forum_labels.sql");
     expect(await read()).toEqual([]);
   });
+
+  it("0011: an installation keeps the words it shows today, and the ones it chose itself", async () => {
+    await databaseBefore("0011_neutral_words.sql");
+    await sql`insert into chapters (slug, name, kind, template, settings) values
+      ('global', 'Network', 'network', 'standard', ${sql.json({ terms: { zh: { member: "会员" } } })}), ('bay', 'Bay', 'chapter', 'standard', '{}')`;
+    await apply("0011_neutral_words.sql");
+    const [network] = await sql<{ settings: { terms: Record<string, Record<string, string>> } }[]>`select settings from chapters where kind = 'network'`;
+    expect(network.settings.terms.zh).toEqual({ member: "会员", chapter: "校友会", community: "校友社区" });
+    expect(network.settings.terms.en).toMatchObject({ member: "alumnus", members: "alumni" });
+    expect((await sql`select settings from chapters where slug = 'bay'`)[0].settings).toEqual({});
+  });
 });

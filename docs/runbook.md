@@ -54,6 +54,18 @@ organisation's settings and secrets away from the shared code.
 
    `db/seed.ts` is for development only. It loads a made-up university.
 
+## Running it privately
+
+The platform has no private mode: a chapter's pages are open to anyone, and its community needs
+sign-in. An organisation that wants everything closed runs its installation where only its
+people can reach it, on a private network or behind the access gateway its cloud offers. Nothing
+in the app changes. Keep three things in mind:
+
+1. Invitation and sign-in emails carry links to the site, so people must be on that network to open them.
+2. A person's own AI agent connects from wherever the agent runs. An assistant running outside
+   the network cannot reach the site.
+3. "Public" on an event or a page then means everyone on the network.
+
 ## Add a chapter
 
 1. The panel of chapter representatives agrees.

@@ -90,10 +90,10 @@ export default async function TopicPage({ params, searchParams }: Props) {
             {isGroup && <h2 className="font-bold">{tr("community.group_settings")}</h2>}
             {topic.title && <input name="title" className="input font-semibold" defaultValue={topic.title} aria-label={isGroup ? tr("community.group_name") : tr("common.title")} maxLength={100} required />}
             <textarea name="body" className="textarea" style={{ minHeight: "10rem" }} defaultValue={topic.body_md} aria-label={isGroup ? tr("community.about_the_group") : tr("community.text_2")} maxLength={5000} required={!topic.source_topic_id && !topic.source_event_id} />
-            {/* Pictures can be replaced, which matters for a WeChat group's QR code: it expires. */}
+            {/* Pictures can be replaced, which matters for a chat group's QR code: it expires. */}
             <div className="grid gap-3 sm:grid-cols-2">
               {[...topic.images, ...(topic.images.length < MAX_IMAGES ? [""] : [])].map((src, i) => (
-                <ImageField key={src || "new"} name="image" initial={src} uploadTo="/community/upload" label={isGroup ? tr("community.picture_for_example_a_wechat_group_qr", [i + 1]) : tr("community.photos_2", [` ${i + 1}`])} />
+                <ImageField key={src || "new"} name="image" initial={src} uploadTo="/community/upload" label={isGroup ? tr("community.picture_numbered", [i + 1]) : tr("community.photos_2", [` ${i + 1}`])} />
               ))}
             </div>
             <div className="flex gap-2"><button className="btn" type="submit">{tr("common.save")}</button><a className="btn btn-ghost" href={here}>{tr("common.cancel")}</a></div>

@@ -63,7 +63,7 @@ export default async function PublicEvent({ params }: Props) {
         {event.summary && <p className="mt-4">{event.summary}</p>}
         {event.details_md && <div className="mt-3"><Markdown>{event.details_md}</Markdown></div>}
         <div className="mt-5 flex flex-wrap gap-2">
-          {event.luma_url && <a className="btn" href={event.luma_url} target="_blank" rel="noopener noreferrer">{tr("site.register_on_luma")}</a>}
+          {event.luma_url && <a className="btn" href={event.luma_url} target="_blank" rel="noopener noreferrer">{tr("site.sign_up")}</a>}
           <a className="btn btn-ghost" href={`/events/${event.id}/ics`}>{tr("common.add_to_calendar")}</a>
         </div>
       </section>

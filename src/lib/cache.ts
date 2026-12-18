@@ -1,8 +1,8 @@
 // A small in-memory cache for rendered public data. One Cloud Run instance,
 // five minutes, invalidated on every admin write. No separate service to run.
 type Entry = { value: unknown; expires: number };
-const g = globalThis as unknown as { __alumniCache?: Map<string, Entry> };
-const store = (g.__alumniCache ??= new Map<string, Entry>());
+const g = globalThis as unknown as { __lianwangCache?: Map<string, Entry> };
+const store = (g.__lianwangCache ??= new Map<string, Entry>());
 
 export const PUBLIC_TTL_MS = 5 * 60 * 1000;
 

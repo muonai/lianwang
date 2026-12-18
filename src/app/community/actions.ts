@@ -244,7 +244,7 @@ export async function deleteReplyAction(form: FormData) {
   redirect(backOf(form));
 }
 
-/** I'm going: a social signal among members. Registration itself stays on Luma. */
+/** I'm going: a social signal among members. Registration itself stays wherever the sign-up link leads. */
 export async function toggleAttendAction(form: FormData) {
   const eventId = text(form, "event", 40);
   if (!isUuid(eventId)) redirect("/community");
@@ -299,7 +299,7 @@ export async function createEventAction(form: FormData) {
   });
   if (!id) redirect(withQuery("/community/e/new", { error: tr("community.an_admin_has_muted_you_in_this") }));
   invalidateSite((await getContext())!.chapter.id);
-  redirect(withQuery(`/community/e/${id}`, { notice: tr("community.event_published_share_it_in_a_wechat") }));
+  redirect(withQuery(`/community/e/${id}`, { notice: tr("community.event_published_share_it") }));
 }
 
 export async function updateEventAction(form: FormData) {
@@ -337,7 +337,7 @@ export async function deleteEventAction(form: FormData) {
 
 /**
  * Apply to join for someone who is already a member of another chapter. They do not
- * need to prove they are an alumnus again, but this chapter's admins decide.
+ * need to prove they belong again, but this chapter's admins decide.
  * (An invitation from a member of this chapter still admits them at once.)
  */
 export async function requestJoinAction() {

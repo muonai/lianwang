@@ -353,7 +353,7 @@ export async function removeMemberAction(form: FormData) {
   redirect(withQuery("/admin/members", { notice: tr("admin.member_removed") }));
 }
 
-/** Approves or declines an application from an alumnus of another chapter. */
+/** Approves or declines an application from a member of another chapter. */
 export async function decideJoinRequestAction(form: FormData) {
   const tr = await getTr();
   const target = str(form, "person_id", 40);
@@ -392,7 +392,7 @@ export async function revokeInvitationAction(form: FormData) {
   redirect(withQuery("/admin/members", { notice: tr("admin.invitation_revoked") }));
 }
 
-/** A link for a whole WeChat group: a limit and expiry the admin chooses, named so it can be told apart and revoked. */
+/** A link for a whole chat group: a limit and expiry the admin chooses, named so it can be told apart and revoked. */
 export async function createGroupInviteAction(form: FormData) {
   const tr = await getTr();
   const note = str(form, "note", 60);
