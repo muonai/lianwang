@@ -13,7 +13,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { createChapterAction, removeEverywhereAction, savePlatformSettingsAction } from "./actions";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { getProfileFields, getSiteLanguage } from "@/lib/language";
-import { MAX_FIELDS, fieldLabel } from "@/lib/profile";
+import { MAX_FIELDS } from "@/lib/profile";
 import { MAX_LABELS, labelsOr } from "@/lib/spaces";
 
 export async function generateMetadata() {
@@ -183,7 +183,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
             <div key={f?.id ?? `new${i}`} className="grid gap-2 grid-cols-2 sm:grid-cols-4" data-testid="profile-field-row">
               <input type="hidden" name={`pf_id_${i}`} value={f?.id ?? ""} />
               {LANGS.map((l) => (
-                <input key={l.id} name={`pf_label_${l.id}_${i}`} className="input" defaultValue={f ? fieldLabel(f, l.id, translator(l.id, terms)("ui.link")) : ""} maxLength={40} placeholder={tr("platform.field_label_in", [l.label])} aria-label={tr("platform.field_label_in", [l.label])} />
+                <input key={l.id} name={`pf_label_${l.id}_${i}`} className="input" defaultValue={f ? f.label[l.id] ?? (Object.keys(f.label).length === 0 ? translator(l.id, terms)("ui.link") : "") : ""} maxLength={40} placeholder={tr("platform.field_label_in", [l.label])} aria-label={tr("platform.field_label_in", [l.label])} />
               ))}
               <select name={`pf_kind_${i}`} className="select" defaultValue={f?.kind ?? "text"} aria-label={tr("platform.field_kind")}>
                 <option value="text">{tr("platform.short_text")}</option>

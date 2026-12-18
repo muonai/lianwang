@@ -1,6 +1,6 @@
 # Next: any organisation
 
-Status: **approved 2026-12-18; every slice is written and its tests pass; awaiting the end-to-end check.** This page leads the code for one piece of work. When a part
+Status: **built and checked end to end on 2026-12-18.** Not released to any live installation. This page leads the code for one piece of work. When a part
 is built it moves into [`design.md`](design.md) and is removed from here.
 
 ## Goal
@@ -37,13 +37,13 @@ No new table, no new dependency, no new service. One database file adds two colu
 | # | Part | Status | Size |
 |---|---|---|---|
 | 1 | Running it privately | Decided: not a feature; one section in the runbook | Tiny |
-| 2 | Profile fields the installation defines | Approved | Medium: the one real refactor |
-| 3 | Removing a person everywhere | Approved 2026-12-18 | Small |
-| 4 | Forum labels as a setting | Approved | Small |
-| 5 | Neutral words and defaults | Approved | Small, many files |
-| 6 | Any time zone | Approved | Small; deletes code |
-| 7 | Two bugs found in the trial | Approved | Tiny |
-| 8 | Other chapters' shared events in "Upcoming events" | Approved | Small |
+| 2 | Profile fields the installation defines | Built | Medium: the one real refactor |
+| 3 | Removing a person everywhere | Built | Small |
+| 4 | Forum labels as a setting | Built | Small |
+| 5 | Neutral words and defaults | Built | Small, many files |
+| 6 | Any time zone | Built | Small; deletes code |
+| 7 | Two bugs found in the trial | Built | Tiny |
+| 8 | Other chapters' shared events in "Upcoming events" | Built | Small |
 
 ### 1 · Running it privately
 
@@ -305,6 +305,32 @@ Each slice is one pull request that works without the next.
    can only pass when 2 to 6 are in.
 
 ## Evidence
+
+**End-to-end run, 2026-12-18**, on the branch `any-organisation`, following [`verify.md`](verify.md):
+a production build, an empty installation, a real browser, the screens only. All seven company
+journeys and the 55 journeys of the made-up alumni network completed (62 of 62), and
+`npm run check` passed (75 of 75). Pictures of each result are in
+[`evidence/any-organisation/`](evidence/any-organisation/); they were looked at, not only produced.
+
+| Journey | Observed | Picture |
+|---|---|---|
+| J0 | The console of an empty installation lists only the network home | `J0-empty-console.png` |
+| J2 | The join form asks for Name and Job title; Team, Link, tags and introduction are folded away; the member's page shows "Team: Payments" | `J2-join-form-asks-name-and-job-title.png`, `J2-member-page.png` |
+| J3 | "Removed Sam Okonkwo from 2 offices and ended their sign-ins"; his open browser shows Sign in; both logs say "Robin Okafor (platform) · member.removed" | `J3-*.png` |
+| J4 | The forum offers exactly "IT help" and "Facilities"; the Chinese office shows "IT 支持" | `J4-*.png` |
+| J5 | "Thu, January 7 at 15:00 Gulf Standard Time", with the reader's own time beside it | `J5-event-in-gulf-time.png` |
+| J8 | The Beijing office's upcoming events show "Company all-hands · Example Co San Francisco"; the office-only lunch is absent | `J8-shared-event-seen-from-beijing.png` |
+| J6 | 23 screens read; none says alumni, WeChat, Luma, admission, major, council or donation | `J6-screens-read.txt` |
+| J7 | The alumni network's 55 journeys pass, with the wording changes listed under part 2 and part 6 | the run above |
+
+Not exercised: the database files against a real installation's data (covered only by
+`tests/isolation/upgrade.test.ts`, on made-up rows); `npm run demo`; sending email through
+Resend; a phone-sized screen for the 400-entry zone list.
+
+Found while looking at the pictures and left alone: the English join page's heading reads
+"JoinExample Co San Francisco", with no space, and the console still says a new chapter is
+"admitted by the panel of representatives".
+
 
 - The trial of 2026-12-18: eleven scenarios, all completed on settings alone; the findings above
   are what it could not configure.
