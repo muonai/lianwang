@@ -154,9 +154,14 @@ Rules:
    domains, are on hold: they would make sign-in more complicated for a gain invitations
    already give.
 
+6. **A platform admin is not removed this way** (added while building, 2026-12-18), so one
+   platform admin cannot lock out another, or themselves, with one form.
+
 **Shown working when:** after "Remove everywhere" on a member of two offices, their open
-browser gets "page not found" in both on the next click, and both offices' logs show the
-removal as `platform`. Journey J3.
+browser is signed out on the next click, signing in again shows the introduction and not the
+community, and both offices' logs show the removal as `platform`. Journey J3. (Corrected
+2026-12-18: the page said "page not found"; ending the sign-in means they see the sign-in
+button instead.)
 
 ### 4 · Forum labels as a setting
 
@@ -250,7 +255,7 @@ installation through the screens only. Made-up data: Example Co; offices San Fra
 |---|---|---|---|
 | J0 | Empty start | Run the runbook's SQL; sign in as the first platform admin | The platform console opens with no chapters |
 | J2 | Profile fields | Add Job title (required), Team (optional). A newcomer joins. Search the member list for the team. Export | Form asks name and Job title; search finds them; export has both columns |
-| J3 | Removing a person everywhere | A person is a member of two offices and signed in to both. The platform admin removes them everywhere | "Page not found" in both offices on the next click; both logs record it |
+| J3 | Removing a person everywhere | A person is a member of two offices and signed in to both. The platform admin removes them everywhere | Signed out on the next click; signing in again shows no community; both logs record it |
 | J4 | Forum labels | Add two labels; post with one; filter by it on the Chinese office | Exactly two labels, in each office's language |
 | J5 | Any time zone | Create the Bangalore office; organise an event | India Time, and the reader's own time |
 | J8 | Shared events nearby | Organise one shared and one office-only event in Bangalore; look at San Francisco's "Upcoming events" | The shared one shows, naming Bangalore; the other does not |
@@ -292,7 +297,7 @@ Each slice is one pull request that works without the next.
 2. ✅ **Profile fields** (part 2), code written 2026-12-18, with J0 and J2 as the start of `company.spec.ts`. The riskiest
    slice: it touches the most screens and carries the database change for live data. The
    old-shape test is written first.
-3. **Remove everywhere** (part 3).
+3. ✅ **Remove everywhere** (part 3). Code written 2026-12-18.
 4. **Forum labels** (part 4).
 5. **Shared events in "Upcoming events"** (part 8).
 6. **Any time zone** (part 6).

@@ -119,3 +119,50 @@ test("J2 the company names its own words and profile fields; a newcomer is asked
   const me = (await res.json()).members.find((m: { name: string }) => m.name === "Maya Lindqvist");
   expect(me.fields).toEqual({ job_title: "Head of Design", team: "Payments", link: "https://example.com/maya" });
 });
+
+test("J3 someone leaves the company: one step removes them from every office and signs them out", async ({ browser }) => {
+  const admin = await signedIn(browser, "hq", IT);
+  // Sam runs the Paris office, then the Tokyo office as well.
+  const sam = await createOffice(browser, "paris", "Example Co Paris", "sam@example-co.test", async (card) => {
+    await card.getByLabel("Name").fill("Sam Okonkwo");
+    await card.getByLabel("Job title").fill("Office lead");
+  });
+  await admin.goto(co("hq", "/platform"));
+  await admin.locator("#name").fill("Example Co Tokyo");
+  await admin.locator("#slug").fill("tokyo");
+  await admin.locator("#admin_email").fill("sam@example-co.test");
+  await admin.getByRole("button", { name: "Create" }).click();
+  await expect(admin.getByRole("status")).toContainText("Created Example Co Tokyo (tokyo.localhost). The first admin is set.");
+  await sam.goto(co("paris", "/community"));
+  await expect(sam.getByRole("heading", { name: "Feed" })).toBeVisible();
+
+  const form = admin.getByTestId("remove-everywhere");
+  await form.getByLabel("Their email address").fill("nobody@example-co.test");
+  await form.getByRole("button", { name: "Remove everywhere" }).click();
+  await form.getByRole("button", { name: /^Yes/ }).click();
+  await expect(admin.getByText("Nobody has that email address.")).toBeVisible();
+  await form.getByLabel("Their email address").fill("sam@example-co.test");
+  await form.getByRole("button", { name: "Remove everywhere" }).click();
+  await form.getByRole("button", { name: /^Yes/ }).click();
+  await expect(admin.getByRole("status")).toHaveText("Removed Sam Okonkwo from 2 offices and ended their sign-ins.");
+  await look(admin);
+
+  // Signed out on the next click, in the office they had open.
+  await sam.goto(co("paris", "/community"));
+  await expect(sam.getByRole("heading", { name: "Feed" })).toHaveCount(0);
+  await expect(sam.getByRole("main").getByRole("link", { name: "Sign in" })).toBeVisible();
+  // Signing in again does not bring the membership back.
+  await sam.goto(co("tokyo", "/signin"));
+  await verifyEmail(sam, "sam@example-co.test");
+  await sam.goto(co("tokyo", "/community"));
+  await expect(sam.getByRole("heading", { name: "Feed" })).toHaveCount(0);
+  await look(sam);
+
+  // Both offices' logs say who did it.
+  for (const office of ["paris", "tokyo"]) {
+    const log = await signedIn(browser, office, IT);
+    await log.goto(co(office, "/admin"));
+    await expect(log.getByRole("row").filter({ hasText: "member.removed" })).toContainText("Robin Okafor (platform)");
+  }
+});
+

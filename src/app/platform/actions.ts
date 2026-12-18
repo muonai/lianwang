@@ -121,3 +121,37 @@ export async function savePlatformSettingsAction(form: FormData) {
   invalidateHosts();
   redirect(withQuery("/platform", { notice: translator(settings.language, settings.terms)("platform.platform_settings_saved") }));
 }
+
+/**
+ * Removes a person from every chapter at once and ends their sign-ins: for someone who
+ * left the organisation or was banned. Their profile and posts stay, and an invitation
+ * lets them join again. Each chapter's log records it as a platform admin's change.
+ */
+export async function removeEverywhereAction(form: FormData) {
+  const tr = await getTr();
+  const ctx = await getContext();
+  const admin = ctx?.session?.person;
+  if (!ctx || !admin || ctx.chapter.kind !== "network" || !can(ctx.viewer, "platform.manage")) redirect("/");
+  const email = normalizeEmail(str(form, "email"));
+  const sql = db();
+  const [target] = email ? await sql<{ id: string; name: string; is_admin: boolean }[]>`
+    select p.id, p.name, exists (select 1 from platform_admins a where a.person_id = p.id) as is_admin from persons p where p.email = ${email}` : [];
+  if (!target) redirect(withQuery("/platform", { error: tr("platform.nobody_has_that_email_address") }));
+  // A platform admin is not removed this way: that would be one platform admin locking out another, or themselves.
+  if (target.is_admin) redirect(withQuery("/platform", { error: tr("platform.a_platform_admin_cannot_be_removed_this") }));
+
+  let removed = 0;
+  // Chapters are isolated from each other, so each one is changed in its own context.
+  for (const c of await sql<{ id: string }[]>`select id from chapters where kind = 'chapter'`) {
+    await withContext({ chapterId: c.id, personId: admin.id }, async (tx) => {
+      const [row] = await tx`update memberships set status = 'removed'
+        where chapter_id = ${c.id} and person_id = ${target.id} and status <> 'removed' returning id`;
+      if (!row) return;
+      removed++;
+      await audit(tx, { chapterId: c.id, actorId: admin.id, actorKind: "platform", action: "member.removed", target: target.id, detail: { everywhere: true } });
+    });
+  }
+  await sql`delete from sessions where person_id = ${target.id}`;
+  redirect(withQuery("/platform", { notice: tr("platform.removed_from_chapters", [removed, target.name]) }));
+}
+
