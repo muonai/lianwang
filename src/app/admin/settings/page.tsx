@@ -2,7 +2,8 @@ import { tr, lang, LANGS } from "@/i18n";
 import { requireCan } from "@/lib/guard";
 import { Notice, flash } from "@/components/Notice";
 import { withContext } from "@/lib/db";
-import { TIME_ZONES, timeZoneOr } from "@/lib/timezones";
+import { timeZoneOr } from "@/lib/timezones";
+import { ZoneSelect } from "@/components/ZoneSelect";
 import { listSpaces } from "@/lib/community";
 import { addSpaceAction, saveSettingsAction, setSpaceAudienceAction } from "../actions";
 
@@ -31,9 +32,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
         </div>
         <div>
           <label className="label" htmlFor="timezone">{tr("admin.this_chapter_s_time_zone_the_default")}</label>
-          <select id="timezone" name="timezone" className="select" defaultValue={timeZoneOr(s.timezone)}>
-            {TIME_ZONES.map((z) => <option key={z.id} value={z.id}>{tr(z.label)}</option>)}
-          </select>
+          <ZoneSelect defaultValue={timeZoneOr(s.timezone)} />
         </div>
         <div><label className="label" htmlFor="contactEmail">{tr("admin.contact_email_shown_in_the_footer")}</label><input id="contactEmail" name="contactEmail" type="email" className="input" defaultValue={s.contactEmail ?? ""} /></div>
         <div><label className="label" htmlFor="footerText">{tr("admin.footer_text")}</label><input id="footerText" name="footerText" className="input" defaultValue={s.footerText ?? ""} maxLength={200} /></div>

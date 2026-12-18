@@ -733,7 +733,7 @@ test("any member can organise an event, change it and cancel it", async ({ brows
   expect(ics.body).toContain("DTSTART:20270206T160000Z");
 
   // Times are shown as local time at the event, with the zone named. The chapter's zone is the default.
-  await expect(card).toContainText("2月6日周六 08:00 太平洋时间");
+  await expect(card).toContainText("2月6日周六 08:00 北美太平洋时间");
 
   await zhang.getByTestId("event-manage").getByRole("link", { name: "修改活动" }).click();
   const edit = zhang.getByTestId("event-form");
@@ -744,7 +744,7 @@ test("any member can organise an event, change it and cancel it", async ({ brows
   await edit.getByLabel("时区（活动所在地）").selectOption("America/New_York");
   await zhang.getByRole("button", { name: "保存" }).click();
   await expect(zhang.getByTestId("event")).toContainText("Mission Peak 正门停车场");
-  await expect(zhang.getByTestId("event")).toContainText("2月6日周六 08:00 东部时间");
+  await expect(zhang.getByTestId("event")).toContainText("2月6日周六 08:00 北美东部时间");
   expect(await zhang.evaluate(async () => (await (await fetch(window.location.pathname + "/ics")).text()))).toContain("DTSTART:20270206T130000Z");
 
   // It is in 活动 and the feed for everyone in the chapter, and in the global community.
