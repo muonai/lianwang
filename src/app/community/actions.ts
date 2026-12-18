@@ -1,5 +1,6 @@
 "use server";
 import { getTr } from "@/i18n/server";
+import { getForumLabels } from "@/lib/language";
 import { redirect } from "@/lib/action";
 import { withContext, type Tx } from "@/lib/db";
 import { getContext } from "@/lib/auth";
@@ -9,7 +10,6 @@ import { safeNext, withQuery } from "@/lib/guard";
 import { IMAGE_PATH, MAX_IMAGES, isUuid } from "@/lib/community";
 import { invalidateSite } from "@/lib/site";
 import { sendEmail } from "@/lib/email";
-import { isLabel } from "@/lib/spaces";
 import { listGroups } from "@/lib/community";
 import { timeZoneOr } from "@/lib/timezones";
 import { notifyReply } from "@/lib/notify";
@@ -56,6 +56,7 @@ export async function createTopicAction(form: FormData) {
   const body = text(form, "body", 5000);
   const title = text(form, "title", 100);
   const slug = text(form, "space", 80);
+  const labels = await getForumLabels();
   const result = await asMember(async (tx, m) => {
     const [space] = await tx<{ id: string; with_title: boolean; max_audience: string; admins_only: boolean }[]>`
       select id, with_title, max_audience, admins_only from spaces where chapter_id = ${m.chapterId} and slug = ${slug} and kind = 'posts'`;
@@ -67,7 +68,7 @@ export async function createTopicAction(form: FormData) {
     const [{ n }] = await tx<{ n: number }[]>`
       select count(*)::int as n from topics where chapter_id = ${m.chapterId} and author_id = ${m.personId} and created_at > now() - interval '1 hour'`;
     if (n >= TOPICS_PER_HOUR) return tr("community.you_are_posting_too_often_try_again");
-    const label = isLabel(form.get("label")) ? String(form.get("label")) : null;
+    const label = labels.some((l) => l.code === form.get("label")) ? String(form.get("label")) : null;
     // Only a forum post can belong to a group. The database checks the group is one of this chapter's.
     const group = slug === "forum" && isUuid(text(form, "group", 40)) ? text(form, "group", 40) : null;
     if (group && !(await listGroups(tx, m.chapterId)).some((g) => g.id === group)) return tr("community.this_group_has_ended_and_takes_no");

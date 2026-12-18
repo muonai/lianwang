@@ -5,7 +5,7 @@ import { tr, msg, rich } from "@/i18n";
 import { notFound } from "next/navigation";
 import { withContext } from "@/lib/db";
 import { ANNOUNCEMENT_DAYS, eventDate, isUuid, likePattern, networkEvents, networkReplies, networkTopics, type EventCard, type TopicCard } from "@/lib/community";
-import { TOPIC_LABELS, isLabel, labelKey } from "@/lib/spaces";
+import { getForumLabels } from "@/lib/language";
 import { getHost, hostForChapter, listChapters, urlOn } from "@/lib/tenant";
 import { Avatar, Icon } from "@/components/ui";
 import { Markdown } from "@/components/Markdown";
@@ -200,7 +200,8 @@ export async function GlobalSpace({ net, slug, sp }: { net: Net; slug: string; s
   const hidden = net.person.hidden_chapters;
   const off = chapter ? [] : hidden; // a chapter opened by its chip is shown whatever the choice
   const base = `/community/s/${slug}`;
-  const label = slug === "forum" && isLabel(sp.label) ? sp.label : null;
+  const labels = await getForumLabels();
+  const label = slug === "forum" && labels.some((l) => l.code === sp.label) ? sp.label! : null;
   const data = await withContext({ chapterId: net.chapter.id, personId: net.person.id }, async (tx) => ({
     topics: slug === "events" ? [] : await networkTopics(tx, { space: slug, chapterId: chapter?.id, limit: 60, label, q: likePattern(sp.q), hidden: slug === "announcements" ? [] : off }),
     events: slug === "events" ? await networkEvents(tx, { chapterId: chapter?.id, hidden: off }) : [],
@@ -228,7 +229,7 @@ export async function GlobalSpace({ net, slug, sp }: { net: Net; slug: string; s
             <div className="flex flex-wrap items-center justify-between gap-3" data-testid="forum-tools">
               <nav aria-label={tr("community.filter_by_type")} className="flex flex-wrap gap-2">
                 <a className="chip-link" href={base} aria-current={!label ? "page" : undefined}>{tr("community.all_types")}</a>
-                {TOPIC_LABELS.map((l) => <a key={l} className="chip-link" href={`${base}?label=${encodeURIComponent(l)}`} aria-current={label === l ? "page" : undefined}>{tr(labelKey(l))}</a>)}
+                {labels.map((l) => <a key={l.code} className="chip-link" href={`${base}?label=${encodeURIComponent(l.code)}`} aria-current={label === l.code ? "page" : undefined}>{l.name}</a>)}
               </nav>
               <form action={base} className="flex gap-2">
                 {label && <input type="hidden" name="label" value={label} />}

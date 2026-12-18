@@ -13,6 +13,7 @@ import { createChapterAction, removeEverywhereAction, savePlatformSettingsAction
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { getProfileFields, getSiteLanguage } from "@/lib/language";
 import { MAX_FIELDS, fieldLabel } from "@/lib/profile";
+import { MAX_LABELS, labelsOr } from "@/lib/spaces";
 
 export async function generateMetadata() {
   return { title: (await getTr())("common.platform"), robots: { index: false } };
@@ -31,6 +32,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
   const { error, notice } = flash(await searchParams);
   const { terms } = await getSiteLanguage();
   const fields = await getProfileFields();
+  const labels = labelsOr(chapter.settings.forumLabels);
   const chapters = await db()<ChapterRow[]>`
     select c.id, c.slug, c.name, c.kind, c.template, c.created_at,
            array(select h.host from chapter_hosts h where h.chapter_id = c.id order by h.is_primary desc, h.host) as hosts
@@ -201,6 +203,17 @@ export default async function Platform({ searchParams }: { searchParams: Promise
                 <option value="optional">{tr("platform.optional")}</option>
                 {f && <option value="remove">{tr("platform.remove_this_field")}</option>}
               </select>
+            </div>
+          ))}
+        </fieldset>
+        <fieldset className="grid gap-2" data-testid="forum-labels">
+          <legend className="label">{tr("platform.forum_labels_what_a_post_is_about")}</legend>
+          {[...labels, ...Array.from({ length: Math.min(2, MAX_LABELS - labels.length) }, () => null)].map((l, i) => (
+            <div key={l?.code ?? `new${i}`} className="grid gap-2 grid-cols-2" data-testid="forum-label-row">
+              <input type="hidden" name={`fl_code_${i}`} value={l?.code ?? ""} />
+              {LANGS.map((g) => (
+                <input key={g.id} name={`fl_name_${g.id}_${i}`} className="input" defaultValue={l?.name[g.id] ?? ""} maxLength={30} placeholder={tr("platform.field_label_in", [g.label])} aria-label={tr("platform.field_label_in", [g.label])} />
+              ))}
             </div>
           ))}
         </fieldset>

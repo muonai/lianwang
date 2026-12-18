@@ -1,6 +1,5 @@
 "use client";
 import { shrinkImage } from "@/lib/shrink-image";
-import { labelKey } from "@/lib/spaces";
 import { useTr } from "@/i18n/client";
 import { msg } from "@/i18n/core";
 /* eslint-disable @next/next/no-img-element */
@@ -9,7 +8,7 @@ import { useFormStatus } from "react-dom";
 import { Icon } from "@/components/ui";
 
 type Audience = "network" | "chapter";
-type SpaceOption = { slug: string; name: string; withTitle: boolean; maxAudience: Audience; defaultAudience: Audience; labels?: readonly string[]; groups?: { id: string; title: string }[] };
+type SpaceOption = { slug: string; name: string; withTitle: boolean; maxAudience: Audience; defaultAudience: Audience; labels?: { code: string; name: string }[]; groups?: { id: string; title: string }[] };
 
 const LINE: Record<Audience, string> = { network: msg("common.everyone_in_every_chapter_can_see_and"), chapter: msg("common.only_members_of_this_chapter_can_see") };
 
@@ -92,7 +91,7 @@ export function Composer(props: {
           <label className="muted" htmlFor="composer-label">{tr("common.type")}</label>
           <select id="composer-label" name="label" className="select !w-auto !py-1" defaultValue="">
             <option value="">{tr("community.none")}</option>
-            {space.labels.map((l) => <option key={l} value={l}>{tr(labelKey(l))}</option>)}
+            {space.labels.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
           </select>
         </div>
       )}

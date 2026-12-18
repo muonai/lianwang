@@ -5,7 +5,8 @@ import { tr, rich } from "@/i18n";
 /* eslint-disable @next/next/no-img-element */
 import type { EventCard, ReplyRow, TopicCard } from "@/lib/community";
 import { eventDate, plainText, timeAgo } from "@/lib/community";
-import { AUDIENCE_LABEL, labelKey } from "@/lib/spaces";
+import { AUDIENCE_LABEL } from "@/lib/spaces";
+import { LabelTag } from "./LabelTag";
 import { mapUrl } from "@/lib/ics";
 import { Avatar, Icon } from "@/components/ui";
 import { Markdown } from "@/components/Markdown";
@@ -149,7 +150,7 @@ export function TopicCardView({ topic, view }: { topic: TopicCard; view: View })
       <div className="mt-3">
         {topic.title && (
           <h2 className="text-lg font-bold mb-1">
-            {topic.label && <span className="tag mr-2 align-middle">{tr(labelKey(topic.label))}</span>}
+            <LabelTag code={topic.label} />
             <a href={href} style={{ color: "var(--ink)" }}>{topic.title}</a>
           </h2>
         )}

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LOCALES, DEFAULT_LANG } from "@/i18n/locales";
 import { DEFAULT_TERMS, termsOr, translate, wordsFor, wordsUsedBy, type Lang } from "@/i18n/core";
-import { GROUPS, TOPIC_LABELS, labelKey } from "@/lib/spaces";
+import { GROUPS } from "@/lib/spaces";
 
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));
@@ -24,7 +24,7 @@ describe("interface text", () => {
     }
     expect([...missing]).toEqual([]);
     // Keys built from a code rather than written out.
-    for (const key of [...TOPIC_LABELS.map(labelKey), ...GROUPS.map((g) => `group.${g}`)]) expect(known.has(key), key).toBe(true);
+    for (const key of GROUPS.map((g) => `group.${g}`)) expect(known.has(key), key).toBe(true);
   });
 
   it("no screen text is written in the code itself", () => {

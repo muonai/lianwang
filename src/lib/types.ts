@@ -13,6 +13,8 @@ export type ChapterSettings = {
   terms?: unknown;
   /** Network home only: the profile fields this installation defined (src/lib/profile.ts). */
   profileFields?: unknown;
+  /** Network home only: the forum labels this installation defined (src/lib/spaces.ts). */
+  forumLabels?: unknown;
   /** The network home's introduction paragraph. */
   intro?: string;
 };

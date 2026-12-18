@@ -14,12 +14,13 @@ async function look(page: Page) {
   seen.push({ where: page.url(), text: await page.locator("body").innerText() });
 }
 
-async function verifyEmail(page: Page, email: string) {
+async function verifyEmail(page: Page, email: string, language: "en" | "zh" = "en") {
+  const [mail, send, code] = language === "zh" ? ["邮箱", "发送验证码", "验证码"] : ["Email", "Send code", "Code"];
   const skip = mark();
-  await page.getByLabel("Email").fill(email);
-  await page.getByRole("button", { name: "Send code" }).click();
-  await page.getByLabel("Code").fill(await codeFor(email, skip));
-  await page.getByLabel("Code").press("Enter");
+  await page.getByLabel(mail).fill(email);
+  await page.getByRole("button", { name: send }).click();
+  await page.getByLabel(code).fill(await codeFor(email, skip));
+  await page.getByLabel(code).press("Enter");
 }
 
 const pages = new Map<string, Page>();
@@ -38,13 +39,15 @@ async function signedIn(browser: Browser, name: string, email: string): Promise<
 }
 
 /** The platform admin creates an office; its first admin accepts the emailed invitation with the given profile. */
-async function createOffice(browser: Browser, slug: string, name: string, email: string, fill: (card: ReturnType<Page["getByTestId"]>) => Promise<void>): Promise<Page> {
+async function createOffice(browser: Browser, slug: string, name: string, email: string, fill: (card: ReturnType<Page["getByTestId"]>) => Promise<void>, language: "en" | "zh" = "en", zone = "America/Los_Angeles"): Promise<Page> {
   const admin = await signedIn(browser, "hq", IT);
   const since = mark();
   await admin.goto(co("hq", "/platform"));
   await admin.locator("#name").fill(name);
   await admin.locator("#slug").fill(slug);
   await admin.locator("#admin_email").fill(email);
+  await admin.locator("#language").selectOption(language);
+  await admin.locator("#timezone").selectOption(zone);
   await admin.getByRole("button", { name: "Create" }).click();
   await expect(admin.getByRole("status")).toContainText(`Created ${name} (${slug}.localhost)`);
   let link = "";
@@ -52,11 +55,11 @@ async function createOffice(browser: Browser, slug: string, name: string, email:
   const page = await (await browser.newContext({ locale: "en-US" })).newPage();
   pages.set(`${slug}:${email}`, page);
   await page.goto(link);
-  await verifyEmail(page, email);
+  await verifyEmail(page, email, language);
   const card = page.getByTestId("profile-card");
-  await look(page);
+  if (language === "en") await look(page);
   await fill(card);
-  await card.getByRole("button", { name: "Join" }).click();
+  await card.getByRole("button", { name: language === "zh" ? "加入" : "Join" }).click();
   await expect(page).toHaveURL(/\/community\/s\/hello/);
   return page;
 }
@@ -164,5 +167,45 @@ test("J3 someone leaves the company: one step removes them from every office and
     await log.goto(co(office, "/admin"));
     await expect(log.getByRole("row").filter({ hasText: "member.removed" })).toContainText("Robin Okafor (platform)");
   }
+});
+
+test("J4 the company names what its forum posts are about, in each office's language", async ({ browser }) => {
+  const admin = await signedIn(browser, "hq", IT);
+  await admin.goto(co("hq", "/platform"));
+  const form = admin.getByTestId("platform-settings");
+  // A new installation has no labels, so the forum offers none.
+  const maya = await signedIn(browser, "sf", "maya@example-co.test");
+  await maya.goto(co("sf", "/community/s/forum"));
+  await expect(maya.getByTestId("forum-tools").getByRole("navigation").getByRole("link")).toHaveText(["All"]);
+  const rows = form.getByTestId("forum-label-row");
+  await rows.nth(0).locator('[name="fl_name_en_0"]').fill("IT help");
+  await rows.nth(0).locator('[name="fl_name_zh_0"]').fill("IT 支持");
+  await rows.nth(1).locator('[name="fl_name_en_1"]').fill("Facilities");
+  await form.getByRole("button").click();
+  await expect(admin.getByRole("status")).toHaveText("Platform settings saved.");
+
+  await maya.goto(co("sf", "/community/s/forum"));
+  await maya.getByRole("button", { name: /Start a post/ }).click();
+  const composer = maya.getByTestId("composer");
+  await composer.getByLabel("Type").selectOption({ label: "IT help" });
+  await composer.getByPlaceholder("Title").fill("The projector in Fog will not wake up");
+  await composer.getByLabel("Text").fill("Tried both cables.");
+  await composer.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(maya.getByRole("status")).toHaveText("Posted.");
+  const filter = maya.getByTestId("forum-tools").getByRole("navigation");
+  await expect(filter.getByRole("link")).toHaveText(["All", "IT help", "Facilities"]);
+  await filter.getByRole("link", { name: "Facilities" }).click();
+  await expect(maya.getByTestId("topic")).toHaveCount(0);
+  await filter.getByRole("link", { name: "IT help" }).click();
+  await expect(maya.getByTestId("topic")).toContainText("IT help");
+  await look(maya);
+
+  // A Chinese office shows the Chinese name, and falls back to the only name a label has.
+  const wen = await createOffice(browser, "beijing", "Example Co 北京", "wen@example-co.test", async (card) => {
+    await card.getByLabel("姓名").fill("文静");
+    await card.getByLabel("职位").fill("办公室负责人");
+  }, "zh");
+  await wen.goto(co("beijing", "/community/s/forum"));
+  await expect(wen.getByTestId("forum-tools").getByRole("navigation").getByRole("link")).toHaveText(["全部", "IT 支持", "Facilities"]);
 });
 

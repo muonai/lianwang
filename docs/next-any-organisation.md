@@ -298,7 +298,7 @@ Each slice is one pull request that works without the next.
    slice: it touches the most screens and carries the database change for live data. The
    old-shape test is written first.
 3. ✅ **Remove everywhere** (part 3). Code written 2026-12-18.
-4. **Forum labels** (part 4).
+4. ✅ **Forum labels** (part 4). Code written 2026-12-18. Its database file is `0010_forum_labels.sql`.
 5. **Shared events in "Upcoming events"** (part 8).
 6. **Any time zone** (part 6).
 7. **Neutral words and defaults** (part 5), with the runbook section of part 1. Last, because J6
