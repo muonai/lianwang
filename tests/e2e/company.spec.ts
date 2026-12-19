@@ -535,3 +535,40 @@ test("L2 an admin's own agent prepares a language through its connection; the ad
   expect((await request.post(`${hers}/prepare`, { data: { kind: "language", code: "ko", entries: {} } })).status()).toBe(403);
 });
 
+test("J9 an office's first admin signs in without opening the invitation email, and is taken to their invitation", async ({ browser }) => {
+  const admin = await signedIn(browser, "hq", IT);
+  await admin.goto(co("hq", "/platform"));
+  await admin.locator("#name").fill("Example Co Berlin");
+  await admin.locator("#slug").fill("berlin");
+  await admin.locator("#admin_email").fill("greta@example-co.test");
+  await admin.getByRole("button", { name: "Create" }).click();
+  await expect(admin.getByRole("status")).toContainText("Created Example Co Berlin (berlin.localhost)");
+
+  // Greta never opens the email. She goes to the new site and signs in.
+  const greta = await (await browser.newContext({ locale: "en-US" })).newPage();
+  await greta.goto(co("berlin", "/signin"));
+  await verifyEmail(greta, "greta@example-co.test");
+  await expect(greta.getByRole("heading", { name: "Join Example Co Berlin" })).toBeVisible();
+  await expect(greta.getByText("Robin Okafor invited you to join.")).toBeVisible();
+  const card = greta.getByTestId("profile-card");
+  await card.getByLabel("Name").fill("Greta Lang");
+  await card.getByLabel("Job title").fill("Office lead");
+  await proof(greta, "J9-signed-in-and-taken-to-the-invitation");
+  await card.getByRole("button", { name: "Join" }).click();
+  await expect(greta).toHaveURL(/\/community\/s\/hello/);
+  await expect(greta.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Admin" })).toBeVisible();
+  // Signing in again later is an ordinary sign-in.
+  await greta.goto(co("berlin", "/signin"));
+  await expect(greta).toHaveURL(/\/community/);
+
+  // An address nobody invited is told so at once, on the page it lands on.
+  const stranger = await (await browser.newContext({ locale: "en-US" })).newPage();
+  await stranger.goto(co("berlin", "/signin"));
+  await verifyEmail(stranger, "stranger@example-co.test");
+  await expect(stranger.getByText("stranger@example-co.test has no profile yet.", { exact: false })).toBeVisible();
+  await expect(stranger.getByText("Joining is by invitation", { exact: false })).toBeVisible();
+  // And the invitation cannot be taken by someone else's address.
+  await stranger.goto(co("berlin", "/join/invited-by-email"));
+  await expect(stranger.getByTestId("profile-card")).toHaveCount(0);
+});
+

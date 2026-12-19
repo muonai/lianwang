@@ -1,7 +1,9 @@
 "use server";
 import { getTr } from "@/i18n/server";
 import { redirect } from "@/lib/action";
-import { requestCode, verifyCode, signOut, normalizeEmail } from "@/lib/auth";
+import { getContext, requestCode, verifyCode, signOut, normalizeEmail } from "@/lib/auth";
+import { withContext } from "@/lib/db";
+import { BY_EMAIL, invitationForEmail } from "@/lib/invitations";
 import { getChapter } from "@/lib/tenant";
 import { safeNext, withQuery } from "@/lib/guard";
 
@@ -20,7 +22,21 @@ export async function verifyCodeAction(form: FormData) {
   const email = String(form.get("email") ?? "");
   const r = await verifyCode(email, String(form.get("code") ?? ""));
   if (!r.ok) redirect(withQuery("/signin", { next, email, step: "code", error: r.error }));
-  redirect(next);
+  redirect(await afterSignIn(next));
+}
+
+/**
+ * Where a person goes once their address is verified. Someone with a profile goes where they were
+ * heading. Someone without one goes to the invitation addressed to them, if this site has one
+ * (a chapter's first admin, or anyone invited by email, who signed in without opening their
+ * link); otherwise back to the sign-in page, which says that the address has no profile and how to join.
+ */
+async function afterSignIn(next: string): Promise<string> {
+  const ctx = await getContext();
+  if (!ctx?.session || ctx.session.person) return next;
+  const { chapter, session } = ctx;
+  const invited = await withContext({ chapterId: chapter.id }, (tx) => invitationForEmail(tx, chapter.id, session.email));
+  return invited ? `/join/${BY_EMAIL}` : "/signin";
 }
 
 export async function signOutAction() {

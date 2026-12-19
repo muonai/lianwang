@@ -59,3 +59,26 @@ export async function findInvitation(tx: Tx, token: string): Promise<Invitation 
     from invitations where token_hash = ${hashToken(token)}`;
   return row ?? null;
 }
+
+/**
+ * Stands in for the secret token in /join/<token> when the person did not come by their link:
+ * someone invited by email address who simply signed in. Their verified address is the proof.
+ */
+export const BY_EMAIL = "invited-by-email";
+
+/** The newest usable invitation addressed to this email in this chapter. Runs inside the chapter's context. */
+export async function invitationForEmail(tx: Tx, chapterId: string, email: string): Promise<Invitation | null> {
+  const [row] = await tx<Invitation[]>`
+    select id, chapter_id, created_by, email, note, grant_role, max_uses, used_count, expires_at, revoked_at, created_at
+    from invitations
+    where chapter_id = ${chapterId} and lower(email) = lower(${email}) and revoked_at is null and expires_at > now() and used_count < max_uses
+    order by created_at desc limit 1`;
+  return row ?? null;
+}
+
+/** The invitation a join page or action is about: by its token, or for a signed-in email address. */
+export function invitationFor(tx: Tx, token: string, chapterId: string, email: string | null | undefined): Promise<Invitation | null> {
+  if (token === BY_EMAIL) return email ? invitationForEmail(tx, chapterId, email) : Promise.resolve(null);
+  return findInvitation(tx, token);
+}
+

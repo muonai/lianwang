@@ -3,7 +3,7 @@ import { getTr } from "@/i18n/server";
 import { redirect } from "@/lib/action";
 import { db, withContext } from "@/lib/db";
 import { getContext, requestCode, verifyCode, normalizeEmail } from "@/lib/auth";
-import { findInvitation, invitationState } from "@/lib/invitations";
+import { invitationFor, invitationState } from "@/lib/invitations";
 import { audit } from "@/lib/audit";
 import { withQuery } from "@/lib/guard";
 import { profileFromForm, profileIncomplete } from "@/lib/profile";
@@ -51,7 +51,7 @@ export async function joinConfirmAction(form: FormData) {
   }
 
   const result = await withContext({ chapterId: chapter.id, personId: existing?.id }, async (tx) => {
-    const inv = await findInvitation(tx, token);
+    const inv = await invitationFor(tx, token, chapter.id, session.email);
     if (!inv || invitationState(inv) !== "valid") return { error: tr("join.this_invitation_link_no_longer_works") };
     if (inv.email && inv.email.toLowerCase() !== session.email.toLowerCase()) return { error: tr("join.this_invitation_is_only_for_2", [inv.email]) };
 
