@@ -11,7 +11,8 @@ import { networkEvents, isUuid } from "./community";
 import { isTimeZone, timeZoneOr, wallClock } from "./timezones";
 import { PAGE_CSS } from "./page-html";
 import type { Chapter } from "./types";
-import { DEFAULT_LANG, entriesOf, langs, isBuiltIn } from "@/i18n/core";
+import { DEFAULT_LANG, entriesOf, langs, isBuiltIn, wordsFor } from "@/i18n/core";
+import { getSiteLanguage } from "./language";
 import { loadLanguages, missingEntries, parseEntries, reviewLanguage } from "./languages";
 
 export const CONNECTION_DAYS = 7;
@@ -293,11 +294,15 @@ export async function settleAgentItem(tx: Tx, c: { chapterId: string; personId: 
 const LANGUAGE_RULES = [
   "Translate the text of each entry; never change a key. Send back a JSON object of key to translated text.",
   "Every entry is ICU MessageFormat. Keep {0}, {1} and the like exactly, and put them where your grammar wants them.",
-  "{member}, {members}, {chapter}, {chapters}, {community} and their capitalised forms are this organisation's own words. Keep them as they are; never write the word itself. You may use them wherever your language needs one.",
-  "A count is one entry: {0, plural, =0 {...} one {...} other {...}}. Use your language's own plural categories and always include other; # stands for the number.",
-  "The five entries whose key starts with term. are your language's everyday words for a member, several members, a local group, several local groups, and the community.",
+  "{member}, {members}, {chapter}, {chapters}, {community} and their capitalised forms are this organisation's own words, filled in by the site. Keep them as placeholders wherever the English entry has one, and use one wherever your sentence needs that word. A capitalised form ({Members}) gives the same word with a capital letter; in a language without capitals it is the same as the plain form.",
+  "Where the English text writes such a word out (\"Members\", \"any member can\"), prefer the placeholder, so the organisation's own word appears. The entries whose key starts with platform.word_ name the words themselves and are written out.",
+  "Never put a straight apostrophe (') directly before { or }: in MessageFormat it hides the value after it. Write the typographic apostrophe \u2019 (l\u2019{chapter}), which is also the correct one in French, Italian and Catalan.",
+  "A count is one entry: {0, plural, =0 {...} one {...} other {...}}. Use your language's own plural categories and always include other; # stands for the number. A language with one form for every count writes only other.",
+  "The five entries whose key starts with term. are your language's default words for a member, several members, a local group, several local groups, and the community. \"organisation_words\" in this answer shows what this organisation calls them in English: choose words that fit it.",
   "Long entries with [headings in square brackets] are instructions a person copies to an AI assistant. Translate them like the rest.",
-  "You may send a language in several parts; parts for the same code are gathered. Whatever you leave out is shown in English, and you can add it later.",
+  "Sample names, sample email addresses and web addresses inside an entry may stay as they are.",
+  "You may send a language in several parts; parts for the same code are gathered. \"name\" is needed once; a later part may leave it out. Whatever you leave out is shown in English, and you can add it later.",
+  "The site checks that each entry is valid MessageFormat, keeps the numbered values of its English entry, and uses plural forms your language has. It does not judge the translation itself.",
   "Nothing changes on the site until your person opens what you prepared and adds it.",
 ];
 
@@ -305,12 +310,24 @@ const LANGUAGE_RULES = [
 export async function readLanguage(a: Agent, code: string | null) {
   if (!a.isAdmin) throw new AgentError(403, "Only an admin's connection can read or prepare a language.");
   const added = await loadLanguages();
+  const organisation_words = wordsFor(DEFAULT_LANG, (await getSiteLanguage()).terms);
   const languages = langs().map((l) => ({ code: l.id, name: l.label, built_in: isBuiltIn(l.id), untranslated: Object.keys(missingEntries(l.id)).length }));
-  if (code) {
-    const known = isBuiltIn(code) || added.some((l) => l.code === code);
-    return { code, exists: known, rules: LANGUAGE_RULES, missing: known ? missingEntries(code) : entriesOf(DEFAULT_LANG), prepare: `${a.base}/prepare` };
-  }
-  return { rules: LANGUAGE_RULES, languages, english: entriesOf(DEFAULT_LANG), prepare: `${a.base}/prepare`, note: "Add ?code=<language code> to get only what that language still lacks." };
+  if (!code) return { rules: LANGUAGE_RULES, organisation_words, languages, english: entriesOf(DEFAULT_LANG), prepare: `${a.base}/prepare`, note: "Add ?code=<language code> to get only what that language still lacks." };
+
+  const known = isBuiltIn(code) || added.some((l) => l.code === code);
+  // What this person's agent already prepared counts: an agent that asks "what is left" must not be told to start again.
+  const [waiting] = await as(a, (tx) => tx<{ id: string; payload: Record<string, string> }[]>`
+    select id, payload from agent_items where chapter_id = ${a.chapter.id} and person_id = ${a.person.id} and kind = 'language' and status = 'waiting' and payload->>'code' = ${code}
+    order by created_at desc limit 1`);
+  const prepared = waiting ? reviewLanguage(code, parseEntries(waiting.payload.entries)) : null;
+  const lacking = Object.entries(known ? missingEntries(code) : entriesOf(DEFAULT_LANG)).filter(([key]) => !prepared || prepared.valid[key] === undefined);
+  return {
+    code, exists: known,
+    waiting_for_your_person: prepared && waiting ? { accepted: Object.keys(prepared.valid).length, problems: prepared.problems.slice(0, 100), review: `${a.origin}/admin/languages/review/${waiting.id}` } : null,
+    rules: LANGUAGE_RULES, organisation_words,
+    // The English text of every entry that is neither in the language nor in what is waiting.
+    missing: Object.fromEntries(lacking), prepare: `${a.base}/prepare`,
+  };
 }
 
 const MAX_LANGUAGE_FILE = 600_000;

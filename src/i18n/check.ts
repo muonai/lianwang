@@ -38,6 +38,11 @@ export function isLanguageCode(code: string): boolean {
 
 /** Null when the entry is fine, or one sentence saying what is wrong with it. */
 export function entryProblem(english: string, candidate: string, locale: string): string | null {
+  // In MessageFormat a straight apostrophe before a brace starts quoted text, so "l'{chapter}" would show
+  // the braces and hide the value. It parses, which is why it is checked here and not left to the parser.
+  if (/'[{}]/.test(candidate) && !/'[{}]/.test(english)) {
+    return "has a straight apostrophe directly before { or }, which hides the value after it; write the typographic apostrophe \u2019 there, or double it";
+  }
   let mine: Shape;
   try {
     mine = shape(candidate);

@@ -208,11 +208,43 @@ Pictures are in [`evidence/languages/`](evidence/languages/); they were looked a
 | L6 | Another office's admin could not change French; the platform admin was emailed "A language was added: Français (fr)" | the run above |
 | L7 | The 55 alumni journeys and the 7 company journeys pass; the only expectation changed is where the company test typed Chinese names, which the console now asks for later | the run above |
 
-**Not exercised: a real assistant translating the whole interface.** The journeys above use
-made-up files of nine entries. A separate agent was started with only a connection address and
-the request "prepare the whole interface in Polish"; it was stopped after about a minute, before
-it had prepared anything. So "a few minutes for a whole language" is shown for the site's part
-(read, prepare in parts, review, one tap) and not yet for an assistant's part.
+**A real assistant, twice, 2026-12-18.** Two fresh agent sessions were each given one connection
+address and one sentence ("prepare the whole interface in French" / "in Japanese"), with no
+access to the code, against a clean local installation.
+
+| | French (Lyon office) | Japanese (Osaka office) |
+|---|---|---|
+| Entries accepted | 723 of 723 | 723 of 723 |
+| Requests | 12 (4 parts) | 12 (5 parts) |
+| First request to last | about 5.5 minutes | about 4 minutes 50 seconds |
+| Entries the site refused | none | none |
+
+Each office's admin then opened the waiting item, read "723 of 723 entries translated · 0 need
+fixing", tapped once, and chose the language. The sign-in page, the feed, the event form and the
+admin screens read in French and in Japanese, with no errors in the browser. Pictures:
+`evidence/languages/real-*.png`. Nobody who speaks either language has read the translations.
+
+What the two agents found unclear, and what was done:
+
+- **Fixed.** Asked "what is left" before the admin had added anything, the site listed all 723
+  entries again. It now counts what is waiting and says so.
+- **Fixed.** A straight apostrophe before a brace (`l'{chapter}`) hides the value and still
+  parses. The check now refuses it and the rules say to write `l’{chapter}`.
+- **Fixed.** The rules now say: a language with one plural form writes only `other`; what a
+  capitalised word placeholder gives; that `name` is needed once; what the check does and does
+  not judge; and the answer carries the organisation's own English words, so a language's default
+  words can fit it ("office", not "chapter").
+- **Left, and worth doing next.** These are in the English text itself, not in this work:
+  a few entries are pieces of a sentence joined by the code (`community.posted_in`,
+  `community.forwarded_to`, `community.upcoming_events`, `community.photos_2`), which a
+  verb-last language cannot put right; some counts have no plural form (`community.going`,
+  `community.posts`, the minutes, hours and days ago); several pairs of entries have the same
+  English and nothing to tell them apart (`common.admin` and `common.admin_2`); and entries carry
+  no note of where they appear.
+- **Left, by nature.** A word placeholder carries no gender, so "cette {chapter}" is right only
+  while the installation's word is feminine.
+- **Not translated, by rule.** Space names and the welcome page of an office created in English
+  ("Say hello", "Forum") stay as written, because what an admin can edit is content.
 
 Also not exercised: the database file on a real installation; languages written right to left
 (out of scope); one full browser run stalled for 37 minutes and failed on a closed browser, and

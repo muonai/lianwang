@@ -57,6 +57,9 @@ describe("interface text", () => {
     expect(entryProblem("Hello {0}", "Bonjour {0} et {2}", "fr")).toBe("uses {2}, which the English text does not have");
     expect(entryProblem(english, "{0, plural, two {x {1}} other {y {1}}}", "fr")).toMatch(/it uses: one, many, other\)/);
     expect(entryProblem("Invite {members}", "Inviter des {Members}", "fr")).toBeNull();
+    expect(entryProblem("Members of this {chapter}", "Membres de l'{chapter}", "fr")).toMatch(/straight apostrophe directly before/);
+    expect(entryProblem("Members of this {chapter}", "Membres de l\u2019{chapter}", "fr")).toBeNull();
+    expect(entryProblem("It's {0}'s turn", "C'est le tour de {0}", "fr")).toBeNull();
     expect(["fr", "pt-BR", "ja", "zh"].map(isLanguageCode)).toEqual([true, true, true, true]);
     expect(["", "french", "../x", "xx-", "<fr>"].map(isLanguageCode)).toEqual([false, false, false, false, false]);
   });

@@ -476,6 +476,14 @@ test("L2 an admin's own agent prepares a language through its connection; the ad
   expect(two.problems).toEqual([]);
   expect(two.accepted).toBe(Object.keys(JAPANESE).length + 1);
   expect((await request.post(`${base}/prepare`, { data: { kind: "language", code: "not a code", entries: { "common.sign_in": "x" } } })).status()).toBe(400);
+  // Asked what is left before its person has added anything, the site counts what is waiting.
+  const waiting = await (await request.get(`${base}/language?code=ja`)).json();
+  expect(waiting.exists).toBe(false);
+  expect(waiting.waiting_for_your_person.accepted).toBe(Object.keys(JAPANESE).length + 1);
+  expect(waiting.missing["common.sign_in"]).toBeUndefined();
+  expect(Object.keys(waiting.missing).length).toBe(Object.keys(english).length - Object.keys(JAPANESE).length - 1);
+  // It is told the organisation's own words, so its default words can fit.
+  expect(waiting.organisation_words).toMatchObject({ member: "employee", chapters: "offices" });
 
   // Nobody reads Japanese yet: it waits for its person.
   const visitor = await (await browser.newContext()).newPage();

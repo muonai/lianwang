@@ -59,6 +59,9 @@ count holds all its forms:
 categories; use the ones it has, and always `other`. `#` is the number. A language with one
 form for every count writes only `other`.
 
+Never put a straight apostrophe directly before `{` or `}`: in this format it hides the value
+after it. Write the typographic one, `l’{chapter}`, which is also the correct one in French and Italian.
+
 `npm run i18n:check` tells you, entry by entry, what is wrong: a value the English text does
 not have, one it has and yours leaves out, or a plural form your language does not use.
 
