@@ -404,6 +404,8 @@ test("L3 a file with mistakes is refused entry by entry, with the reason; a made
   await expect(problems).toContainText("community.hello_named_with_one leaves out {1}, which the English text has");
   await expect(problems).toContainText('community.members_have_joined has the plural form "two", which this language does not use (it uses: one, many, other)');
   await expect(problems).toContainText("admin.check_it uses {3}, which the English text does not have");
+  // It would be added over the French that exists, and the preview shows the two together.
+  await expect(claire.getByTestId("language-preview")).toContainText("Se connecter");
   await proof(claire, "L3-mistakes-named");
   await claire.getByRole("button", { name: "Discard" }).click();
   await claire.getByRole("button", { name: /^Yes/ }).click();

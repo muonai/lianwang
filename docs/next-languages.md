@@ -1,6 +1,6 @@
 # Next: a language in minutes
 
-Status: **approved 2026-12-18, being built.** French is only the example: every rule here is for any language the runtime knows. This page leads the code for one piece of work. When a part
+Status: **built and checked end to end on 2026-12-18, except for one check listed under Evidence.** Not released. French is only the example: every rule here is for any language the runtime knows. This page leads the code for one piece of work. When a part
 is built it moves into [`design.md`](design.md) and [`translating.md`](translating.md).
 
 ## Goal
@@ -33,11 +33,11 @@ item opens already filled in, like every other thing an agent prepares.
 
 | # | Part | Status | Size |
 |---|---|---|---|
-| 1 | The standard message format | Proposed | Medium: a refactor with no visible change |
-| 2 | A language is data | Proposed | Medium |
-| 3 | Adding one through an agent connection | Proposed | Small |
-| 4 | Keeping it up to date, and giving it back | Proposed | Small |
-| 5 | An installation's own names, in the languages it uses | Proposed | Small |
+| 1 | The standard message format | Built | Medium: a refactor with no visible change |
+| 2 | A language is data | Built | Medium |
+| 3 | Adding one through an agent connection | Built | Small |
+| 4 | Keeping it up to date, and giving it back | Built | Small |
+| 5 | An installation's own names, in the languages it uses | Built | Small |
 
 ### 1 · The standard message format
 
@@ -192,6 +192,32 @@ Corrections made while building (2026-12-18):
 - The database file is `0012_languages.sql`. A proposed language is stored as a waiting item (`agent_items`, kind `language`) whether it was pasted or prepared by an agent, so there is one review and one way in.
 
 ## Evidence
+
+**End-to-end run, 2026-12-18**, on the branch `languages`, following [`verify.md`](verify.md): a
+production build, an empty installation, a real browser, the screens only, and plain requests
+to an agent connection. All 67 journeys completed, and `npm run check` passed (79 of 79).
+Pictures are in [`evidence/languages/`](evidence/languages/); they were looked at.
+
+| Journey | Observed | Picture |
+|---|---|---|
+| L1 | French pasted by an office's admin: "9 of 723 entries translated · 0 need fixing", a preview reading "Se connecter"; after one tap and choosing it, the sign-in page reads "Se connecter", an event page reads "Partager" and "1 réponse", dates and the time zone are in French, and the rest is English | `L1-*.png` |
+| L2 | Japanese prepared through a connection in two parts; the first answer named the one mistake, the second was clean; nobody saw Japanese until the admin's tap; then the sign-in page reads "ログイン"; a member's connection was refused | `L2-*.png` |
+| L3 | Three mistakes named with their reasons; a made-up code refused whole | `L3-mistakes-named.png` |
+| L4 | The downloaded file equals what was saved; the list says how many entries are untranslated | the run above |
+| L5 | With every site in English the console asks for each name once; after a Chinese office exists it asks in Chinese too, and names typed earlier are kept | `L5-console-asks-in-the-languages-in-use.png` |
+| L6 | Another office's admin could not change French; the platform admin was emailed "A language was added: Français (fr)" | the run above |
+| L7 | The 55 alumni journeys and the 7 company journeys pass; the only expectation changed is where the company test typed Chinese names, which the console now asks for later | the run above |
+
+**Not exercised: a real assistant translating the whole interface.** The journeys above use
+made-up files of nine entries. A separate agent was started with only a connection address and
+the request "prepare the whole interface in Polish"; it was stopped after about a minute, before
+it had prepared anything. So "a few minutes for a whole language" is shown for the site's part
+(read, prepare in parts, review, one tap) and not yet for an assistant's part.
+
+Also not exercised: the database file on a real installation; languages written right to left
+(out of scope); one full browser run stalled for 37 minutes and failed on a closed browser, and
+two runs after it passed in about a minute each, so it was not reproduced.
+
 
 - Throwaway trial on 2026-12-18 with `intl-messageformat` 12.2.2: counts above; `=0`, `one`,
   `other` format as expected; a plural without `other` is refused by the parser; the parser lists
