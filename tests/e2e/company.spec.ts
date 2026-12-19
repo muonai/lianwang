@@ -21,13 +21,13 @@ async function proof(page: Page, name: string) {
   if (process.env.VERIFY_SHOTS) await page.screenshot({ path: `${process.env.VERIFY_SHOTS}/${name}.png`, fullPage: true });
 }
 
-async function verifyEmail(page: Page, email: string, language: "en" | "zh" = "en") {
-  const [mail, send, code] = language === "zh" ? ["邮箱", "发送验证码", "验证码"] : ["Email", "Send code", "Code"];
+// Found by field name, not by label: these sites come in any language.
+async function verifyEmail(page: Page, email: string, _language: "en" | "zh" = "en") {
   const skip = mark();
-  await page.getByLabel(mail).fill(email);
-  await page.getByRole("button", { name: send }).click();
-  await page.getByLabel(code).fill(await codeFor(email, skip));
-  await page.getByLabel(code).press("Enter");
+  await page.locator("input[name=email]").fill(email);
+  await page.locator("form:has(input[name=email]) button[type=submit]").click();
+  await page.locator("input[name=code]").fill(await codeFor(email, skip));
+  await page.locator("input[name=code]").press("Enter");
 }
 
 const pages = new Map<string, Page>();
@@ -570,5 +570,53 @@ test("J9 an office's first admin signs in without opening the invitation email, 
   // And the invitation cannot be taken by someone else's address.
   await stranger.goto(co("berlin", "/join/invited-by-email"));
   await expect(stranger.getByTestId("profile-card")).toHaveCount(0);
+});
+
+test("J10 the platform admin changes a site after creating it: its name, language and time zone, and who runs it", async ({ browser }) => {
+  const admin = await signedIn(browser, "hq", IT);
+  await admin.goto(co("hq", "/platform"));
+  await admin.locator("#name").fill("Madrid");
+  await admin.locator("#slug").fill("madrid");
+  await admin.locator("#admin_email").fill("wrong-address@example-co.test");
+  await admin.getByRole("button", { name: "Create" }).click();
+  await expect(admin.getByRole("status")).toContainText("Created Madrid (madrid.localhost)");
+
+  // The name was too short, the zone was the default, and the first admin's address was mistyped.
+  await admin.getByTestId("chapters").getByRole("row").filter({ hasText: "madrid" }).getByRole("link", { name: "Edit" }).click();
+  const form = admin.getByTestId("edit-site");
+  await expect(form.getByRole("heading")).toHaveText("Edit Madrid");
+  await expect(form.getByTestId("invited-admins")).toHaveText("Invited as admin, not joined yet: wrong-address@example-co.test");
+  await expect(form).toContainText("Short name: madrid. Type: Office.");
+  const since = mark();
+  await form.locator("#edit-name").fill("Example Co Madrid");
+  await form.locator("#edit-timezone").selectOption("Europe/Madrid");
+  await form.locator("#edit-language").selectOption("fr");
+  await form.locator("#edit-admin").fill("ines@example-co.test");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByRole("status")).toHaveText("Saved Example Co Madrid. An invitation was emailed to ines@example-co.test.");
+  await expect(admin.getByTestId("chapters").getByRole("row").filter({ hasText: "madrid" })).toContainText("Example Co Madrid");
+  await proof(admin, "J10-site-edited-in-the-console");
+  expect(lastMail("ines@example-co.test", since)?.subject).toBe("You are invited to be an admin of Example Co Madrid");
+
+  // The site itself shows the change at once, in the language it was given.
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(co("madrid", "/signin"));
+  await expect(visitor).toHaveTitle(/Example Co Madrid$/);
+  await expect(visitor.getByRole("heading", { name: "Se connecter" })).toBeVisible();
+
+  // Someone who already has a profile becomes an admin at once, and the site's log says who did it.
+  await admin.goto(co("hq", "/platform?edit=madrid"));
+  await form.locator("#edit-admin").fill("maya@example-co.test");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByRole("status")).toHaveText("Saved Example Co Madrid. Maya Lindqvist is now an admin.");
+  await expect(admin.getByTestId("chapters").getByRole("row").filter({ hasText: "madrid" }).getByRole("cell").nth(3)).toHaveText("1");
+  const log = await signedIn(browser, "madrid", IT);
+  await log.goto(co("madrid", "/admin"));
+  await expect(log.getByRole("row").filter({ hasText: "chapter.updated" }).first()).toContainText("Robin Okafor (platform)");
+  // A name cannot be emptied.
+  await admin.goto(co("hq", "/platform?edit=madrid"));
+  await form.locator("#edit-name").fill(" ");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByText("A site needs a name.")).toBeVisible();
 });
 

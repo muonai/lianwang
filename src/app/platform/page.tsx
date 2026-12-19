@@ -1,16 +1,16 @@
-import { langOr, tr, lang, msg, translator, wordsFor, wordsUsedBy, langs, type Word } from "@/i18n";
+import { langOr, tr, lang, list, msg, translator, wordsFor, wordsUsedBy, langs, type Word } from "@/i18n";
 import { getTr } from "@/i18n/server";
 import { notFound } from "next/navigation";
 import { db, withContext } from "@/lib/db";
 import { requireCan } from "@/lib/guard";
 import { urlOn } from "@/lib/tenant";
-import { DEFAULT_TIME_ZONE } from "@/lib/timezones";
+import { DEFAULT_TIME_ZONE, timeZoneOr } from "@/lib/timezones";
 import { ZoneSelect } from "@/components/ZoneSelect";
 import { Notice, flash } from "@/components/Notice";
 import { inspectPage, needsReview, type PageFindings } from "@/lib/page-html";
 import { reviewPrompt } from "@/lib/page-prompt";
 import { CopyButton } from "@/components/CopyButton";
-import { createChapterAction, removeEverywhereAction, removeLanguageAction, savePlatformSettingsAction } from "./actions";
+import { createChapterAction, removeEverywhereAction, removeLanguageAction, savePlatformSettingsAction, updateSiteAction } from "./actions";
 import { loadLanguages } from "@/lib/languages";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { getProfileFields, getSiteLanguage, languagesInUse } from "@/lib/language";
@@ -21,7 +21,7 @@ export async function generateMetadata() {
   return { title: (await getTr())("common.platform"), robots: { index: false } };
 }
 
-type ChapterRow = { id: string; slug: string; name: string; kind: string; hosts: string[]; created_at: Date };
+type ChapterRow = { id: string; slug: string; name: string; kind: string; settings: { language?: string; timezone?: string }; hosts: string[]; created_at: Date };
 
 const WORD_LABEL: Record<Word, string> = {
   member: msg("platform.word_member"), members: msg("platform.word_members"), chapter: msg("platform.word_chapter"),
@@ -31,14 +31,15 @@ const WORD_LABEL: Record<Word, string> = {
 export default async function Platform({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { chapter, person } = await requireCan("platform.manage", "/platform");
   if (chapter.kind !== "network") notFound();
-  const { error, notice } = flash(await searchParams);
+  const sp = await searchParams;
+  const { error, notice } = flash(sp);
   const { terms } = await getSiteLanguage();
   const fields = await getProfileFields();
   const added = await loadLanguages();
   const inUse = await languagesInUse();
   const labels = labelsOr(chapter.settings.forumLabels);
   const chapters = await db()<ChapterRow[]>`
-    select c.id, c.slug, c.name, c.kind, c.created_at,
+    select c.id, c.slug, c.name, c.kind, c.settings, c.created_at,
            array(select h.host from chapter_hosts h where h.chapter_id = c.id order by h.is_primary desc, h.host) as hosts
     from chapters c order by c.created_at`;
   // Member counts are chapter data, so each is read inside that chapter's own context.
@@ -49,6 +50,13 @@ export default async function Platform({ searchParams }: { searchParams: Promise
     );
     counts.set(c.id, n);
   }
+  const editing = chapters.find((c) => c.slug === sp.edit);
+  // Admins named for the site who have not joined yet, so the platform admin can see why it has no members.
+  const invited = editing?.kind === "chapter"
+    ? (await withContext({ chapterId: editing.id, personId: person.id }, (tx) => tx<{ email: string }[]>`
+        select distinct email from invitations where chapter_id = ${editing.id} and grant_role = 'admin' and email is not null
+          and revoked_at is null and expires_at > now() and used_count < max_uses order by email`)).map((r) => r.email)
+    : [];
   // Published pages and news that run scripts or load from other websites, for a platform admin to look over.
   const allHosts = chapters.flatMap((c) => c.hosts);
   const flagged: { chapter: ChapterRow; id: string; title: string; html: string; findings: PageFindings; view: string; edit: string }[] = [];
@@ -76,7 +84,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
       <section className="card overflow-x-auto">
         <h2 className="font-bold mb-2">{tr("platform.sites")}</h2>
         <table className="grid-table" data-testid="chapters">
-          <thead><tr><th>{tr("common.name_2")}</th><th>{tr("platform.short_name")}</th><th>{tr("common.type")}</th><th>{tr("common.members")}</th><th>{tr("platform.addresses")}</th></tr></thead>
+          <thead><tr><th>{tr("common.name_2")}</th><th>{tr("platform.short_name")}</th><th>{tr("common.type")}</th><th>{tr("common.members")}</th><th>{tr("platform.addresses")}</th><th></th></tr></thead>
           <tbody>
             {chapters.map((c) => (
               <tr key={c.id}>
@@ -85,11 +93,38 @@ export default async function Platform({ searchParams }: { searchParams: Promise
                 <td>{c.kind === "network" ? tr("platform.network_home") : c.kind === "site" ? tr("platform.site_only") : tr("common.chapter")}</td>
                 <td>{counts.get(c.id)}</td>
                 <td>{c.hosts.map((h) => <div key={h}><a href={urlOn(h)}>{h}</a></div>)}</td>
+                <td><a href={`/platform?edit=${c.slug}#edit-site`}>{tr("platform.edit")}</a></td>
               </tr>
             ))}
           </tbody>
         </table>
       </section>
+      {editing && (
+        <form action={updateSiteAction} className="card max-w-2xl grid gap-3" id="edit-site" data-testid="edit-site">
+          <h2 className="font-bold">{tr("platform.edit_site", [editing.name])}</h2>
+          <input type="hidden" name="slug" value={editing.slug} />
+          <div><label className="label" htmlFor="edit-name">{tr("common.name_2")}</label><input id="edit-name" name="name" className="input" defaultValue={editing.name} maxLength={60} required /></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="edit-language">{tr("common.interface_language")}</label>
+              <select id="edit-language" name="language" className="select" defaultValue={langOr(editing.settings.language, langOr(chapter.settings.language))}>
+                {langs().map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+              </select>
+            </div>
+            <div><label className="label" htmlFor="edit-timezone">{tr("platform.time_zone")}</label><ZoneSelect id="edit-timezone" defaultValue={timeZoneOr(editing.settings.timezone)} /></div>
+          </div>
+          <p className="muted text-sm">{tr("platform.short_name_and_type_cannot_be_changed", [editing.slug, editing.kind === "network" ? tr("platform.network_home") : editing.kind === "site" ? tr("platform.site_only") : tr("common.chapter")])}</p>
+          {editing.kind === "chapter" && (
+            <div>
+              <label className="label" htmlFor="edit-admin">{tr("platform.add_an_admin_by_email_optional")}</label>
+              <input id="edit-admin" name="admin_email" type="email" className="input" />
+              <p className="muted text-xs mt-1">{tr("platform.someone_with_a_profile_becomes_an_admin")}</p>
+              {invited.length > 0 && <p className="text-sm mt-2" data-testid="invited-admins">{tr("platform.invited_as_admin_not_joined_yet", [list(invited)])}</p>}
+            </div>
+          )}
+          <div className="flex gap-3"><button className="btn" type="submit">{tr("platform.save_site")}</button><a className="btn btn-ghost" href="/platform">{tr("common.cancel")}</a></div>
+        </form>
+      )}
       <section className="card overflow-x-auto" data-testid="scripted-pages">
         <h2 className="font-bold mb-1">{tr("platform.pages_with_scripts_or_outside_content")}</h2>
         <p className="muted text-sm mb-3">{tr("platform.admins_of_each_site_can_put_scripts")}</p>

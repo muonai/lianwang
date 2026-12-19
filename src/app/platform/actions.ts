@@ -3,6 +3,7 @@ import { getTr } from "@/i18n/server";
 import { MAX_FIELDS, fieldsOr } from "@/lib/profile";
 import { MAX_LABELS, labelsOr } from "@/lib/spaces";
 import { invalidateLanguages } from "@/lib/languages";
+import { invalidateSite } from "@/lib/site";
 import { redirect } from "@/lib/action";
 import { db, withContext } from "@/lib/db";
 import { getContext, normalizeEmail } from "@/lib/auth";
@@ -178,5 +179,52 @@ export async function removeLanguageAction(form: FormData) {
     invalidateLanguages();
   }
   redirect(withQuery("/platform", { notice: row ? tr("platform.language_removed", [row.name]) : undefined }));
+}
+
+/**
+ * Changes what a site was created with: its name, language and time zone, and adds an admin.
+ * The short name and the type stay as they are: one is the site's address, the other decides
+ * whether it has a community. The site's own log records the change as a platform admin's.
+ */
+export async function updateSiteAction(form: FormData) {
+  const tr = await getTr();
+  const ctx = await getContext();
+  const admin = ctx?.session?.person;
+  if (!ctx || !admin || ctx.chapter.kind !== "network" || !can(ctx.viewer, "platform.manage")) redirect("/");
+  const sql = db();
+  const [site] = await sql<{ id: string; slug: string; name: string; kind: string; settings: { language?: string; timezone?: string } }[]>`
+    select id, slug, name, kind, settings from chapters where slug = ${str(form, "slug", 30)}`;
+  if (!site) redirect("/platform");
+  const back = `/platform?edit=${site.slug}`;
+  const name = str(form, "name", 60);
+  if (!name) redirect(withQuery(back, { error: tr("platform.a_site_needs_a_name") }));
+  const settings = { language: langOr(form.get("language"), langOr(site.settings.language)), timezone: timeZoneOr(form.get("timezone"), timeZoneOr(site.settings.timezone)) };
+  const email = site.kind === "chapter" ? normalizeEmail(str(form, "admin_email")) : null;
+  const [person] = email ? await sql<{ id: string; name: string }[]>`select id, name from persons where email = ${email}` : [];
+
+  const invite = await withContext({ chapterId: site.id, personId: admin.id }, async (tx) => {
+    await tx`update chapters set name = ${name}, settings = settings || ${tx.json(settings)} where id = ${site.id}`;
+    await audit(tx, { chapterId: site.id, actorId: admin.id, actorKind: "platform", action: "chapter.updated", target: site.slug,
+      detail: { name: site.name === name ? undefined : { from: site.name, to: name }, ...settings, admin: email ?? undefined } });
+    if (!email) return null;
+    if (person) {
+      await tx`insert into memberships (chapter_id, person_id, role, invited_by) values (${site.id}, ${person.id}, 'admin', ${admin.id})
+               on conflict (chapter_id, person_id) do update set role = 'admin', status = 'active'`;
+      return null;
+    }
+    return createInvitation(tx, { chapterId: site.id, createdBy: admin.id, email, role: "admin", maxUses: 1, days: 30 });
+  });
+  invalidateHosts();
+  invalidateSite(site.id);
+
+  if (invite && email) {
+    const [{ host }] = await sql<{ host: string }[]>`select host from chapter_hosts where chapter_id = ${site.id} order by is_primary desc, host limit 1`;
+    await sendEmail({
+      to: email,
+      subject: tr("platform.you_are_invited_to_be_an_admin_of", [name]),
+      text: tr("platform.hello_you_are_invited_to_be_an_admin", [name, urlOn(host), urlOn(host, `/join/${invite.token}`)]),
+    });
+  }
+  redirect(withQuery("/platform", { notice: !email ? tr("platform.site_saved", [name]) : person ? tr("platform.site_saved_and_admin_added", [name, person.name]) : tr("platform.site_saved_and_invited", [name, email]) }));
 }
 
