@@ -1,0 +1,204 @@
+# Next: a language in minutes
+
+Status: **proposed, nothing built.** This page leads the code for one piece of work. When a part
+is built it moves into [`design.md`](design.md) and [`translating.md`](translating.md).
+
+## Goal
+
+| | |
+|---|---|
+| **Goal** | A chapter admin gets their chapter into a language the platform does not ship, in a few minutes, with their own assistant, without an engineer or a release. |
+| **For whom, why now** | Any organisation outside English and Chinese. Today a French chapter needs a file in the code, a pull request and a release. |
+| **Measure** | A browser test in which a chapter admin's own agent prepares French through its connection, the admin confirms once, and the chapter's sign-in page reads "Se connecter". No file in the repository changes and nothing is released. The existing suites pass. |
+| **Out of scope** | The platform translating anything itself (there is no model in the product). Languages written right to left. A different French per chapter. Translating what people write. |
+| **Limits** | A language reaches no reader until a person has confirmed it. English and Chinese stay files in the code, so an installation always has a complete fallback. |
+
+## Overview
+
+```mermaid
+flowchart LR
+  A[Admin's own agent] -- "reads English text and the rules" --> S[The site]
+  A -- "prepares French (in parts if it likes)" --> W[Waiting for me]
+  W -- "admin opens it: checked, previewed" --> F[Language form]
+  P[Or: paste a file by hand] --> F
+  F -- "Add this language" --> D[(languages table)]
+  D --> C["Chapter's language choice: Français"]
+  D --> G[Download as fr.json]
+```
+
+One format, checked by its standard parser. One table. One form, which the agent's prepared
+item opens already filled in, like every other thing an agent prepares.
+
+## Parts
+
+| # | Part | Status | Size |
+|---|---|---|---|
+| 1 | The standard message format | Proposed | Medium: a refactor with no visible change |
+| 2 | A language is data | Proposed | Medium |
+| 3 | Adding one through an agent connection | Proposed | Small |
+| 4 | Keeping it up to date, and giving it back | Proposed | Small |
+| 5 | An installation's own names, in the languages it uses | Proposed | Small |
+
+### 1 · The standard message format
+
+**Today.** Interface text uses a format of our own: `{0}` values, and plural forms as separate
+entries (`community.replies#one`, `community.replies#other`). The check that every language
+"has the same values and valid plural forms" is our own code, and "no replies" is decided by the
+screen, not by the text.
+
+Rules:
+
+1. **Every entry is ICU MessageFormat**, the format translators, tools and assistants already
+   know, read by the library built for it (`intl-messageformat`, from FormatJS).
+
+   ```
+   "community.replies": "{0, plural, =0 {No replies yet} one {# reply} other {# replies}}"
+   ```
+
+   `=0` is the exact case for none; `one`, `few`, `many`, `other` are the language's own plural
+   categories. A language with one form writes only `other`.
+2. **Almost nothing is rewritten.** Tried on today's files before proposing this: 701 of the 704
+   English entries, and 689 of the 692 Chinese ones, already parse as they are. The other three
+   contain `<` and parse once the parser is told not to read tags. The 12 plural keys (24
+   entries) are merged into one entry each. `{0}` and `{member}` are already valid.
+3. **The check is the parser.** An entry is accepted when it parses, uses exactly the values its
+   English entry uses, and every plural has `other` and only categories that language has. A
+   language code is accepted when the runtime knows it (`Intl`). No rule of our own remains.
+4. **A failed entry says which and why**, in a sentence a person or an agent can act on:
+   `community.replies: uses {1}, which the English text does not have`.
+
+**Shown working when:** the unit suite formats 0, 1 and 5 replies in English, French and Russian
+from one entry each; and every screen of the existing browser suites reads as it does today.
+
+### 2 · A language is data
+
+**Today.** A language is a file compiled into the app, listed in `src/i18n/locales/index.ts`.
+
+Rules:
+
+1. **One table, `languages`**: its code (`fr`, `pt-BR`), its own name ("Français"), its entries,
+   who added it and when. It is an installation table, like `chapters`: one French for everyone.
+2. **English and Chinese stay files.** An entry a language lacks is shown in English, so a
+   partial language works from the first minute.
+3. **Any chapter admin may add a language that does not exist yet.** Whoever added it, and any
+   platform admin, may change it. Platform admins get one email when a language is added, and
+   the chapter's log records it. A language file is plain text and is always shown as text, so
+   it cannot run anything; it can mislead, which is why it is logged and announced.
+4. **The form is in Admin → Settings → Language.** Paste a file, or open what an agent prepared.
+   The form shows: how many entries are translated, each entry that failed and why, and the
+   sign-in screen and the feed's menu in that language. Then **Add this language**.
+
+   ```
+   Français (fr)                                   612 of 704 translated · 3 need fixing
+     community.replies   uses {1}, which the English text does not have
+     ...
+   Preview   [ Se connecter ]   Fil · Forum · Événements · Membres
+                                         [ Add this language ]   [ Discard ]
+   ```
+5. **A language can be removed** by a platform admin. Sites using it fall back to the
+   installation's default language at once.
+
+**Shown working when:** an admin pastes a small French file; the chapter's sign-in page reads
+"Se connecter"; an entry the file lacks reads in English; a file with a wrong value is refused
+with the entry named. Journeys L1, L3.
+
+### 3 · Adding one through an agent connection
+
+**Today.** An admin's agent can prepare pages and news. It cannot see or prepare interface text.
+
+Rules:
+
+1. **Two more things an admin's agent can ask**, on the connection it already has:
+   - `GET /agent/<key>/language` : the English entries, the rules of part 1 in plain words, the
+     languages that exist, and for one of them (`?code=fr`) only what is missing or failing.
+   - `POST /agent/<key>/prepare` with `{"kind": "language", "code": "fr", "name": "Français", "entries": {...}}`.
+     It may be sent in parts; parts for the same code gather in one waiting item.
+2. **The answer to a prepare lists what failed**, so the agent fixes its own mistakes before the
+   admin ever looks.
+3. **It waits for its person.** The item shows in Waiting for me and opens the form of part 2,
+   filled in. One tap adds the language. This is the rule every agent action follows: an agent
+   prepares, a person sends.
+4. **Only an admin's connection** may read or prepare a language, like pages.
+
+**Shown working when:** an agent, given only its connection address, reads the English text,
+prepares French in two parts, and is told which entries failed; the admin opens the waiting
+item, taps once, and the chapter is in French. Journey L2.
+
+### 4 · Keeping it up to date, and giving it back
+
+1. **New text arrives untranslated.** After a release adds entries, the language form says
+   "37 entries are not translated yet", and `?code=fr` gives an agent exactly those.
+2. **Download.** `fr.json`, in the repository's own format, from the language form. A good
+   translation can be offered to the project and become a built-in language.
+
+**Shown working when:** the downloaded file is the entries that were saved, and adding a new
+English entry makes the form count one missing. Journey L4.
+
+### 5 · An installation's own names, in the languages it uses
+
+**Today.** The platform console asks for every label, profile field and word once per language
+the platform ships.
+
+Rule: **it asks only in the languages this installation's sites use** (the network home's and
+each chapter's). A language added in part 2 gets its boxes when a site first chooses it; until
+they are filled, the name it has is shown.
+
+**Shown working when:** an English-only installation sees one box per name; after a chapter
+chooses French it sees two. Journey L5.
+
+## End-to-end test
+
+Made-up data: a French file of about thirty entries, written for the test.
+
+| | Function | Journey | Result to observe |
+|---|---|---|---|
+| L1 | Add a language by hand | A chapter admin pastes the French file, previews, adds it, chooses it for the chapter | Signed out, the chapter's sign-in page reads "Se connecter"; an untranslated screen reads in English |
+| L2 | Add one through an agent | With only the connection address: read, prepare in two parts, read the failures, fix; the admin confirms | The same result, and nobody saw French before the admin's tap |
+| L3 | A bad file | Paste entries with a missing value, an unknown plural form, a code that is not a language | Each refused, with the entry and the reason |
+| L4 | Upkeep and download | Download the file; add an English entry; open the form | The file equals what was saved; the form counts one missing |
+| L5 | Names in the languages in use | Platform console before and after a chapter chooses French | One box per name, then two |
+| L6 | Who may | A member's connection asks for `/language`; a second admin changes the first admin's language | Both refused; the platform admin was emailed about the new language |
+| L7 | Nothing else changed | The existing alumni and company suites | Pass with no expectation changed |
+
+## Tech stack
+
+| Choice | Reason | Turned down |
+|---|---|---|
+| `intl-messageformat` (FormatJS), a new dependency | The standard format with its standard parser; replaces our own plural and value checks | Keeping our own format: every adopter's translator and assistant would have to learn it |
+| Languages in one table, cached like site addresses | An admin can add one without a release | Files only: the wait this work exists to remove |
+| The agent path reuses prepare and Waiting for me | One rule for everything an agent does | Letting an agent save a language itself |
+
+The check command stays `npm run check`, then `npm run test:e2e`.
+
+## What is stored
+
+One new file in `db/schema/`: the table `languages (code, name, entries, added_by, added_in_chapter, updated_at)`.
+No chapter column, so it is an installation table, readable by everyone and written only through
+the app's actions. `agent_items.kind` gains `language`. Nothing is removed.
+
+## Build order
+
+1. **The standard format** (part 1). The riskiest slice, already tried: 701 of 704 entries parse unchanged.
+2. **A language is data**, with the form, the check and download (parts 2 and 4). L1, L3, L4.
+3. **The agent path** (part 3). L2, L6.
+4. **Names in the languages in use** (part 5). L5.
+
+## Evidence
+
+- Throwaway trial on 2026-12-18 with `intl-messageformat` 12.2.2: counts above; `=0`, `one`,
+  `other` format as expected; a plural without `other` is refused by the parser; the parser lists
+  an entry's values, which is what the "same values as English" check needs.
+- Not checked: the size of a language sent to the browser for interactive screens (the two
+  built-in languages are already in the page's script today); how the common assistant products
+  cope with returning 5,200 words, which is why a language may arrive in parts.
+
+## Open questions
+
+Each is worded so that "yes" accepts the recommendation.
+
+1. **The agent prepares the language and the admin adds it with one tap, rather than the agent
+   saving it directly?** You asked for the agent to update it directly. Every other agent action
+   waits for its person, by your decision of 2026-12-06, and a language changes what every member
+   of a chapter reads.
+2. **Add `intl-messageformat` as a dependency?** It is the tool built for this, and it deletes
+   checking code of our own.
