@@ -55,6 +55,7 @@ describe("interface text", () => {
     expect(entryProblem(english, "{0, plural, one {# réponse de {1}}}", "fr")).toMatch(/not valid ICU MessageFormat/);
     expect(entryProblem(english, "{0, plural, few {x {1}} other {y {1}}}", "ja")).toMatch(/plural form "few", which this language does not use \(it uses: other\)/);
     expect(entryProblem("Hello {0}", "Bonjour {0} et {2}", "fr")).toBe("uses {2}, which the English text does not have");
+    expect(entryProblem(english, "{0, plural, two {x {1}} other {y {1}}}", "fr")).toMatch(/it uses: one, many, other\)/);
     expect(entryProblem("Invite {members}", "Inviter des {Members}", "fr")).toBeNull();
     expect(["fr", "pt-BR", "ja", "zh"].map(isLanguageCode)).toEqual([true, true, true, true]);
     expect(["", "french", "../x", "xx-", "<fr>"].map(isLanguageCode)).toEqual([false, false, false, false, false]);
