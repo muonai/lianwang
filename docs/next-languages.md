@@ -1,6 +1,6 @@
 # Next: a language in minutes
 
-Status: **proposed, nothing built.** This page leads the code for one piece of work. When a part
+Status: **approved 2026-12-18, being built.** French is only the example: every rule here is for any language the runtime knows. This page leads the code for one piece of work. When a part
 is built it moves into [`design.md`](design.md) and [`translating.md`](translating.md).
 
 ## Goal
@@ -8,8 +8,8 @@ is built it moves into [`design.md`](design.md) and [`translating.md`](translati
 | | |
 |---|---|
 | **Goal** | A chapter admin gets their chapter into a language the platform does not ship, in a few minutes, with their own assistant, without an engineer or a release. |
-| **For whom, why now** | Any organisation outside English and Chinese. Today a French chapter needs a file in the code, a pull request and a release. |
-| **Measure** | A browser test in which a chapter admin's own agent prepares French through its connection, the admin confirms once, and the chapter's sign-in page reads "Se connecter". No file in the repository changes and nothing is released. The existing suites pass. |
+| **For whom, why now** | Any organisation whose language the platform does not ship: French, Japanese, Russian, any other. Today a new language needs a file in the code, a pull request and a release. |
+| **Measure** | A browser test in which one chapter admin adds French by hand and another's own agent prepares Japanese through its connection; each confirms once, and the chapters' sign-in pages read "Se connecter" and "ログイン". Two languages with different plural rules, so nothing is built for one of them. No file in the repository changes and nothing is released. The existing suites pass. |
 | **Out of scope** | The platform translating anything itself (there is no model in the product). Languages written right to left. A different French per chapter. Translating what people write. |
 | **Limits** | A language reaches no reader until a person has confirmed it. English and Chinese stay files in the code, so an installation always has a complete fallback. |
 
@@ -153,7 +153,7 @@ Made-up data: a French file of about thirty entries, written for the test.
 | | Function | Journey | Result to observe |
 |---|---|---|---|
 | L1 | Add a language by hand | A chapter admin pastes the French file, previews, adds it, chooses it for the chapter | Signed out, the chapter's sign-in page reads "Se connecter"; an untranslated screen reads in English |
-| L2 | Add one through an agent | With only the connection address: read, prepare in two parts, read the failures, fix; the admin confirms | The same result, and nobody saw French before the admin's tap |
+| L2 | Add one through an agent | A second chapter's admin, with only the connection address: read, prepare Japanese in two parts, read the failures, fix; the admin confirms | That chapter's sign-in page reads "ログイン", and nobody saw Japanese before the admin's tap |
 | L3 | A bad file | Paste entries with a missing value, an unknown plural form, a code that is not a language | Each refused, with the entry and the reason |
 | L4 | Upkeep and download | Download the file; add an English entry; open the form | The file equals what was saved; the form counts one missing |
 | L5 | Names in the languages in use | Platform console before and after a chapter chooses French | One box per name, then two |
@@ -178,7 +178,7 @@ the app's actions. `agent_items.kind` gains `language`. Nothing is removed.
 
 ## Build order
 
-1. **The standard format** (part 1). The riskiest slice, already tried: 701 of 704 entries parse unchanged.
+1. ✅ **The standard format** (part 1). Code written 2026-12-18. One correction: an entry may use the installation's words (`{member}`, `{chapters}`) wherever its language needs them; only the numbered values must match the English entry.
 2. **A language is data**, with the form, the check and download (parts 2 and 4). L1, L3, L4.
 3. **The agent path** (part 3). L2, L6.
 4. **Names in the languages in use** (part 5). L5.
@@ -192,7 +192,13 @@ the app's actions. `agent_items.kind` gains `language`. Nothing is removed.
   built-in languages are already in the page's script today); how the common assistant products
   cope with returning 5,200 words, which is why a language may arrive in parts.
 
-## Open questions
+## Decided
+
+- 2026-12-18: the agent prepares a language and the admin adds it with one tap.
+- 2026-12-18: `intl-messageformat` is added as a dependency.
+- 2026-12-18: this is for any language, not for French.
+
+## Open questions (answered above)
 
 Each is worded so that "yes" accepts the recommendation.
 

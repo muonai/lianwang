@@ -29,17 +29,22 @@ file back. Have someone who speaks the language read the result on the running s
 | A value that starts or ends with a space | A fragment placed beside a name or number | Keep the space if your language needs one there |
 | `[Square-bracket headings]` in long values | Instructions a person copies to their AI assistant | Translate them like any other text |
 
-## Plural forms
+## Counts
 
-A key can have forms for different counts, chosen by its first value:
+Every entry is [ICU MessageFormat](https://unicode-org.github.io/icu/userguide/format_parse/messages/),
+the format most translation tools and AI assistants already know. An entry that depends on a
+count holds all its forms:
 
 ```
-"editor.pictures_kept_elsewhere#one":   "{0} picture is kept on another website ..."
-"editor.pictures_kept_elsewhere#other": "{0} pictures are kept on other websites ..."
+"community.replies": "{0, plural, =0 {No replies yet} one {# reply} other {# replies}}"
 ```
 
-Use the forms your language has (`zero`, `one`, `two`, `few`, `many`, `other`); `#other` is always
-required. A language with one form for all counts has only `#other`.
+`=0` is the exact case for none. `one`, `two`, `few`, `many`, `other` are your language's own
+categories; use the ones it has, and always `other`. `#` is the number. A language with one
+form for every count writes only `other`.
+
+`npm run i18n:check` tells you, entry by entry, what is wrong: a value the English text does
+not have, one it has and yours leaves out, or a plural form your language does not use.
 
 ## Change or add text
 

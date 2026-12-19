@@ -77,8 +77,8 @@ docs/            design.md (how it works; update it with every behavior change),
 - Interface text is looked up by key: write `tr("area.short_name")` and add the text to **every**
   file in `src/i18n/locales/` (`en.json` is the default and the fallback; `npm run i18n:check`
   fails when a key is missing from a file or a screen uses a key no file has). Never write screen
-  text in the code. Keys are lower-case, `area.what_it_says`; `{0}` and `{1}` are values; plural
-  forms are `key#one` and `key#other`, chosen by the first value when it is a number. Lists
+  text in the code. Keys are lower-case, `area.what_it_says`; Every entry is ICU MessageFormat, read by `intl-messageformat`:
+  `{0}` and `{1}` are values, and a count is one entry, `{0, plural, =0 {No replies} one {# reply} other {# replies}}`. Lists
   defined outside a function use `msg("area.key")` and are passed through `tr()` where shown. Server
   actions and route handlers start with `const tr = await getTr()`; interactive components use
   `useTr()`. Never build a sentence by joining translated pieces; use `{0}` values
