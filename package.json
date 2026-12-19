@@ -29,6 +29,8 @@
     "check": "npm run typecheck && npm run test"
   },
   "dependencies": {
+    "@formatjs/icu-messageformat-parser": "^3.5.23",
+    "intl-messageformat": "^12.2.2",
     "next": "^16.5.0",
     "postgres": "^3.4.10",
     "react": "^19.3.1",

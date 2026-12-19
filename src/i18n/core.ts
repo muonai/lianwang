@@ -3,11 +3,13 @@
 // by the server and the browser.
 //
 // In a locale file:
+// Every entry is ICU MessageFormat, read by intl-messageformat:
 //   {0}, {1}            values filled in by the screen
 //   {member} {members} {chapter} {chapters} {community}
 //                       this installation's own words; {Chapter} capitalises
-//   "key#one", "key#other"
-//                       plural forms, chosen by the first value when it is a number
+//   {0, plural, =0 {No replies} one {# reply} other {# replies}}
+//                       forms chosen by a number: =0 for exactly none, then the language's own categories
+import { IntlMessageFormat } from "intl-messageformat";
 import { DEFAULT_LANG, LOCALES } from "./locales";
 
 export type Lang = keyof typeof LOCALES;
@@ -55,26 +57,33 @@ export type Args = readonly (string | number | null | undefined)[];
 /** Marks a key that is translated later, where it is shown (for lists defined outside any function). */
 export const msg = (key: string) => key;
 
-function lookup(lang: Lang, key: string, args: Args): string {
-  const text = LOCALES[lang].text;
-  const fallback = LOCALES[DEFAULT_LANG].text;
-  if (typeof args[0] === "number") {
-    const form = `${key}#${new Intl.PluralRules(LOCALES[lang].locale).select(args[0])}`;
-    const plural = text[form] ?? text[`${key}#other`] ?? fallback[form] ?? fallback[`${key}#other`];
-    if (plural !== undefined) return plural;
-  }
-  return text[key] ?? fallback[key] ?? key;
+const WORD_VALUES = (words: Record<Word, string>) => Object.fromEntries(WORDS.flatMap((w) => [[w, words[w]], [cap(w), cap(words[w])]]));
+// A value the screen did not give reads as nothing, never as an error on someone's page.
+const NO_VALUES = { 0: "", 1: "", 2: "", 3: "", 4: "", 5: "" };
+const compiled = new Map<string, IntlMessageFormat>();
+
+/** Fills one entry, written in ICU MessageFormat, with its values. Throws when the entry is not valid. */
+function format(text: string, locale: string, values: Record<string, string | number>): string {
+  if (!text.includes("{")) return text;
+  const id = `${locale}\n${text}`;
+  let message = compiled.get(id);
+  // Tags are left alone: some entries are instructions that contain HTML for a person to copy.
+  if (!message) compiled.set(id, (message = new IntlMessageFormat(text, locale, undefined, { ignoreTag: true })));
+  return String(message.format(values));
 }
 
 export function translate(lang: Lang, terms: Terms, key: string, args: Args = []): string {
-  const words = wordsFor(lang, terms);
-  // The installation's words go in first, so that names and numbers filled in afterwards are left exactly as they are.
-  return lookup(lang, key, args)
-    .replace(/\{(member|members|chapter|chapters|community|Member|Members|Chapter|Chapters|Community)\}/g, (_, k: string) => {
-      const base = words[k.toLowerCase() as Word];
-      return k[0] === k[0].toUpperCase() ? cap(base) : base;
-    })
-    .replace(/\{(\d+)\}/g, (_, i) => String(args[Number(i)] ?? ""));
+  const values = { ...NO_VALUES, ...WORD_VALUES(wordsFor(lang, terms)), ...Object.fromEntries(args.map((a, i) => [i, a ?? ""])) };
+  const own = LOCALES[lang].text[key];
+  if (own !== undefined) {
+    try {
+      return format(own, LOCALES[lang].locale, values);
+    } catch {
+      // An entry that does not parse falls back to the default language, like a missing one.
+    }
+  }
+  const fallback = LOCALES[DEFAULT_LANG].text[key];
+  return fallback === undefined ? key : format(fallback, LOCALES[DEFAULT_LANG].locale, values);
 }
 
 export type Tr = (key: string, args?: Args) => string;
