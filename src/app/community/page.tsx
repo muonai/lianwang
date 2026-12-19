@@ -1,6 +1,6 @@
 import { tr } from "@/i18n";
 import { withContext } from "@/lib/db";
-import { ANNOUNCEMENT_DAYS, eventDate, listEvents, listGroups, listSpaces, attachSources, listTopics, networkTopics, newMembers, type EventCard, type TopicCard } from "@/lib/community";
+import { ANNOUNCEMENT_DAYS, eventDate, listEvents, listGroups, listSpaces, networkEvents, attachSources, listTopics, networkTopics, newMembers, type EventCard, type TopicCard } from "@/lib/community";
 import { Avatar, Icon } from "@/components/ui";
 import { detailLine } from "@/lib/profile";
 import { getForumLabels, getProfileFields } from "@/lib/language";
@@ -35,6 +35,8 @@ export default async function Feed({ searchParams }: { searchParams: Promise<Rec
     groups: await listGroups(tx, chapter.id),
     topics: await attachSources(tx, await listTopics(tx, chapter.id, { limit: 30 })),
     events: await listEvents(tx, chapter.id, person.id, { upcoming: true, limit: 10 }),
+    // What other chapters shared with everyone, so a person learns of it without leaving home. Events only: the feed stays local.
+    elsewhere: (await networkEvents(tx, { upcoming: true, hidden: person.hidden_chapters })).filter((e) => e.chapter_id !== chapter.id).slice(0, 3),
     members: await newMembers(tx, chapter.id, 5),
     announcements: (await networkTopics(tx, { space: "announcements", limit: 3 }))
       .filter((a) => a.created_at.getTime() > Date.now() - ANNOUNCEMENT_DAYS * 86400_000),
@@ -85,7 +87,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<Rec
       <aside className="grid gap-4 content-start">
         <section className="card">
           <h2 className="font-bold mb-3">{tr("common.upcoming_events")}</h2>
-          {data.events.length === 0 ? <p className="muted text-sm">{tr("community.no_events_yet")}</p> : (
+          {data.events.length === 0 && data.elsewhere.length === 0 ? <p className="muted text-sm">{tr("community.no_events_yet")}</p> : (
             <ul className="grid gap-3">
               {data.events.slice(0, 4).map((e) => {
                 const d = eventDate(e.starts_at, e.timezone);
@@ -95,6 +97,19 @@ export default async function Feed({ searchParams }: { searchParams: Promise<Rec
                     <div className="min-w-0 leading-snug">
                       <a className="font-semibold" style={{ color: "var(--ink)" }} href={`/community/e/${e.id}`}>{e.title}</a>
                       <div className="muted text-sm">{d.full}</div>
+                    </div>
+                  </li>
+                );
+              })}
+              {view.globalOrigin && data.elsewhere.map((e) => {
+                const d = eventDate(e.starts_at, e.timezone);
+                return (
+                  <li key={e.id} className="flex gap-3" data-testid="event-elsewhere">
+                    <div className="date-tile"><b>{d.day}</b><span>{d.month}</span></div>
+                    <div className="min-w-0 leading-snug">
+                      <a className="font-semibold" style={{ color: "var(--ink)" }} href={`${view.globalOrigin}/community/e/${e.id}`}>{e.title}</a>
+                      <div className="muted text-sm">{d.full}</div>
+                      <div className="muted text-sm">{e.chapter_name}</div>
                     </div>
                   </li>
                 );
