@@ -190,6 +190,11 @@ describe("memberships and the directory", () => {
     expect(stranger).toHaveLength(0);
     const anonymous = await as({ chapterId: bay }, (tx) => tx`select * from directory_memberships()`);
     expect(anonymous).toHaveLength(0);
+    // A platform admin who belongs to no chapter sees the list too, like every other screen, for support.
+    await owner`insert into platform_admins (person_id) values (${outsider})`;
+    const support = await as({ chapterId: bay, personId: outsider }, (tx) => tx`select * from directory_memberships()`);
+    await owner`delete from platform_admins where person_id = ${outsider}`;
+    expect(support.length).toBe(member.length);
   });
 });
 

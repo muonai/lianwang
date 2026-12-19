@@ -117,6 +117,12 @@ test("J2 the company names its own words and profile fields; a newcomer is asked
   await expect(maya.getByTestId("composer").getByLabel("Text")).toHaveValue("Hi everyone, I'm Maya Lindqvist (Head of Design). Glad to be here!");
   await look(maya);
 
+  // A chapter's own list opens first, and its count says so; the platform admin, who belongs to no office, sees everyone.
+  await maya.goto(co("sf", "/community/members"));
+  await expect(maya.getByTestId("directory-count")).toHaveText("1 employee in this office. Visible only to members of the offices.");
+  await admin.goto(co("hq", "/directory"));
+  await expect(admin.getByTestId("directory-count")).toHaveText("1 employee in all offices. Visible only to members of the offices.");
+  await expect(admin.getByTestId("directory")).toContainText("Maya Lindqvist");
   // Found by an optional field; the required one is the line under the name.
   await maya.goto(co("sf", "/community/members?q=payments"));
   const item = maya.getByTestId("directory").getByRole("listitem");

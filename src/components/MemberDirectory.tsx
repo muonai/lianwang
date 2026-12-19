@@ -51,7 +51,8 @@ export async function MemberDirectory({ chapter, personId, basePath, sp }: Who &
           <button className="btn" type="submit">{tr("common.search")}</button>
         </form>
       </div>
-      <p className="muted text-sm">{tr("ui.members_count_note", [rows.length])}</p>
+      {/* The count says what it counts: a chapter's own list opens first, and is not the whole network. */}
+      <p className="muted text-sm" data-testid="directory-count">{all ? tr("ui.members_count_in_all_chapters", [rows.length]) : picked ? tr("ui.members_count_in_named_chapter", [rows.length, picked.name]) : tr("ui.members_count_in_this_chapter", [rows.length])}</p>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="directory">
         {rows.map((r) => (
           <li key={r.id} className="card !p-4">
