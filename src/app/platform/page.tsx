@@ -13,7 +13,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { createChapterAction, removeEverywhereAction, savePlatformSettingsAction } from "./actions";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { getProfileFields, getSiteLanguage } from "@/lib/language";
-import { MAX_FIELDS, fieldLabel } from "@/lib/profile";
+import { MAX_FIELDS } from "@/lib/profile";
 import { MAX_LABELS, labelsOr } from "@/lib/spaces";
 
 export async function generateMetadata() {
@@ -118,7 +118,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
       </section>
       <section className="card max-w-2xl">
         <h2 className="font-bold mb-1">{tr("platform.new_chapter")}</h2>
-        <p className="muted text-sm mb-3">{tr("platform.a_new_chapter_is_admitted_by_the")}</p>
+        <p className="muted text-sm mb-3">{tr("platform.after_creating_run_the_address_mapping")}</p>
         <form action={createChapterAction} className="grid gap-3 sm:grid-cols-2">
           <div><label className="label" htmlFor="name">{tr("common.name_2")}</label><input id="name" name="name" className="input" placeholder={tr("platform.e_g_new_york_chapter")} required maxLength={60} /></div>
           <div><label className="label" htmlFor="slug">{tr("platform.short_name_used_as_the_subdomain")}</label><input id="slug" name="slug" className="input" placeholder="nyc" pattern="[a-z][a-z0-9-]{1,28}" required /></div>
@@ -183,7 +183,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
             <div key={f?.id ?? `new${i}`} className="grid gap-2 grid-cols-2 sm:grid-cols-4" data-testid="profile-field-row">
               <input type="hidden" name={`pf_id_${i}`} value={f?.id ?? ""} />
               {LANGS.map((l) => (
-                <input key={l.id} name={`pf_label_${l.id}_${i}`} className="input" defaultValue={f ? fieldLabel(f, l.id, translator(l.id, terms)("ui.link")) : ""} maxLength={40} placeholder={tr("platform.field_label_in", [l.label])} aria-label={tr("platform.field_label_in", [l.label])} />
+                <input key={l.id} name={`pf_label_${l.id}_${i}`} className="input" defaultValue={f ? f.label[l.id] ?? (Object.keys(f.label).length === 0 ? translator(l.id, terms)("ui.link") : "") : ""} maxLength={40} placeholder={tr("platform.field_label_in", [l.label])} aria-label={tr("platform.field_label_in", [l.label])} />
               ))}
               <select name={`pf_kind_${i}`} className="select" defaultValue={f?.kind ?? "text"} aria-label={tr("platform.field_kind")}>
                 <option value="text">{tr("platform.short_text")}</option>

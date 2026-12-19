@@ -14,6 +14,11 @@ async function look(page: Page) {
   seen.push({ where: page.url(), text: await page.locator("body").innerText() });
 }
 
+/** With VERIFY_SHOTS set to a folder, keeps a picture of the result a journey is meant to show (docs/verify.md). */
+async function proof(page: Page, name: string) {
+  if (process.env.VERIFY_SHOTS) await page.screenshot({ path: `${process.env.VERIFY_SHOTS}/${name}.png`, fullPage: true });
+}
+
 async function verifyEmail(page: Page, email: string, language: "en" | "zh" = "en") {
   const [mail, send, code] = language === "zh" ? ["邮箱", "发送验证码", "验证码"] : ["Email", "Send code", "Code"];
   const skip = mark();
@@ -70,6 +75,7 @@ test("J0 an empty installation: the first platform admin signs in and finds no o
   await expect(admin.getByRole("heading", { name: "Platform", exact: true })).toBeVisible();
   await expect(admin.getByTestId("chapters").getByRole("row")).toHaveCount(2); // the heading row and the network home
   await look(admin);
+  await proof(admin, "J0-empty-console");
 });
 
 test("J2 the company names its own words and profile fields; a newcomer is asked exactly those", async ({ browser }) => {
@@ -88,11 +94,16 @@ test("J2 the company names its own words and profile fields; a newcomer is asked
   await form.getByRole("button").click();
   await expect(admin.getByRole("status")).toHaveText("Platform settings saved.");
   await expect(form.getByTestId("profile-field-row")).toHaveCount(5);
+  // A label typed in one language is not copied into the other.
+  await expect(form.locator('[name="pf_label_zh_2"]')).toHaveValue("");
   await look(admin);
+  await proof(admin, "J2-console-fields-saved");
 
   const maya = await createOffice(browser, "sf", "Example Co San Francisco", "maya@example-co.test", async (card) => {
     // Asked for: the name and the one required field. Everything else is folded away.
     await expect(card.locator("input:visible")).toHaveCount(2);
+    await expect(card.page().getByRole("heading", { name: "Join Example Co San Francisco" })).toBeVisible();
+    await proof(card.page(), "J2-join-form-asks-name-and-job-title");
     await card.getByLabel("Name").fill("Maya Lindqvist");
     await card.getByLabel("Job title").fill("Head of Design");
     await card.getByTestId("optional-fields").locator("summary").click();
@@ -116,6 +127,7 @@ test("J2 the company names its own words and profile fields; a newcomer is asked
   await expect(maya.getByTestId("field-team")).toHaveText("Team: Payments");
   await expect(maya.getByRole("link", { name: "Link", exact: true })).toHaveAttribute("href", "https://example.com/maya");
   await look(maya);
+  await proof(maya, "J2-member-page");
 
   // The export carries every field the installation defined.
   const res = await maya.request.get(co("sf", "/admin/export"));
@@ -149,11 +161,13 @@ test("J3 someone leaves the company: one step removes them from every office and
   await form.getByRole("button", { name: /^Yes/ }).click();
   await expect(admin.getByRole("status")).toHaveText("Removed Sam Okonkwo from 2 offices and ended their sign-ins.");
   await look(admin);
+  await proof(admin, "J3-removed-everywhere");
 
   // Signed out on the next click, in the office they had open.
   await sam.goto(co("paris", "/community"));
   await expect(sam.getByRole("heading", { name: "Feed" })).toHaveCount(0);
   await expect(sam.getByRole("main").getByRole("link", { name: "Sign in" })).toBeVisible();
+  await proof(sam, "J3-signed-out-on-next-click");
   // Signing in again does not bring the membership back.
   await sam.goto(co("tokyo", "/signin"));
   await verifyEmail(sam, "sam@example-co.test");
@@ -166,6 +180,7 @@ test("J3 someone leaves the company: one step removes them from every office and
     const log = await signedIn(browser, office, IT);
     await log.goto(co(office, "/admin"));
     await expect(log.getByRole("row").filter({ hasText: "member.removed" })).toContainText("Robin Okafor (platform)");
+    await proof(log, `J3-log-${office}`);
   }
 });
 
@@ -199,6 +214,7 @@ test("J4 the company names what its forum posts are about, in each office's lang
   await filter.getByRole("link", { name: "IT help" }).click();
   await expect(maya.getByTestId("topic")).toContainText("IT help");
   await look(maya);
+  await proof(maya, "J4-forum-labels-english");
 
   // A Chinese office shows the Chinese name, and falls back to the only name a label has.
   const wen = await createOffice(browser, "beijing", "Example Co 北京", "wen@example-co.test", async (card) => {
@@ -207,6 +223,7 @@ test("J4 the company names what its forum posts are about, in each office's lang
   }, "zh");
   await wen.goto(co("beijing", "/community/s/forum"));
   await expect(wen.getByTestId("forum-tools").getByRole("navigation").getByRole("link")).toHaveText(["全部", "IT 支持", "Facilities"]);
+  await proof(wen, "J4-forum-labels-chinese");
 });
 
 test("J8 an event one office shared with everyone shows in another office's upcoming events; an office-only one does not", async ({ browser }) => {
@@ -230,6 +247,7 @@ test("J8 an event one office shared with everyone shows in another office's upco
   await expect(elsewhere).toContainText("Company all-hands");
   await expect(elsewhere).toContainText("Example Co San Francisco");
   await expect(wen.getByRole("main")).not.toContainText("SF office lunch");
+  await proof(wen, "J8-shared-event-seen-from-beijing");
   // It opens in the global workspace, where anyone in the company can say they are going.
   await expect(elsewhere.getByRole("link", { name: "Company all-hands" })).toHaveAttribute("href", new RegExp(`^http://hq\\.localhost:${CO_PORT}/community/e/`));
   // The office that organised it lists it once, as its own.
@@ -254,6 +272,7 @@ test("J5 an office anywhere: its events are shown in its own time, named in the 
   await expect(asha.getByRole("main")).toContainText("at 15:00 Gulf Standard Time");
   await expect(asha.getByRole("main")).toContainText("Your local time");
   await look(asha);
+  await proof(asha, "J5-event-in-gulf-time");
 });
 
 test("J6 nothing the company saw says what kind of organisation the platform was first built for", async ({ browser }) => {
@@ -269,6 +288,10 @@ test("J6 nothing the company saw says what kind of organisation the platform was
     await look(maya);
   }
   expect(seen.length).toBeGreaterThan(12);
+  await proof(visitor, "J6-office-community-signed-out");
+  await visitor.goto(co("sf"));
+  await proof(visitor, "J6-office-public-home");
+  if (process.env.VERIFY_SHOTS) (await import("node:fs")).writeFileSync(`${process.env.VERIFY_SHOTS}/J6-screens-read.txt`, seen.map((s) => s.where).join("\n") + "\n");
   const words = /\b(alumni|alumnus|alumna|wechat|luma|admission|major|council|donation|donate)\b/i;
   expect(seen.filter((s) => words.test(s.text)).map((s) => `${s.where}: ${s.text.match(words)![0]}`)).toEqual([]);
 });

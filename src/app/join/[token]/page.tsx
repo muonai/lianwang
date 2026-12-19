@@ -32,7 +32,7 @@ export default async function Join({ params, searchParams }: Props) {
   const state = data ? invitationState(data.inv) : null;
   const shell = (body: React.ReactNode) => (
     <div className="mx-auto max-w-lg card">
-      <h1 className="text-xl font-bold mb-1">{tr("join.join")}{chapter.name}</h1>
+      <h1 className="text-xl font-bold mb-1">{tr("join.join_named", [chapter.name])}</h1>
       {data?.inviter && <p className="muted text-sm mb-4">{tr("join.inviter_invited_you", [data.inviter])}</p>}
       <Notice error={error} notice={notice} />
       {body}
