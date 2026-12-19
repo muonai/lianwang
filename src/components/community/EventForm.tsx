@@ -23,7 +23,7 @@ export function EventForm({ action, event, canPublic, cancelHref, zone, draft, a
     <form action={action} className="card grid gap-3 sm:grid-cols-2" data-testid="event-form">
       {event && <input type="hidden" name="id" value={event.id} />}
       {agentItem && <input type="hidden" name="agent_item" value={agentItem} />}
-      <div className="sm:col-span-2"><label className="label" htmlFor="title">{tr("community.event_name")}</label><input id="title" name="title" className="input" defaultValue={event?.title ?? draft?.title} placeholder={tr("community.e_g_saturday_hike_up_mission_peak")} maxLength={120} required /></div>
+      <div className="sm:col-span-2"><label className="label" htmlFor="title">{tr("community.event_name")}</label><input id="title" name="title" className="input" defaultValue={event?.title ?? draft?.title} placeholder={tr("community.e_g_saturday_hike")} maxLength={120} required /></div>
       <div><label className="label" htmlFor="starts_at">{tr("common.time")}</label><input id="starts_at" name="starts_at" type="datetime-local" className="input" defaultValue={event ? wallClock(event.starts_at, tz) : draft?.starts_at} required /></div>
       <div>
         <label className="label" htmlFor="timezone">{tr("community.time_zone_where_the_event_is")}</label>
@@ -32,7 +32,7 @@ export function EventForm({ action, event, canPublic, cancelHref, zone, draft, a
       <div className="sm:col-span-2"><label className="label" htmlFor="location">{tr("community.place")}</label><input id="location" name="location" className="input" defaultValue={event?.location ?? draft?.location} placeholder={tr("community.meeting_point_or_address")} maxLength={200} /></div>
       <div className="sm:col-span-2"><label className="label" htmlFor="summary">{tr("community.one_line_summary")}</label><input id="summary" name="summary" className="input" defaultValue={event?.summary ?? draft?.summary} maxLength={500} /></div>
       <div className="sm:col-span-2"><label className="label" htmlFor="details_md">{tr("community.details_optional_markdown_supported")}</label><textarea id="details_md" name="details_md" className="textarea" defaultValue={event?.details_md ?? draft?.details_md} placeholder={tr("community.route_what_to_bring_rides")} maxLength={10000} /></div>
-      <div><label className="label" htmlFor="luma_url">{tr("community.luma_registration_link_optional")}</label><input id="luma_url" name="luma_url" type="url" className="input" defaultValue={event?.luma_url ?? draft?.luma_url ?? ""} placeholder="https://lu.ma/..." /></div>
+      <div><label className="label" htmlFor="luma_url">{tr("community.sign_up_link_optional")}</label><input id="luma_url" name="luma_url" type="url" className="input" defaultValue={event?.luma_url ?? draft?.luma_url ?? ""} placeholder="https://" /></div>
       <div>
         <label className="label" htmlFor="visibility">{tr("community.who_can_see_it")}</label>
         <select id="visibility" name="visibility" className="select" defaultValue={visibility === "public" && !canPublic ? "network" : visibility}>

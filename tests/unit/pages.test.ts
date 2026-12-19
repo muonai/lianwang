@@ -47,17 +47,15 @@ describe("pages as HTML", () => {
     expect(inspectPage('<site-embed src="https://calendar.example.com/embed"></site-embed>').loads).toEqual(["calendar.example.com"]);
   });
 
-  it("starts a new chapter with pages that ask for the live lists", () => {
-    const quick = templatePages("quick", { name: "测试 <校友会>" });
-    const standard = templatePages("standard", { name: "测试校友会" });
-    expect(quick.pages).toHaveLength(1);
-    expect(quick.pages[0].html).toContain("测试 &lt;校友会&gt;");
-    expect(quick.pages[0].html).toContain("<site-events");
-    // With no language given, starter pages are written in the default language, addresses included.
-    expect(standard.pages.map((p) => p.slug)).toEqual(["", "council", "join-us", "donate"]);
-    expect(templatePages("standard", { name: "测试校友会" }, plain).pages.map((p) => p.slug)).toEqual(["", "理事会成员", "加入我们", "捐助校友会"]);
-    expect(standard.pages[0].html).toContain("<site-news");
-    for (const p of [...quick.pages, ...standard.pages]) expect(needsReview(inspectPage(p.html))).toBe(false);
+  it("starts a new chapter with one page that asks for the live lists and says nothing about what kind of group it is", () => {
+    const { pages } = templatePages({ name: "Test <Club>" });
+    expect(pages.map((p) => p.slug)).toEqual([""]);
+    expect(pages[0].html).toContain("Test &lt;Club&gt;");
+    expect(pages[0].html).toContain("<site-events");
+    expect(pages[0].html).toContain("<site-news");
+    expect(pages[0].html).not.toMatch(/council|donat|wechat|alumn/i);
+    expect(templatePages({ name: "测试", tagline: "口号" }, plain).pages[0].html).toContain("口号");
+    expect(needsReview(inspectPage(pages[0].html))).toBe(false);
   });
 
   it("gives the assistant the page, the pictures, the styles and a request to explain risks", () => {

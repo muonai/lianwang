@@ -78,7 +78,7 @@ export default async function AdminMembers({ searchParams }: { searchParams: Pro
           </div>
         )}
         <form action={createGroupInviteAction} className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_auto] items-end">
-          <div><label className="label" htmlFor="note">{tr("admin.which_group_is_it_for")}</label><input id="note" name="note" className="input" placeholder={tr("admin.e_g_bay_area_group_1")} maxLength={60} required /></div>
+          <div><label className="label" htmlFor="note">{tr("admin.which_group_is_it_for")}</label><input id="note" name="note" className="input" placeholder={tr("admin.e_g_the_tuesday_running_group")} maxLength={60} required /></div>
           <div><label className="label" htmlFor="max_uses">{tr("admin.maximum_people")}</label><input id="max_uses" name="max_uses" type="number" className="input" defaultValue={500} min={1} max={2000} /></div>
           <div><label className="label" htmlFor="days">{tr("admin.days_valid")}</label><input id="days" name="days" type="number" className="input" defaultValue={30} min={1} max={90} /></div>
           <button className="btn" type="submit">{tr("admin.create_link")}</button>

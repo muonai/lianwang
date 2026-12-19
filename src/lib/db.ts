@@ -7,15 +7,15 @@ import postgres from "postgres";
 type Sql = ReturnType<typeof postgres>;
 export type Tx = postgres.TransactionSql;
 
-const g = globalThis as unknown as { __alumniSql?: Sql };
+const g = globalThis as unknown as { __lianwangSql?: Sql };
 
 export function db(): Sql {
-  if (!g.__alumniSql) {
+  if (!g.__lianwangSql) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is not set");
-    g.__alumniSql = postgres(url, { max: 10, onnotice: () => {}, idle_timeout: 20 });
+    g.__lianwangSql = postgres(url, { max: 10, onnotice: () => {}, idle_timeout: 20 });
   }
-  return g.__alumniSql;
+  return g.__lianwangSql;
 }
 
 export type Ctx = { chapterId?: string | null; personId?: string | null };

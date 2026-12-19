@@ -59,8 +59,8 @@ describe("interface text", () => {
   });
 
   it("each language has its own default words, and is asked only for the ones it uses", () => {
-    expect(wordsFor("en", {}).members).toBe("alumni");
-    expect(wordsFor("zh", {}).member).toBe("校友");
+    expect(wordsFor("en", {}).members).toBe("members");
+    expect(wordsFor("zh", {}).member).toBe("成员");
     expect(wordsFor("en", termsOr({ en: { chapter: "club" } }))).toMatchObject({ chapter: "club", chapters: "chapters" });
     expect(wordsUsedBy("en")).toEqual(["member", "members", "chapter", "chapters", "community"]);
     expect(wordsUsedBy("zh")).toEqual(["member", "chapter", "community"]);
@@ -78,7 +78,7 @@ describe("interface text", () => {
     expect(translate("en", club, "common.invite_members")).toBe("Invite members");
     expect(translate("zh", club, "common.chapters")).toBe("各地分会");
     expect(translate("zh", club, "common.community")).toBe("会员社区");
-    expect(translate("zh", DEFAULT_TERMS, "common.community")).toBe("校友社区");
+    expect(translate("zh", DEFAULT_TERMS, "common.community")).toBe("社区");
     // A name filled in is never reworded.
     expect(translate("zh", club, "admin.you_have_joined", ["示例大学湾区校友会"])).toContain("示例大学湾区校友会");
     // A key no file has is shown as it is, so a gap is visible rather than blank.

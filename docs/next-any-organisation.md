@@ -1,6 +1,6 @@
 # Next: any organisation
 
-Status: **approved 2026-12-18, being built.** This page leads the code for one piece of work. When a part
+Status: **approved 2026-12-18; every slice is written and its tests pass; awaiting the end-to-end check.** This page leads the code for one piece of work. When a part
 is built it moves into [`design.md`](design.md) and is removed from here.
 
 ## Goal
@@ -301,7 +301,7 @@ Each slice is one pull request that works without the next.
 4. ✅ **Forum labels** (part 4). Code written 2026-12-18. Its database file is `0010_forum_labels.sql`.
 5. ✅ **Shared events in "Upcoming events"** (part 8). Code written 2026-12-18.
 6. ✅ **Any time zone** (part 6). Code written 2026-12-18. Two zones read differently now: "China Standard Time" where it said "Beijing time", "Japan Standard Time" for "Tokyo time".
-7. **Neutral words and defaults** (part 5), with the runbook section of part 1. Last, because J6
+7. ✅ **Neutral words and defaults** (part 5), with the runbook section of part 1. Code written 2026-12-18. Not done: the column `events.luma_url` keeps its name (the label is "Sign-up link"); its database file is `0011_neutral_words.sql`, which only pins the words of an installation that already exists. Last, because J6
    can only pass when 2 to 6 are in.
 
 ## Evidence

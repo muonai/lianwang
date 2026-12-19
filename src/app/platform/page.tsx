@@ -20,7 +20,7 @@ export async function generateMetadata() {
   return { title: (await getTr())("common.platform"), robots: { index: false } };
 }
 
-type ChapterRow = { id: string; slug: string; name: string; kind: string; template: string; hosts: string[]; created_at: Date };
+type ChapterRow = { id: string; slug: string; name: string; kind: string; hosts: string[]; created_at: Date };
 
 const WORD_LABEL: Record<Word, string> = {
   member: msg("platform.word_member"), members: msg("platform.word_members"), chapter: msg("platform.word_chapter"),
@@ -35,7 +35,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
   const fields = await getProfileFields();
   const labels = labelsOr(chapter.settings.forumLabels);
   const chapters = await db()<ChapterRow[]>`
-    select c.id, c.slug, c.name, c.kind, c.template, c.created_at,
+    select c.id, c.slug, c.name, c.kind, c.created_at,
            array(select h.host from chapter_hosts h where h.chapter_id = c.id order by h.is_primary desc, h.host) as hosts
     from chapters c order by c.created_at`;
   // Member counts are chapter data, so each is read inside that chapter's own context.
@@ -73,14 +73,13 @@ export default async function Platform({ searchParams }: { searchParams: Promise
       <section className="card overflow-x-auto">
         <h2 className="font-bold mb-2">{tr("platform.sites")}</h2>
         <table className="grid-table" data-testid="chapters">
-          <thead><tr><th>{tr("common.name_2")}</th><th>{tr("platform.short_name")}</th><th>{tr("common.type")}</th><th>{tr("platform.template")}</th><th>{tr("common.members")}</th><th>{tr("platform.addresses")}</th></tr></thead>
+          <thead><tr><th>{tr("common.name_2")}</th><th>{tr("platform.short_name")}</th><th>{tr("common.type")}</th><th>{tr("common.members")}</th><th>{tr("platform.addresses")}</th></tr></thead>
           <tbody>
             {chapters.map((c) => (
               <tr key={c.id}>
                 <td className="font-semibold">{c.name}</td>
                 <td>{c.slug}</td>
                 <td>{c.kind === "network" ? tr("platform.network_home") : c.kind === "site" ? tr("platform.site_only") : tr("common.chapter")}</td>
-                <td>{c.template}</td>
                 <td>{counts.get(c.id)}</td>
                 <td>{c.hosts.map((h) => <div key={h}><a href={urlOn(h)}>{h}</a></div>)}</td>
               </tr>
@@ -128,13 +127,6 @@ export default async function Platform({ searchParams }: { searchParams: Promise
             <select id="kind" name="kind" className="select" defaultValue="chapter">
               <option value="chapter">{tr("platform.chapter_a_site_and_a_community")}</option>
               <option value="site">{tr("platform.site_only_public_pages_no_community_looked")}</option>
-            </select>
-          </div>
-          <div>
-            <label className="label" htmlFor="template">{tr("platform.template")}</label>
-            <select id="template" name="template" className="select" defaultValue="quick">
-              <option value="quick">{tr("platform.quick_start_one_page")}</option>
-              <option value="standard">{tr("platform.standard_several_pages")}</option>
             </select>
           </div>
           <div>

@@ -16,11 +16,11 @@ import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { migrate } from "../db/migrate";
-import { seed } from "../db/seed";
+import { ALUMNI_TERMS, seed } from "../db/seed";
 import { templatePages } from "../src/lib/templates";
 import { insertDefaultSpaces } from "../src/lib/spaces";
 import { createInvitation } from "../src/lib/invitations";
-import { DEFAULT_TERMS, translate, type Tr } from "../src/i18n/core";
+import { translate, type Tr } from "../src/i18n/core";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // The demo needs no settings file: it uses .env.local when there is one, else the local defaults.
@@ -33,7 +33,7 @@ const PORT = 3200;
 // the network home and the New York chapter. What their admins wrote is in English too.
 const NETWORK_EN = "Example University Alumni Network";
 const NYC = "Example University Alumni of New York";
-const en: Tr = (key, args) => translate("en", DEFAULT_TERMS, key, args);
+const en: Tr = (key, args) => translate("en", ALUMNI_TERMS, key, args);
 
 type P = { email: string; name: string; year: number; major: string; tags: string[]; intro: string; link?: string; wechat?: string; in: [string, "member" | "admin"][] };
 const PEOPLE: P[] = [
@@ -82,7 +82,7 @@ async function build(adminUrl: string) {
       await tx`insert into chapter_hosts (host, chapter_id) values ('nyc.localhost', ${nyc})`;
       let order = 0;
       const about = `${NYC} was founded in 2015. Our members live in New York, New Jersey and Connecticut. We meet for dinner every month, and newcomers are always welcome.`;
-      for (const p of templatePages("standard", { name: NYC, tagline: "Together in New York", about }, en).pages) {
+      for (const p of templatePages({ name: NYC, tagline: "Together in New York", about }, en).pages) {
         await tx`insert into pages (chapter_id, slug, title, html, status, show_in_nav, nav_order)
                  values (${nyc}, ${p.slug}, ${p.title}, ${p.html}, 'published', ${p.show_in_nav}, ${order++})`;
       }

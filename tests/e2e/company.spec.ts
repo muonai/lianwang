@@ -256,3 +256,20 @@ test("J5 an office anywhere: its events are shown in its own time, named in the 
   await look(asha);
 });
 
+test("J6 nothing the company saw says what kind of organisation the platform was first built for", async ({ browser }) => {
+  // Two more screens every newcomer and admin sees: the public home page of an office, and its admin settings.
+  const visitor = await (await browser.newContext({ locale: "en-US" })).newPage();
+  await visitor.goto(co("sf"));
+  seen.push({ where: visitor.url(), text: await visitor.locator("body").innerText() + " " + await visitor.frameLocator("[data-testid=page-frame]").first().locator("body").innerText() });
+  await visitor.goto(co("sf", "/community"));
+  await look(visitor);
+  const maya = await signedIn(browser, "sf", "maya@example-co.test");
+  for (const path of ["/admin/settings", "/admin/members", "/me", "/me/invite", "/community/s/groups", "/community/e/new"]) {
+    await maya.goto(co("sf", path));
+    await look(maya);
+  }
+  expect(seen.length).toBeGreaterThan(12);
+  const words = /\b(alumni|alumnus|alumna|wechat|luma|admission|major|council|donation|donate)\b/i;
+  expect(seen.filter((s) => words.test(s.text)).map((s) => `${s.where}: ${s.text.match(words)![0]}`)).toEqual([]);
+});
+
