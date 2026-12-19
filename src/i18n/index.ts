@@ -7,7 +7,7 @@
 import { cache } from "react";
 import { DEFAULT_LANG, DEFAULT_TERMS, localeOf, translate, type Args, type Lang, type Terms, type Tr } from "./core";
 
-export { msg, LANGS, WORDS, langOr, termsOr, wordsFor, wordsUsedBy, DEFAULT_LANG, DEFAULT_TERMS, type Lang, type Terms, type Tr, type Word } from "./core";
+export { msg, langs, isBuiltIn, WORDS, langOr, termsOr, wordsFor, wordsUsedBy, DEFAULT_LANG, DEFAULT_TERMS, type Lang, type Terms, type Tr, type Word } from "./core";
 
 const fresh = (): { lang: Lang; terms: Terms; zone: string } => ({ lang: DEFAULT_LANG, terms: DEFAULT_TERMS, zone: "UTC" });
 // Outside a server render (unit tests, scripts) there is no request, so the default language applies.

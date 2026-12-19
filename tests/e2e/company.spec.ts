@@ -2,6 +2,8 @@
 // then only the platform console and the ordinary screens (docs/next-any-organisation.md).
 // A made-up company, Example Co, with offices instead of chapters and employees instead of alumni.
 import { test, expect, type Browser, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { PORT, codeFor, lastMail, mark } from "./helpers";
 
 const CO_PORT = PORT + 1;
@@ -294,5 +296,132 @@ test("J6 nothing the company saw says what kind of organisation the platform was
   if (process.env.VERIFY_SHOTS) (await import("node:fs")).writeFileSync(`${process.env.VERIFY_SHOTS}/J6-screens-read.txt`, seen.map((s) => s.where).join("\n") + "\n");
   const words = /\b(alumni|alumnus|alumna|wechat|luma|admission|major|council|donation|donate)\b/i;
   expect(seen.filter((s) => words.test(s.text)).map((s) => `${s.where}: ${s.text.match(words)![0]}`)).toEqual([]);
+});
+
+// ---------- a language the platform does not come in (docs/next-languages.md) ----------
+
+const english: Record<string, string> = JSON.parse(readFileSync(join(process.cwd(), "src/i18n/locales/en.json"), "utf8"));
+/** A small made-up translation: every entry whose English text is one of these, plus a count in the language's own plural forms. */
+function translation(words: Record<string, string>, replies: string): Record<string, string> {
+  return { ...Object.fromEntries(Object.entries(english).filter(([, text]) => text in words).map(([key, text]) => [key, words[text]])), "community.replies": replies };
+}
+const FRENCH = translation(
+  { "Sign in": "Se connecter", Email: "E-mail", "Send code": "Envoyer le code", Feed: "Fil", Forum: "Forum", Events: "Événements", Share: "Partager", Settings: "Réglages" },
+  "{0, plural, =0 {Aucune réponse} one {# réponse} many {# de réponses} other {# réponses}}",
+);
+
+async function pasteLanguage(page: Page, office: string, code: string, name: string, entries: Record<string, string>) {
+  await page.goto(co(office, "/admin/settings"));
+  const form = page.getByTestId("add-language");
+  await form.locator("#lang-code").fill(code);
+  await form.locator("#lang-name").fill(name);
+  await form.locator("#lang-entries").fill(JSON.stringify(entries));
+  await form.getByRole("button", { name: "Check it" }).click();
+  await expect(page.getByTestId("language-review")).toBeVisible();
+}
+
+test("L1 an office's admin adds a language by hand, and the office reads in it within minutes", async ({ browser }) => {
+  const claire = await createOffice(browser, "lyon", "Example Co Lyon", "claire@example-co.test", async (card) => {
+    await card.getByLabel("Name").fill("Claire Dubois");
+    await card.getByLabel("Job title").fill("Office lead");
+  }, "en", "Europe/Paris");
+  const since = mark();
+  await pasteLanguage(claire, "lyon", "fr", "Français", FRENCH);
+  const total = Object.keys(english).length;
+  await expect(claire.getByTestId("language-counts")).toHaveText(`${Object.keys(FRENCH).length} of ${total} entries translated · 0 need fixing`);
+  await expect(claire.getByTestId("language-preview")).toContainText("Se connecter");
+  await proof(claire, "L1-review-before-adding");
+
+  // Nothing has changed for anyone until the admin adds it.
+  const visitor = await (await browser.newContext({ locale: "en-US" })).newPage();
+  const errors: string[] = [];
+  visitor.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await claire.getByRole("button", { name: "Add this language" }).click();
+  await expect(claire.getByRole("status")).toHaveText("Français was added. Choose it under Interface language to use it on this site.");
+  await claire.locator("#language").selectOption({ label: "Français" });
+  await claire.getByTestId("save-settings").click();
+  // The admin's own screen turns to the new language as soon as it is saved.
+  await expect(claire.locator("html")).toHaveAttribute("lang", "fr");
+
+  await visitor.goto(co("lyon", "/signin"));
+  await expect(visitor.locator("html")).toHaveAttribute("lang", "fr");
+  await expect(visitor.getByRole("heading", { name: "Se connecter" })).toBeVisible();
+  await expect(visitor.getByLabel("E-mail")).toBeVisible();
+  await expect(visitor.getByRole("button", { name: "Envoyer le code" })).toBeVisible();
+  // What the file does not have reads in English.
+  await expect(visitor.getByRole("contentinfo")).toContainText("Offices · Global workspace");
+  await proof(visitor, "L1-sign-in-page-in-french");
+  // Another office is untouched.
+  await visitor.goto(co("sf", "/signin"));
+  await expect(visitor.getByRole("heading", { name: "Sign in" })).toBeVisible();
+
+  // Screens that work in the browser read in it too: the share button, and a count in French plural forms.
+  const when = new Date(Date.now() + 40 * 86400_000).toISOString().slice(0, 10);
+  await claire.goto(co("lyon", "/community/e/new"));
+  await claire.locator("#title").fill("Pot de bienvenue");
+  await claire.locator("#starts_at").fill(`${when}T18:00`);
+  await claire.locator("#location").fill("Cuisine");
+  await claire.locator("#visibility").selectOption("members");
+  await claire.locator("form[data-testid=event-form] button[type=submit]").click();
+  await expect(claire.getByRole("heading", { name: "Pot de bienvenue" })).toBeVisible();
+  await expect(claire.getByRole("button", { name: "Partager" })).toBeVisible();
+  await claire.locator("textarea[name=body]").fill("Je viens !");
+  await claire.locator("form:has(textarea[name=body]) button[type=submit]").click();
+  await expect(claire.getByRole("heading", { name: "1 réponse" })).toBeVisible();
+  await proof(claire, "L1-event-page-in-french");
+  expect(errors).toEqual([]);
+
+  // Platform admins hear of a new language.
+  expect(lastMail(IT, since)?.subject).toBe("A language was added: Français (fr)");
+});
+
+test("L3 a file with mistakes is refused entry by entry, with the reason; a made-up code is refused whole", async ({ browser }) => {
+  const claire = await signedIn(browser, "lyon", "claire@example-co.test");
+  await pasteLanguage(claire, "lyon", "tlh!", "Klingon", { "common.sign_in": "x" });
+  await expect(claire.getByText("“tlh!” is not a language code. Use one such as fr, ja or pt-BR.")).toBeVisible();
+  await expect(claire.getByRole("button", { name: /Add this language|Update this language/ })).toHaveCount(0);
+
+  await pasteLanguage(claire, "lyon", "fr", "Français", {
+    "common.forum": "Forum",
+    "community.hello_named_with_one": "Bonjour à tous, je suis {0}.",
+    "community.members_have_joined": "{0, plural, one {# inscrit} two {# inscrits} other {# inscrits}}",
+    "admin.check_it": "Vérifier {3}",
+  });
+  // Language names are Chinese-free here on purpose: the reasons are written in English for the assistant.
+  await expect(claire.getByTestId("language-counts")).toContainText("1 of");
+  await expect(claire.getByTestId("language-counts")).toContainText("3 need fixing");
+  const problems = claire.getByTestId("language-problems");
+  await expect(problems).toContainText("community.hello_named_with_one leaves out {1}, which the English text has");
+  await expect(problems).toContainText('community.members_have_joined has the plural form "two", which this language does not use (it uses: one, many, other)');
+  await expect(problems).toContainText("admin.check_it uses {3}, which the English text does not have");
+  await proof(claire, "L3-mistakes-named");
+  await claire.getByRole("button", { name: "Discard" }).click();
+  await claire.getByRole("button", { name: /^Yes/ }).click();
+  await expect(claire.getByRole("status")).toHaveText("Discarded. Nothing was changed.");
+});
+
+test("L4 the language can be downloaded as a file, and says what is still untranslated", async ({ browser }) => {
+  const claire = await signedIn(browser, "lyon", "claire@example-co.test");
+  const file = await (await claire.request.get(co("lyon", "/admin/languages/fr"))).json();
+  expect(file).toEqual(FRENCH);
+  await claire.goto(co("lyon", "/admin/settings"));
+  await expect(claire.getByTestId("language-fr")).toContainText(`${Object.keys(english).length - Object.keys(FRENCH).length} entries not translated yet`);
+  await expect(claire.getByTestId("language-en")).toContainText("fully translated");
+  // English is offered too: it is the file an assistant translates from.
+  expect(Object.keys(await (await claire.request.get(co("lyon", "/admin/languages/en"))).json()).length).toBe(Object.keys(english).length);
+  // Not for members or visitors.
+  const visitor = await (await browser.newContext()).newPage();
+  expect((await visitor.request.get(co("lyon", "/admin/languages/fr"))).status()).toBe(404);
+});
+
+test("L6 one language serves everyone, so only whoever added it, or a platform admin, changes it", async ({ browser }) => {
+  const maya = await signedIn(browser, "sf", "maya@example-co.test");
+  await pasteLanguage(maya, "sf", "fr", "Français", { "common.sign_in": "Connexion" });
+  await maya.getByRole("button", { name: "Update this language" }).click();
+  await maya.getByRole("button", { name: /^Yes/ }).click();
+  await expect(maya.getByText("Only whoever added this language, or a platform admin, can change it.")).toBeVisible();
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(co("lyon", "/signin"));
+  await expect(visitor.getByRole("heading", { name: "Se connecter" })).toBeVisible();
 });
 

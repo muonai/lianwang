@@ -1,4 +1,4 @@
-import { langOr, tr, lang, msg, translator, wordsFor, wordsUsedBy, LANGS, type Word } from "@/i18n";
+import { langOr, tr, lang, msg, translator, wordsFor, wordsUsedBy, langs, type Word } from "@/i18n";
 import { getTr } from "@/i18n/server";
 import { notFound } from "next/navigation";
 import { db, withContext } from "@/lib/db";
@@ -10,7 +10,8 @@ import { Notice, flash } from "@/components/Notice";
 import { inspectPage, needsReview, type PageFindings } from "@/lib/page-html";
 import { reviewPrompt } from "@/lib/page-prompt";
 import { CopyButton } from "@/components/CopyButton";
-import { createChapterAction, removeEverywhereAction, savePlatformSettingsAction } from "./actions";
+import { createChapterAction, removeEverywhereAction, removeLanguageAction, savePlatformSettingsAction } from "./actions";
+import { loadLanguages } from "@/lib/languages";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { getProfileFields, getSiteLanguage } from "@/lib/language";
 import { MAX_FIELDS } from "@/lib/profile";
@@ -33,6 +34,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
   const { error, notice } = flash(await searchParams);
   const { terms } = await getSiteLanguage();
   const fields = await getProfileFields();
+  const added = await loadLanguages();
   const labels = labelsOr(chapter.settings.forumLabels);
   const chapters = await db()<ChapterRow[]>`
     select c.id, c.slug, c.name, c.kind, c.created_at,
@@ -132,7 +134,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
           <div>
             <label className="label" htmlFor="language">{tr("common.interface_language")}</label>
             <select id="language" name="language" className="select" defaultValue={lang()}>
-              {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+              {langs().map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
             </select>
           </div>
           <div>
@@ -142,6 +144,19 @@ export default async function Platform({ searchParams }: { searchParams: Promise
           <div><label className="label" htmlFor="admin_email">{tr("platform.first_admin_s_email")}</label><input id="admin_email" name="admin_email" type="email" className="input" /><p className="muted text-xs mt-1">{tr("platform.not_needed_for_a_site_only")}</p></div>
           <div><button className="btn" type="submit">{tr("platform.create")}</button></div>
         </form>
+      </section>
+      <section className="card max-w-2xl grid gap-2" data-testid="added-languages">
+        <h2 className="font-bold">{tr("platform.added_languages")}</h2>
+        {added.length === 0 ? <p className="muted text-sm">{tr("platform.none_added_an_admin_adds_one_under")}</p> : (
+          <ul className="grid gap-2">
+            {added.map((l) => (
+              <li key={l.code} className="flex flex-wrap items-center gap-3">
+                <span>{tr("admin.language_name_and_code", [l.name, l.code])}</span>
+                <form action={removeLanguageAction}><input type="hidden" name="code" value={l.code} /><ConfirmSubmit className="btn btn-sm btn-danger" label={tr("platform.remove_language")} /></form>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       <form action={removeEverywhereAction} className="card max-w-2xl grid gap-3" data-testid="remove-everywhere">
         <div>
@@ -160,12 +175,12 @@ export default async function Platform({ searchParams }: { searchParams: Promise
           <div>
             <label className="label" htmlFor="p-language">{tr("platform.default_language")}</label>
             <select id="p-language" name="language" className="select" defaultValue={langOr(chapter.settings.language)}>
-              {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+              {langs().map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
             </select>
           </div>
         </div>
         <div><label className="label" htmlFor="p-intro">{tr("platform.home_page_introduction")}</label><textarea id="p-intro" name="intro" className="textarea !min-h-[4.5rem]" defaultValue={chapter.settings.intro ?? ""} maxLength={500} /></div>
-        {LANGS.map((l) => {
+        {langs().map((l) => {
           const words = wordsFor(l.id, terms);
           return (
             <fieldset key={l.id} className="grid gap-3 sm:grid-cols-3">
@@ -182,7 +197,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
           {[...fields, ...Array.from({ length: Math.min(2, MAX_FIELDS - fields.length) }, () => null)].map((f, i) => (
             <div key={f?.id ?? `new${i}`} className="grid gap-2 grid-cols-2 sm:grid-cols-4" data-testid="profile-field-row">
               <input type="hidden" name={`pf_id_${i}`} value={f?.id ?? ""} />
-              {LANGS.map((l) => (
+              {langs().map((l) => (
                 <input key={l.id} name={`pf_label_${l.id}_${i}`} className="input" defaultValue={f ? f.label[l.id] ?? (Object.keys(f.label).length === 0 ? translator(l.id, terms)("ui.link") : "") : ""} maxLength={40} placeholder={tr("platform.field_label_in", [l.label])} aria-label={tr("platform.field_label_in", [l.label])} />
               ))}
               <select name={`pf_kind_${i}`} className="select" defaultValue={f?.kind ?? "text"} aria-label={tr("platform.field_kind")}>
@@ -202,7 +217,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
           {[...labels, ...Array.from({ length: Math.min(2, MAX_LABELS - labels.length) }, () => null)].map((l, i) => (
             <div key={l?.code ?? `new${i}`} className="grid gap-2 grid-cols-2" data-testid="forum-label-row">
               <input type="hidden" name={`fl_code_${i}`} value={l?.code ?? ""} />
-              {LANGS.map((g) => (
+              {langs().map((g) => (
                 <input key={g.id} name={`fl_name_${g.id}_${i}`} className="input" defaultValue={l?.name[g.id] ?? ""} maxLength={30} placeholder={tr("platform.field_label_in", [g.label])} aria-label={tr("platform.field_label_in", [g.label])} />
               ))}
             </div>

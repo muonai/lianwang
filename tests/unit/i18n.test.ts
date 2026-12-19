@@ -10,7 +10,7 @@ const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));
 
 const source = LOCALES[DEFAULT_LANG].text;
-const langs = Object.keys(LOCALES) as Lang[];
+const langs = Object.keys(LOCALES) as (keyof typeof LOCALES)[];
 
 describe("interface text", () => {
   it("every key a screen uses is in the default language's file", () => {

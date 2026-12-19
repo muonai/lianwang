@@ -67,7 +67,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={locale()} suppressHydrationWarning>
       <body style={style}>
-        <I18nProvider lang={site.lang} terms={site.terms}>
+        <I18nProvider lang={site.lang} terms={site.terms} added={site.added && { code: site.added.code, name: site.added.name, entries: site.added.entries }}>
         <header className="bg-white border-b" style={{ borderColor: "var(--line)" }}>
           <div className="mx-auto max-w-screen-2xl px-4 py-3 sm:py-4 flex flex-wrap items-center gap-x-6 gap-y-2 sm:gap-y-3">
             <a href="/" className="flex items-center gap-3 hover:no-underline">

@@ -4,17 +4,21 @@
 import { cache } from "react";
 import { getChapter, listChapters } from "./tenant";
 import { langOr, setLanguage, termsOr, type Lang, type Terms } from "@/i18n";
+import type { AddedLanguage } from "@/i18n/core";
 import { timeZoneOr } from "./timezones";
 import { fieldsOr, type ProfileField } from "./profile";
 import { labelsOr } from "./spaces";
+import { loadLanguages } from "./languages";
 
-export const getSiteLanguage = cache(async (): Promise<{ lang: Lang; terms: Terms }> => {
+export const getSiteLanguage = cache(async (): Promise<{ lang: Lang; terms: Terms; added?: AddedLanguage }> => {
   const chapter = await getChapter();
   const network = (await listChapters()).find((c) => c.kind === "network");
+  // Before the language is chosen: a site may use one the installation added.
+  const added = await loadLanguages();
   const lang = langOr(chapter?.settings.language, langOr(network?.settings.language));
   const terms = termsOr(network?.settings.terms);
   setLanguage(lang, terms, timeZoneOr(chapter?.settings.timezone, timeZoneOr(network?.settings.timezone))); // lets tr() be synchronous for the rest of this page render
-  return { lang, terms };
+  return { lang, terms, added: added.find((l) => l.code === lang) };
 });
 
 /** The profile fields this installation defined, beyond the name, tags and introduction everyone has. */
