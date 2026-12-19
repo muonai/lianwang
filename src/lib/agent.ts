@@ -11,13 +11,15 @@ import { networkEvents, isUuid } from "./community";
 import { isTimeZone, timeZoneOr, wallClock } from "./timezones";
 import { PAGE_CSS } from "./page-html";
 import type { Chapter } from "./types";
+import { DEFAULT_LANG, entriesOf, langs, isBuiltIn } from "@/i18n/core";
+import { loadLanguages, missingEntries, parseEntries, reviewLanguage } from "./languages";
 
 export const CONNECTION_DAYS = 7;
 export const MAX_CONNECTIONS = 5;
 const PREPARES_PER_HOUR = 20;
 const READS_PER_10_MIN = 300;
 
-export type ItemKind = "post" | "reply" | "event" | "going" | "page" | "news";
+export type ItemKind = "post" | "reply" | "event" | "going" | "page" | "news" | "language";
 export type AgentItem = { id: string; kind: ItemKind; payload: Record<string, string>; created_at: Date; connection: string | null };
 
 export type Agent = {
@@ -199,7 +201,7 @@ export async function readSite(a: Agent) {
 
 export async function readWaiting(a: Agent) {
   const rows = await listWaiting(a.chapter.id, a.person.id);
-  return rows.map((i) => ({ id: i.id, kind: i.kind, prepared_at: i.created_at.toISOString(), what: i.payload.title || i.payload.body?.slice(0, 80) || i.kind }));
+  return rows.map((i) => ({ id: i.id, kind: i.kind, prepared_at: i.created_at.toISOString(), what: i.payload.title || i.payload.name || i.payload.body?.slice(0, 80) || i.kind }));
 }
 
 export function listWaiting(chapterId: string, personId: string): Promise<AgentItem[]> {
@@ -223,6 +225,7 @@ export async function prepare(a: Agent, body: unknown): Promise<{ id: string; st
   const payload: Record<string, string> = {};
   if (["post", "reply", "event"].includes(kind) && a.muted) throw new AgentError(403, "Your person is muted in this chapter and cannot post, reply or organise events for now.");
   if (["page", "news"].includes(kind) && !a.isAdmin) throw new AgentError(403, "Only an admin's connection can prepare pages and news.");
+  if (kind === "language") return prepareLanguage(a, b);
 
   if (kind === "post") {
     Object.assign(payload, { space: str(b.section_id, 80) || "forum", title: str(b.title, 100), body: str(b.text, 5000) });
@@ -263,7 +266,7 @@ export async function prepare(a: Agent, body: unknown): Promise<{ id: string; st
       if (!row) throw new AgentError(400, `There is no ${kind} with that id.`);
     } else payload.id = "";
   } else {
-    throw new AgentError(400, "\"kind\" must be one of: post, reply, event, going, page, news.");
+    throw new AgentError(400, "\"kind\" must be one of: post, reply, event, going, page, news, language.");
   }
 
   const id = await as(a, async (tx) => {
@@ -283,6 +286,72 @@ export async function settleAgentItem(tx: Tx, c: { chapterId: string; personId: 
   const id = String(itemId ?? "");
   if (!isUuid(id)) return;
   await tx`update agent_items set status = 'confirmed', decided_at = now() where chapter_id = ${c.chapterId} and person_id = ${c.personId} and id = ${id} and status = 'waiting'`;
+}
+
+// ---------- a language the installation does not have yet ----------
+
+const LANGUAGE_RULES = [
+  "Translate the text of each entry; never change a key. Send back a JSON object of key to translated text.",
+  "Every entry is ICU MessageFormat. Keep {0}, {1} and the like exactly, and put them where your grammar wants them.",
+  "{member}, {members}, {chapter}, {chapters}, {community} and their capitalised forms are this organisation's own words. Keep them as they are; never write the word itself. You may use them wherever your language needs one.",
+  "A count is one entry: {0, plural, =0 {...} one {...} other {...}}. Use your language's own plural categories and always include other; # stands for the number.",
+  "The five entries whose key starts with term. are your language's everyday words for a member, several members, a local group, several local groups, and the community.",
+  "Long entries with [headings in square brackets] are instructions a person copies to an AI assistant. Translate them like the rest.",
+  "You may send a language in several parts; parts for the same code are gathered. Whatever you leave out is shown in English, and you can add it later.",
+  "Nothing changes on the site until your person opens what you prepared and adds it.",
+];
+
+/** For an admin's agent: the English text, the rules, the languages that exist, or what one language still lacks. */
+export async function readLanguage(a: Agent, code: string | null) {
+  if (!a.isAdmin) throw new AgentError(403, "Only an admin's connection can read or prepare a language.");
+  const added = await loadLanguages();
+  const languages = langs().map((l) => ({ code: l.id, name: l.label, built_in: isBuiltIn(l.id), untranslated: Object.keys(missingEntries(l.id)).length }));
+  if (code) {
+    const known = isBuiltIn(code) || added.some((l) => l.code === code);
+    return { code, exists: known, rules: LANGUAGE_RULES, missing: known ? missingEntries(code) : entriesOf(DEFAULT_LANG), prepare: `${a.base}/prepare` };
+  }
+  return { rules: LANGUAGE_RULES, languages, english: entriesOf(DEFAULT_LANG), prepare: `${a.base}/prepare`, note: "Add ?code=<language code> to get only what that language still lacks." };
+}
+
+const MAX_LANGUAGE_FILE = 600_000;
+
+/** A language, or one part of it. Parts for the same code gather in one waiting item, which its person reviews and adds. */
+async function prepareLanguage(a: Agent, b: Record<string, unknown>) {
+  if (!a.isAdmin) throw new AgentError(403, "Only an admin's connection can read or prepare a language.");
+  const code = str(b.code, 20);
+  const given = b.entries && typeof b.entries === "object" && !Array.isArray(b.entries) ? (b.entries as Record<string, unknown>) : null;
+  if (!code || !given) throw new AgentError(400, "A language needs \"code\" (such as fr, ja or pt-BR), \"name\" (the language's own name) and \"entries\" (an object of key to translated text).");
+  const outcome = await as(a, async (tx) => {
+    const [waiting] = await tx<{ id: string; payload: Record<string, string> }[]>`
+      select id, payload from agent_items where chapter_id = ${a.chapter.id} and person_id = ${a.person.id} and kind = 'language' and status = 'waiting' and payload->>'code' = ${code}
+      order by created_at desc limit 1`;
+    const merged = { ...(waiting ? parseEntries(waiting.payload.entries) ?? {} : {}), ...given };
+    const file = JSON.stringify(merged);
+    if (file.length > MAX_LANGUAGE_FILE) throw new AgentError(400, "That is more text than a language holds. Send only entries whose keys the English text has.");
+    const name = str(b.name, 30) || waiting?.payload.name || code;
+    const review = reviewLanguage(code, merged);
+    if (review.codeProblem === "not_a_language") throw new AgentError(400, `"${code}" is not a language code. Use one such as fr, ja or pt-BR.`);
+    if (review.codeProblem === "built_in") throw new AgentError(400, `The site already comes in "${code}". Its built-in languages are changed in the project's code, not here.`);
+    const payload = tx.json({ code, name, entries: file });
+    if (waiting) {
+      await tx`update agent_items set payload = ${payload}, connection_id = ${a.connectionId} where chapter_id = ${a.chapter.id} and id = ${waiting.id}`;
+      return { id: waiting.id, review };
+    }
+    const [{ n }] = await tx<{ n: number }[]>`
+      select count(*)::int as n from agent_items where chapter_id = ${a.chapter.id} and person_id = ${a.person.id} and created_at > now() - interval '1 hour'`;
+    if (n >= PREPARES_PER_HOUR) throw new AgentError(429, "Too many things prepared in the last hour. Your person has to confirm each one, so prepare fewer.");
+    const [row] = await tx<{ id: string }[]>`
+      insert into agent_items (chapter_id, person_id, connection_id, kind, payload) values (${a.chapter.id}, ${a.person.id}, ${a.connectionId}, 'language', ${payload}) returning id`;
+    return { id: row.id, review };
+  });
+  const { review } = outcome;
+  const accepted = Object.keys(review.valid).length;
+  return {
+    id: outcome.id, status: "waiting", accepted, of: review.total, still_untranslated: review.total - accepted,
+    // The entries below were not accepted. Send them again, corrected; the rest is kept.
+    problems: review.problems.slice(0, 100),
+    note: `Prepared, not added. Tell ${a.person.name} the language is waiting for them at ${a.origin}/admin/languages/review/${outcome.id}`,
+  };
 }
 
 // ---------- telling an agent how to use the site ----------
@@ -311,7 +380,10 @@ export function describe(a: Agent, sections: { slug: string; name: string }[]): 
     `- ${a.base}/posts/<id>  one post with its replies.`,
     `- ${a.base}/news  the chapter's news. \`?since=\` works here too.`,
     `- ${a.base}/pages  the chapter's public pages${a.isAdmin ? ", and drafts" : ""}; each has a \`content\` address for its HTML.`,
-    ...(a.isAdmin ? [`- ${a.base}/site  the site's colours, base styles, page rules and picture library, for writing pages.`] : []),
+    ...(a.isAdmin ? [
+      `- ${a.base}/site  the site's colours, base styles, page rules and picture library, for writing pages.`,
+      `- ${a.base}/language  the interface text in English, the rules for translating it, and the languages the site has. With \`?code=fr\` (any language code): only what that language still lacks.`,
+    ] : []),
     `- ${a.base}/waiting  what you have prepared that your person has not yet confirmed.`,
     "",
     `If you connect to tools through the Model Context Protocol, the same operations are offered at ${a.base}/mcp (streamable HTTP; the address is the whole sign-in).`,
@@ -327,6 +399,7 @@ export function describe(a: Agent, sections: { slug: string; name: string }[]): 
       ...(a.isAdmin ? [
         "- `{\"kind\": \"page\", \"id\": \"<page id>\", \"html\": \"...\"}`  new content for an existing page, or `{\"kind\": \"page\", \"title\": \"...\", \"address\": \"picnic\", \"html\": \"...\"}` for a new one. Read `/site` first.",
         "- `{\"kind\": \"news\", \"title\": \"...\", \"summary\": \"...\", \"html\": \"...\"}`  a news item, or with `\"id\"` to change one.",
+        "- `{\"kind\": \"language\", \"code\": \"fr\", \"name\": \"Français\", \"entries\": {\"<key>\": \"<translated text>\"}}`  the interface in a language the site does not have, for any language. Read `/language` first. Send it in parts if it is long; the answer lists every entry that was not accepted and why.",
       ] : []),
       "", `Every answer says the item is waiting. Your person confirms or discards it at ${a.origin}/community/waiting`,
     );

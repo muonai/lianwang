@@ -12,7 +12,7 @@ export async function generateMetadata() {
   return { title: (await getTr())("community.waiting_for_me_2") };
 }
 
-const KIND: Record<ItemKind, string> = { post: msg("community.post"), reply: msg("community.reply"), event: msg("common.events"), going: msg("community.attending"), page: msg("common.pages"), news: msg("common.news") };
+const KIND: Record<ItemKind, string> = { post: msg("community.post"), reply: msg("community.reply"), event: msg("common.events"), going: msg("community.attending"), page: msg("common.pages"), news: msg("common.news"), language: msg("common.interface_language") };
 
 /** Everything the member's AI agents prepared and the member has not yet sent or discarded. */
 export default async function Waiting({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -32,11 +32,13 @@ export default async function Waiting({ searchParams }: { searchParams: Promise<
           {items.map((i) => (
             <li key={i.id} className="card grid gap-2">
               <div className="text-sm muted">{tr(KIND[i.kind])} · {i.connection ?? tr("community.a_connection_that_has_ended")} · {timeAgo(i.created_at)}</div>
-              <div className="font-semibold">{i.payload.title || tr(KIND[i.kind])}</div>
+              <div className="font-semibold">{i.payload.title || i.payload.name || tr(KIND[i.kind])}</div>
               {i.payload.body && <p className="text-sm whitespace-pre-line line-clamp-4">{i.payload.body}</p>}
               {i.kind === "event" && <p className="text-sm">{i.payload.starts_at.replace("T", " ")} · {i.payload.location}</p>}
               <div className="flex flex-wrap gap-2">
-                {i.kind === "page" || i.kind === "news" ? (
+                {i.kind === "language" ? (
+                  <a className="btn btn-sm" href={`/admin/languages/review/${i.id}`}>{tr("community.open_the_preview")}</a>
+                ) : i.kind === "page" || i.kind === "news" ? (
                   <form action={openPreparedAction}><input type="hidden" name="id" value={i.id} /><button className="btn btn-sm" type="submit">{tr("community.open_the_preview")}</button></form>
                 ) : (
                   <a className="btn btn-sm" href={`/community/waiting/${i.id}`}>{tr("community.review_and_send")}</a>

@@ -425,3 +425,93 @@ test("L6 one language serves everyone, so only whoever added it, or a platform a
   await expect(visitor.getByRole("heading", { name: "Se connecter" })).toBeVisible();
 });
 
+const JAPANESE = translation(
+  { "Sign in": "ログイン", Email: "メールアドレス", "Send code": "コードを送信", Feed: "フィード", Forum: "フォーラム", Events: "イベント", Share: "共有" },
+  "{0, plural, other {返信 # 件}}",
+);
+
+test("L2 an admin's own agent prepares a language through its connection; the admin adds it with one tap", async ({ browser, request }) => {
+  const kenji = await createOffice(browser, "osaka", "Example Co Osaka", "kenji@example-co.test", async (card) => {
+    await card.getByLabel("Name").fill("Kenji Mori");
+    await card.getByLabel("Job title").fill("Office lead");
+  }, "en", "Asia/Tokyo");
+  await kenji.goto(co("osaka", "/me/agents"));
+  await kenji.locator("#name").fill("translator");
+  await kenji.locator("input[name=can_prepare]").check();
+  await kenji.getByRole("button", { name: "New connection" }).click();
+  await expect(kenji.locator("body")).toContainText("/agent/");
+  const base = (await kenji.locator("body").innerText()).match(/http:\/\/osaka\.localhost:\d+\/agent\/[\w-]+/)![0];
+
+  // The agent is given only that address. It finds out what a language is and how to write one.
+  expect(await (await request.get(base)).text()).toContain(`${base}/language`);
+  const start = await (await request.get(`${base}/language`)).json();
+  expect(Object.keys(start.english).length).toBe(Object.keys(english).length);
+  expect(start.rules.join(" ")).toContain("plural");
+  expect(start.languages.map((l: { code: string }) => l.code)).toEqual(["en", "zh", "fr"]);
+
+  // First part, with one mistake: the answer names it.
+  const half = Object.keys(JAPANESE).slice(0, 4);
+  const first = await request.post(`${base}/prepare`, { data: { kind: "language", code: "ja", name: "日本語",
+    entries: { ...Object.fromEntries(half.map((k) => [k, JAPANESE[k]])), "community.hello_named_with_one": "みなさん、{0}です。" } } });
+  expect(first.status()).toBe(201);
+  const one = await first.json();
+  expect(one.problems).toEqual([{ key: "community.hello_named_with_one", problem: "leaves out {1}, which the English text has" }]);
+  expect(one.accepted).toBe(half.length);
+  // Second part, with the fix: gathered into the same waiting item.
+  const two = await (await request.post(`${base}/prepare`, { data: { kind: "language", code: "ja",
+    entries: { ...Object.fromEntries(Object.keys(JAPANESE).slice(4).map((k) => [k, JAPANESE[k]])), "community.hello_named_with_one": "みなさん、{0}（{1}）です。" } } })).json();
+  expect(two.id).toBe(one.id);
+  expect(two.problems).toEqual([]);
+  expect(two.accepted).toBe(Object.keys(JAPANESE).length + 1);
+  expect((await request.post(`${base}/prepare`, { data: { kind: "language", code: "not a code", entries: { "common.sign_in": "x" } } })).status()).toBe(400);
+
+  // Nobody reads Japanese yet: it waits for its person.
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(co("osaka", "/signin"));
+  await expect(visitor.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await kenji.goto(co("osaka", "/community/waiting"));
+  await expect(kenji.getByTestId("waiting").getByRole("listitem")).toContainText("日本語");
+  await kenji.getByTestId("waiting").getByRole("link", { name: "Open the preview" }).click();
+  await expect(kenji.getByTestId("language-counts")).toContainText(`${Object.keys(JAPANESE).length + 1} of`);
+  await expect(kenji.getByTestId("language-preview")).toContainText("ログイン");
+  await proof(kenji, "L2-agent-prepared-japanese-waiting");
+  await kenji.getByRole("button", { name: "Add this language" }).click();
+  await expect(kenji.getByRole("status")).toHaveText("日本語 was added. Choose it under Interface language to use it on this site.");
+  await kenji.locator("#language").selectOption({ label: "日本語" });
+  await kenji.getByTestId("save-settings").click();
+  await expect(kenji.locator("html")).toHaveAttribute("lang", "ja");
+
+  await visitor.goto(co("osaka", "/signin"));
+  await expect(visitor.getByRole("heading", { name: "ログイン" })).toBeVisible();
+  await expect(visitor.getByRole("button", { name: "コードを送信" })).toBeVisible();
+  await proof(visitor, "L2-sign-in-page-in-japanese");
+  // The agent can now ask what is left, and nothing else is.
+  const rest = await (await request.get(`${base}/language?code=ja`)).json();
+  expect(Object.keys(rest.missing).length).toBe(Object.keys(english).length - Object.keys(JAPANESE).length - 1);
+  expect(rest.missing["common.sign_in"]).toBeUndefined();
+
+  // Only an admin's connection may: a member's is refused.
+  await kenji.goto(co("osaka", "/me/invite"));
+  await kenji.locator("main form button").first().click();
+  await expect(kenji.locator("body")).toContainText("/join/");
+  const invite = (await kenji.locator("body").innerText()).match(/http:\/\/osaka\.localhost:\d+\/join\/[\w-]+/)![0];
+  const yui = await (await browser.newContext()).newPage();
+  await yui.goto(invite);
+  const skip = mark();
+  await yui.locator("input[name=email]").fill("yui@example-co.test");
+  await yui.locator("form:has(input[name=email]) button").click();
+  await yui.locator("input[name=code]").fill(await codeFor("yui@example-co.test", skip));
+  await yui.locator("input[name=code]").press("Enter");
+  await yui.locator("#name").fill("Yui Tanaka");
+  await yui.locator("#field_job_title").fill("Engineer");
+  await yui.locator("[data-testid=profile-card] button[type=submit]").click();
+  await expect(yui).toHaveURL(/\/community\/s\/hello/);
+  await yui.goto(co("osaka", "/me/agents"));
+  await yui.locator("#name").fill("reader");
+  await yui.locator("main form:has(#name) button[type=submit]").click();
+  await expect(yui.locator("body")).toContainText("/agent/");
+  const hers = (await yui.locator("body").innerText()).match(/http:\/\/osaka\.localhost:\d+\/agent\/[\w-]+/)![0];
+  expect((await request.get(`${hers}/language`)).status()).toBe(403);
+  expect((await request.post(`${hers}/prepare`, { data: { kind: "language", code: "ko", entries: {} } })).status()).toBe(403);
+});
+
