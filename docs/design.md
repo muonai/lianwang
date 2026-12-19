@@ -192,7 +192,7 @@ admins are responsible for it.
 
 ### Languages and wording
 
-- The interface comes in English and Chinese; English is the default, and another language is one file. Each site uses **one language for everyone**, chosen by its admin. The network home's setting is the installation default.
+- The interface comes in English and Chinese, and in **any language an installation adds**. A chapter's admin adds one in Admin → Settings: they paste a translated file, or their own agent prepares it through its connection, in parts if it likes. Every entry is checked with the standard parser, the admin sees how much is translated, what was refused and why, and a few words as they will read, and then adds it. What a language lacks is shown in English, so a partial one works at once. One language serves every site; whoever added it, or a platform admin, may change it, and platform admins are told of a new one. Any language can be downloaded as a file. English is the default. Each site uses **one language for everyone**, chosen by its admin. The network home's setting is the installation default.
 - **Only the interface is translated**: menus, buttons, labels, notices, emails, dates. Anything an admin or member can edit (pages, introductions, space names, posts, events, chapter names) is content and is shown exactly as written. Changing the language never rewrites content.
 - The platform admin can change what a **member**, a **chapter** and the **community** are called, in each language, and which profile fields are asked for. This is what lets a club or society that is not an alumni network use the platform.
 
@@ -311,13 +311,15 @@ backups; moving it is a database restore, the same steps as recovery in the runb
 
 ## Part 3 · Known gaps
 
-Built in December 2026 and awaiting an end-to-end check: [any organisation](next-any-organisation.md), the work that
+Built in December 2026: [a language in minutes](next-languages.md), and [any organisation](next-any-organisation.md), the work that
 made profile fields, forum labels, default wording and time zones the installation's own choice.
 
 - Not yet tried inside WeChat's own browser: joining, opening a shared link, staying signed in.
 - Sending through Resend and storing files in Google Cloud Storage have no automated tests; the local drivers are what the tests use.
 - The photo grids show each picture at its uploaded size (at most 2000 pixels a side); there are no small thumbnail copies yet, so a long grid costs more data than it should.
 - The picture library's "in use" check sees only that site's own pages. A picture used only by another site's page can be deleted from under it.
+- A language an installation added is sent to the browser whole with every page of a site that uses it (about 60 KB before compression for a complete one); the built-in two are part of the app's script instead.
+- The reasons a language entry was refused are written in English, for the assistant that will fix them.
 - A page's content sits in a frame, which search engines may index less well than ordinary page text. The title and description are outside the frame.
 - A page's script cannot reach the site or its members' data, but it can still show misleading content or report visits to another website. That is visible (the log, the mark, the email to platform admins) but not prevented.
 - A script in one part of a page cannot reach another part when an embed sits between them, because each part is a frame of its own.

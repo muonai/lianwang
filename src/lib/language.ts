@@ -3,7 +3,7 @@
 // The installation's wording (what a member and a chapter are called) is set once, on the network home.
 import { cache } from "react";
 import { getChapter, listChapters } from "./tenant";
-import { langOr, setLanguage, termsOr, type Lang, type Terms } from "@/i18n";
+import { langOr, langs, setLanguage, termsOr, type Lang, type Terms } from "@/i18n";
 import type { AddedLanguage } from "@/i18n/core";
 import { timeZoneOr } from "./timezones";
 import { fieldsOr, type ProfileField } from "./profile";
@@ -32,5 +32,18 @@ export const getForumLabels = cache(async (): Promise<{ code: string; name: stri
   const network = (await listChapters()).find((c) => c.kind === "network");
   const { lang } = await getSiteLanguage();
   return labelsOr(network?.settings.forumLabels).map((l) => ({ code: l.code, name: l.name[lang] || Object.values(l.name)[0] }));
+});
+
+/**
+ * The languages this installation's sites use. Its own names (the words for a member and a
+ * chapter, profile field labels, forum labels) are asked for in these only: an installation
+ * with one language sees one box per name, however many languages the platform knows.
+ */
+export const languagesInUse = cache(async (): Promise<{ id: Lang; label: string }[]> => {
+  await loadLanguages();
+  const sites = await listChapters();
+  const fallback = langOr(sites.find((c) => c.kind === "network")?.settings.language);
+  const used = new Set(sites.map((c) => langOr(c.settings.language, fallback)));
+  return langs().filter((l) => used.has(l.id));
 });
 

@@ -90,14 +90,14 @@ test("J2 the company names its own words and profile fields; a newcomer is asked
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0).locator('[name="pf_label_en_0"]')).toHaveValue("Link");
   await rows.nth(1).locator('[name="pf_label_en_1"]').fill("Job title");
-  await rows.nth(1).locator('[name="pf_label_zh_1"]').fill("职位");
+  // L5: every site here is in English, so each name is asked for once, in English.
+  await expect(form.locator('[name^="pf_label_"]')).toHaveCount(3);
+  await expect(form.locator("#zh_member")).toHaveCount(0);
   await rows.nth(1).locator('[name="pf_ask_1"]').selectOption("required");
   await rows.nth(2).locator('[name="pf_label_en_2"]').fill("Team");
   await form.getByRole("button").click();
   await expect(admin.getByRole("status")).toHaveText("Platform settings saved.");
   await expect(form.getByTestId("profile-field-row")).toHaveCount(5);
-  // A label typed in one language is not copied into the other.
-  await expect(form.locator('[name="pf_label_zh_2"]')).toHaveValue("");
   await look(admin);
   await proof(admin, "J2-console-fields-saved");
 
@@ -196,7 +196,6 @@ test("J4 the company names what its forum posts are about, in each office's lang
   await expect(maya.getByTestId("forum-tools").getByRole("navigation").getByRole("link")).toHaveText(["All"]);
   const rows = form.getByTestId("forum-label-row");
   await rows.nth(0).locator('[name="fl_name_en_0"]').fill("IT help");
-  await rows.nth(0).locator('[name="fl_name_zh_0"]').fill("IT 支持");
   await rows.nth(1).locator('[name="fl_name_en_1"]').fill("Facilities");
   await form.getByRole("button").click();
   await expect(admin.getByRole("status")).toHaveText("Platform settings saved.");
@@ -219,10 +218,21 @@ test("J4 the company names what its forum posts are about, in each office's lang
   await proof(maya, "J4-forum-labels-english");
 
   // A Chinese office shows the Chinese name, and falls back to the only name a label has.
+  // Until someone names them in Chinese, a field and a label show the name they have.
   const wen = await createOffice(browser, "beijing", "Example Co 北京", "wen@example-co.test", async (card) => {
     await card.getByLabel("姓名").fill("文静");
-    await card.getByLabel("职位").fill("办公室负责人");
+    await card.getByLabel("Job title").fill("办公室负责人");
   }, "zh");
+  // L5: now that one site is in Chinese, the console asks for each name in Chinese too.
+  await admin.goto(co("hq", "/platform"));
+  await expect(form.locator("#zh_member")).toBeVisible();
+  await form.locator('[name="pf_label_zh_1"]').fill("职位");
+  await form.locator('[name="fl_name_zh_0"]').fill("IT 支持");
+  await form.getByRole("button").click();
+  await expect(admin.getByRole("status")).toHaveText("Platform settings saved.");
+  await proof(admin, "L5-console-asks-in-the-languages-in-use");
+  await wen.goto(co("beijing", "/me"));
+  await expect(wen.getByLabel("职位")).toHaveValue("办公室负责人");
   await wen.goto(co("beijing", "/community/s/forum"));
   await expect(wen.getByTestId("forum-tools").getByRole("navigation").getByRole("link")).toHaveText(["全部", "IT 支持", "Facilities"]);
   await proof(wen, "J4-forum-labels-chinese");

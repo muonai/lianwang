@@ -179,9 +179,17 @@ the app's actions. `agent_items.kind` gains `language`. Nothing is removed.
 ## Build order
 
 1. ✅ **The standard format** (part 1). Code written 2026-12-18. One correction: an entry may use the installation's words (`{member}`, `{chapters}`) wherever its language needs them; only the numbered values must match the English entry.
-2. **A language is data**, with the form, the check and download (parts 2 and 4). L1, L3, L4.
-3. **The agent path** (part 3). L2, L6.
-4. **Names in the languages in use** (part 5). L5.
+2. ✅ **A language is data**, with the form, the check and download (parts 2 and 4). L1, L3, L4. Code written 2026-12-18.
+3. ✅ **The agent path** (part 3). L2, L6. Code written 2026-12-18.
+4. ✅ **Names in the languages in use** (part 5). L5. Code written 2026-12-18.
+
+Corrections made while building (2026-12-18):
+
+- The journeys live in `tests/e2e/company.spec.ts`, after the company's own: French is added by hand in a Lyon office and Japanese by an agent in an Osaka office.
+- **Untranslated text uses the installation's own words.** A language with no word yet for a member or a chapter uses the installation's word in the default language, because the text around it is in that language too.
+- **The reasons an entry was refused are written in English**, for the assistant that will fix them; the review says so. Everything else on the review screen is translated.
+- **Updating a language keeps what it had**: new entries are added over the old ones, so parts can be added over time.
+- The database file is `0012_languages.sql`. A proposed language is stored as a waiting item (`agent_items`, kind `language`) whether it was pasted or prepared by an agent, so there is one review and one way in.
 
 ## Evidence
 

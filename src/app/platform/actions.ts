@@ -14,7 +14,7 @@ import { templatePages } from "@/lib/templates";
 import { timeZoneOr } from "@/lib/timezones";
 import { DEFAULT_SPACES, insertDefaultSpaces } from "@/lib/spaces";
 import { langs, WORDS, langOr, termsOr, translator } from "@/i18n";
-import { getSiteLanguage } from "@/lib/language";
+import { languagesInUse, getSiteLanguage } from "@/lib/language";
 import { createInvitation } from "@/lib/invitations";
 import { sendEmail } from "@/lib/email";
 import { urlOn } from "@/lib/tenant";
@@ -96,6 +96,10 @@ export async function savePlatformSettingsAction(form: FormData) {
   const admin = ctx?.session?.person;
   if (!ctx || !admin || ctx.chapter.kind !== "network" || !can(ctx.viewer, "platform.manage")) redirect("/");
   const word = (k: string) => str(form, k, 30);
+  // Names are asked for only in the languages the sites use. What was written in any other language is kept.
+  const inUse = await languagesInUse();
+  const oldFields = new Map(fieldsOr(ctx.chapter.settings.profileFields).map((f) => [f.id, f.label]));
+  const oldLabels = new Map(labelsOr(ctx.chapter.settings.forumLabels).map((l) => [l.code, l.name]));
   // One row per field. A row keeps its id, so the values people already typed stay attached; a new row gets a fresh one.
   const taken = new Set([...Array.from({ length: MAX_FIELDS + 2 }, (_, i) => str(form, `pf_id_${i}`, 30)), ...Array.from({ length: MAX_LABELS + 2 }, (_, i) => str(form, `fl_code_${i}`, 30))].filter(Boolean));
   const newId = (label: Record<string, string>) => {
@@ -106,17 +110,17 @@ export async function savePlatformSettingsAction(form: FormData) {
     return id;
   };
   const rows = Array.from({ length: MAX_FIELDS + 2 }, (_, i) => {
-    const label = Object.fromEntries(langs().map((l) => [l.id, str(form, `pf_label_${l.id}_${i}`, 40)]));
+    const label = Object.fromEntries(inUse.map((l) => [l.id, str(form, `pf_label_${l.id}_${i}`, 40)]));
     return { id: str(form, `pf_id_${i}`, 30), label, kind: form.get(`pf_kind_${i}`), required: form.get(`pf_ask_${i}`) === "required", remove: form.get(`pf_ask_${i}`) === "remove" };
-  }).filter((r) => !r.remove && Object.values(r.label).some(Boolean)).map((r) => ({ ...r, id: r.id || newId(r.label) }));
+  }).filter((r) => !r.remove && Object.values(r.label).some(Boolean)).map((r) => ({ ...r, id: r.id || newId(r.label), label: { ...oldFields.get(r.id), ...r.label } }));
   // A label keeps its code, which is what posts store; a new one is named after its first name, like a field.
   const labelRows = Array.from({ length: MAX_LABELS + 2 }, (_, i) => {
-    const name = Object.fromEntries(langs().map((l) => [l.id, str(form, `fl_name_${l.id}_${i}`, 30)]));
+    const name = Object.fromEntries(inUse.map((l) => [l.id, str(form, `fl_name_${l.id}_${i}`, 30)]));
     return { code: str(form, `fl_code_${i}`, 30), name };
-  }).filter((r) => Object.values(r.name).some(Boolean)).map((r) => ({ ...r, code: r.code || newId(r.name) }));
+  }).filter((r) => Object.values(r.name).some(Boolean)).map((r) => ({ ...r, code: r.code || newId(r.name), name: { ...oldLabels.get(r.code), ...r.name } }));
   const settings = {
     language: langOr(form.get("language")),
-    terms: termsOr(Object.fromEntries(langs().map((l) => [l.id, Object.fromEntries(WORDS.map((w) => [w, word(`${l.id}_${w}`)]))]))),
+    terms: termsOr({ ...termsOr(ctx.chapter.settings.terms), ...Object.fromEntries(inUse.map((l) => [l.id, Object.fromEntries(WORDS.map((w) => [w, word(`${l.id}_${w}`)]))])) }),
     profileFields: fieldsOr(rows),
     forumLabels: labelsOr(labelRows),
     intro: str(form, "intro", 500),
