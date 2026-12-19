@@ -404,6 +404,8 @@ test("L3 a file with mistakes is refused entry by entry, with the reason; a made
   await expect(problems).toContainText("community.hello_named_with_one leaves out {1}, which the English text has");
   await expect(problems).toContainText('community.members_have_joined has the plural form "two", which this language does not use (it uses: one, many, other)');
   await expect(problems).toContainText("admin.check_it uses {3}, which the English text does not have");
+  // It would be added over the French that exists, and the preview shows the two together.
+  await expect(claire.getByTestId("language-preview")).toContainText("Se connecter");
   await proof(claire, "L3-mistakes-named");
   await claire.getByRole("button", { name: "Discard" }).click();
   await claire.getByRole("button", { name: /^Yes/ }).click();
@@ -474,6 +476,14 @@ test("L2 an admin's own agent prepares a language through its connection; the ad
   expect(two.problems).toEqual([]);
   expect(two.accepted).toBe(Object.keys(JAPANESE).length + 1);
   expect((await request.post(`${base}/prepare`, { data: { kind: "language", code: "not a code", entries: { "common.sign_in": "x" } } })).status()).toBe(400);
+  // Asked what is left before its person has added anything, the site counts what is waiting.
+  const waiting = await (await request.get(`${base}/language?code=ja`)).json();
+  expect(waiting.exists).toBe(false);
+  expect(waiting.waiting_for_your_person.accepted).toBe(Object.keys(JAPANESE).length + 1);
+  expect(waiting.missing["common.sign_in"]).toBeUndefined();
+  expect(Object.keys(waiting.missing).length).toBe(Object.keys(english).length - Object.keys(JAPANESE).length - 1);
+  // It is told the organisation's own words, so its default words can fit.
+  expect(waiting.organisation_words).toMatchObject({ member: "employee", chapters: "offices" });
 
   // Nobody reads Japanese yet: it waits for its person.
   const visitor = await (await browser.newContext()).newPage();

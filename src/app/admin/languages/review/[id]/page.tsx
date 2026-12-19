@@ -24,7 +24,10 @@ export default async function ReviewLanguage({ params, searchParams }: Props) {
   if (!item) notFound();
   const { code, name } = item.payload;
   const review = reviewLanguage(code, parseEntries(item.payload.entries));
-  const exists = (await loadLanguages()).some((l) => l.code === code);
+  const existing = (await loadLanguages()).find((l) => l.code === code);
+  const exists = Boolean(existing);
+  // An update is added over what the language has, so the preview shows the two together.
+  const preview = { code, name, entries: { ...existing?.entries, ...review.valid } };
   const passed = Object.keys(review.valid).length;
   return (
     <div className="grid gap-4 max-w-3xl" data-testid="language-review">
@@ -46,8 +49,8 @@ export default async function ReviewLanguage({ params, searchParams }: Props) {
         <section className="card" data-testid="language-preview" lang={code}>
           <h2 className="font-bold mb-2">{tr("admin.how_it_will_read")}</h2>
           <p className="flex flex-wrap items-center gap-3">
-            <span className="btn btn-sm">{previewText({ code, name, entries: review.valid }, PREVIEW[0])}</span>
-            {PREVIEW.slice(1).map((key) => <span key={key}>{previewText({ code, name, entries: review.valid }, key)}</span>)}
+            <span className="btn btn-sm">{previewText(preview, PREVIEW[0])}</span>
+            {PREVIEW.slice(1).map((key) => <span key={key}>{previewText(preview, key)}</span>)}
           </p>
         </section>
       )}
