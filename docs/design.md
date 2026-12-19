@@ -105,6 +105,7 @@ Joining is by invitation.
 - **A member's link**: up to 20 people, 14 days.
 - **A group link** made by an admin for a whole chat group, with a limit and expiry they choose. It is named, so it can be told apart and revoked.
 - **Batch invitation by email**: one single-use link per address.
+- **Invited by email address, without the link**: a chapter's first admin, or anyone invited by email, can simply sign in on that chapter's site with the invited address. A verified address is the proof, so they are taken straight to their invitation. An address nobody invited is told so on the page it lands on, with how to join.
 - **Applying from another chapter**: a member of one chapter applies to another with one tap. That chapter's admin approves or declines, and both sides get an email. An invitation link admits them at once.
 
 The first visit is: email, a six-digit code typed on the same screen, then a short form.

@@ -2,7 +2,7 @@ import { tr, rich } from "@/i18n";
 import { getTr } from "@/i18n/server";
 import { withContext } from "@/lib/db";
 import { requireSite } from "@/lib/guard";
-import { findInvitation, invitationState, STATE_LABEL } from "@/lib/invitations";
+import { invitationFor, invitationState, STATE_LABEL } from "@/lib/invitations";
 import { Notice, flash } from "@/components/Notice";
 import { ProfileFields } from "@/components/ProfileFields";
 import { joinConfirmAction, joinSendCodeAction, joinVerifyCodeAction } from "./actions";
@@ -20,7 +20,7 @@ export default async function Join({ params, searchParams }: Props) {
   const { error, notice } = flash(sp);
 
   const data = await withContext({ chapterId: chapter.id, personId: session?.person?.id }, async (tx) => {
-    const inv = /^[A-Za-z0-9_-]{10,80}$/.test(token) ? await findInvitation(tx, token) : null;
+    const inv = /^[A-Za-z0-9_-]{10,80}$/.test(token) ? await invitationFor(tx, token, chapter.id, session?.email) : null;
     if (!inv) return null;
     const [inviter] = inv.created_by ? await tx<{ name: string }[]>`select name from persons where id = ${inv.created_by}` : [];
     const [member] = session?.person

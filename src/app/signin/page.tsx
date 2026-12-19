@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { requireSite, safeNext } from "@/lib/guard";
 import { Notice, flash } from "@/components/Notice";
 import { HowToJoin } from "@/components/HowToJoin";
+import { withContext } from "@/lib/db";
+import { BY_EMAIL, invitationForEmail } from "@/lib/invitations";
 import { sendCodeAction, verifyCodeAction } from "./actions";
 
 export async function generateMetadata() {
@@ -15,6 +17,11 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<R
   const ctx = await requireSite();
   const next = safeNext(sp.next, "/community");
   if (ctx.session?.person) redirect(next);
+  // Signed in, no profile yet, and invited here by email address: the invitation is the next step, not this page.
+  if (ctx.session && !sp.step) {
+    const { chapter, session } = ctx;
+    if (await withContext({ chapterId: chapter.id }, (tx) => invitationForEmail(tx, chapter.id, session.email))) redirect(`/join/${BY_EMAIL}`);
+  }
   const { error, notice } = flash(sp);
   const codeStep = sp.step === "code" && sp.email;
 
