@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { IMAGE_PATH, eventDate, helloDraft, plainText, timeAgo } from "@/lib/community";
-import { timeZoneOr, wallClock } from "@/lib/timezones";
+import { timeZoneOr, wallClock, zoneOptions } from "@/lib/timezones";
 import { DEFAULT_SPACES } from "@/lib/spaces";
 
 describe("community helpers", () => {
@@ -28,11 +28,14 @@ describe("community helpers", () => {
     const at = new Date("2027-02-06T16:00:00Z");
     expect(eventDate(at, "America/Los_Angeles")).toEqual({ month: "Feb", day: "6", full: "Sat, February 6 at 08:00 Pacific Time" });
     expect(eventDate(at, "America/New_York").full).toBe("Sat, February 6 at 11:00 Eastern Time");
-    expect(eventDate(at, "Asia/Shanghai")).toMatchObject({ day: "7", full: "Sun, February 7 at 00:00 Beijing time" });
+    expect(eventDate(at, "Asia/Shanghai")).toMatchObject({ day: "7", full: "Sun, February 7 at 00:00 China Standard Time" });
+    expect(eventDate(at, "Asia/Kolkata").full).toBe("Sat, February 6 at 21:30 India Standard Time");
     expect(wallClock(at, "America/New_York")).toBe("2027-02-06T11:00");
   });
 
-  it("only accepts time zones from the list", () => {
+  it("accepts any real time zone, and nothing else", () => {
+    expect(timeZoneOr("Asia/Kolkata")).toBe("Asia/Kolkata");
+    expect(zoneOptions("en-US", ["Asia/Dubai", "Nowhere/Else"]).slice(0, 2)).toEqual([{ id: "Asia/Dubai", label: "Dubai · Gulf Standard Time" }, { id: "UTC", label: "UTC" }]);
     expect(timeZoneOr("America/New_York")).toBe("America/New_York");
     expect(timeZoneOr("Mars/Olympus")).toBe("America/Los_Angeles");
     expect(timeZoneOr(undefined, "Asia/Tokyo")).toBe("Asia/Tokyo");

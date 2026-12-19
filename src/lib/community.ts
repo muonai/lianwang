@@ -191,7 +191,7 @@ export function eventDate(d: Date, zone: string) {
     month: part({ month: "short" }),
     // The number alone: some languages add a word for "day" that the date tile has no room for.
     day: String(Number(new Intl.DateTimeFormat("en-US", { timeZone: zone, day: "numeric" }).format(d))),
-    full: `${part({ month: "long", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} ${tr(zoneName(zone))}`,
+    full: `${part({ month: "long", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} ${zoneName(zone, locale())}`,
   };
 }
 

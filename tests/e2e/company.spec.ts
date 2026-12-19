@@ -237,3 +237,22 @@ test("J8 an event one office shared with everyone shows in another office's upco
   await expect(maya.getByTestId("event-elsewhere")).toHaveCount(0);
 });
 
+test("J5 an office anywhere: its events are shown in its own time, named in the reader's language", async ({ browser }) => {
+  const asha = await createOffice(browser, "dubai", "Example Co Dubai", "asha@example-co.test", async (card) => {
+    await card.getByLabel("Name").fill("Asha Menon");
+    await card.getByLabel("Job title").fill("Site lead");
+  }, "en", "Asia/Dubai");
+  await asha.goto(co("dubai", "/community/e/new"));
+  // The office's own zone is the default, and comes first in the list.
+  await expect(asha.locator("#timezone")).toHaveValue("Asia/Dubai");
+  await expect(asha.locator("#timezone option").first()).toHaveText("Dubai · Gulf Standard Time");
+  const when = new Date(Date.now() + 20 * 86400_000).toISOString().slice(0, 10);
+  await asha.locator("#title").fill("Dubai town hall");
+  await asha.locator("#starts_at").fill(`${when}T15:00`);
+  await asha.locator("#location").fill("Cafeteria");
+  await asha.getByRole("button", { name: "Publish event" }).click();
+  await expect(asha.getByRole("main")).toContainText("at 15:00 Gulf Standard Time");
+  await expect(asha.getByRole("main")).toContainText("Your local time");
+  await look(asha);
+});
+

@@ -213,8 +213,8 @@ Rules:
 3. **Zone names come from the language itself** (`Intl.DateTimeFormat`, "Japan Time", "日本时间"),
    so the 22 name entries in each locale file are deleted.
 
-**Shown working when:** an office is created in `Asia/Kolkata`; its event at 15:00 shows
-"15:00 India Time" and the reader's own time beside it. Journey J5.
+**Shown working when:** an office is created in `Asia/Dubai`; its event at 15:00 shows
+"15:00 Gulf Standard Time" and the reader's own time beside it. Journey J5.
 
 ### 7 · Two bugs found in the trial
 
@@ -243,13 +243,13 @@ for the same list. No database change.
 
 **Shown working when:** an event organised in one office and shared with all appears, with that
 office's name, in another office's "Upcoming events"; an office-only event does not. Journey:
-organise both in Bangalore, look from San Francisco.
+organise both in Dubai, look from San Francisco.
 
 ## End-to-end test
 
 One new browser test file, `tests/e2e/company.spec.ts`, on its own database, built from an empty
 installation through the screens only. Made-up data: Example Co; offices San Francisco, Beijing
-(Chinese) and Bangalore; six people.
+(Chinese) and Dubai; six people.
 
 | | Function | Journey | Result to observe |
 |---|---|---|---|
@@ -257,8 +257,8 @@ installation through the screens only. Made-up data: Example Co; offices San Fra
 | J2 | Profile fields | Add Job title (required), Team (optional). A newcomer joins. Search the member list for the team. Export | Form asks name and Job title; search finds them; export has both columns |
 | J3 | Removing a person everywhere | A person is a member of two offices and signed in to both. The platform admin removes them everywhere | Signed out on the next click; signing in again shows no community; both logs record it |
 | J4 | Forum labels | Add two labels; post with one; filter by it on the Chinese office | Exactly two labels, in each office's language |
-| J5 | Any time zone | Create the Bangalore office; organise an event | India Time, and the reader's own time |
-| J8 | Shared events nearby | Organise one shared and one office-only event in Bangalore; look at San Francisco's "Upcoming events" | The shared one shows, naming Bangalore; the other does not |
+| J5 | Any time zone | Create the Dubai office; organise an event | Gulf Standard Time, and the reader's own time |
+| J8 | Shared events nearby | Organise one shared and one office-only event in Dubai; look at San Francisco's "Upcoming events" | The shared one shows, naming Dubai; the other does not |
 | J6 | Neutral words | Every screen visited in J0, J2 to J5 and J8 | None of the eight words |
 | J7 | Alumni still works | The existing `platform.spec.ts`, unchanged in what it expects | Passes |
 
@@ -300,7 +300,7 @@ Each slice is one pull request that works without the next.
 3. ✅ **Remove everywhere** (part 3). Code written 2026-12-18.
 4. ✅ **Forum labels** (part 4). Code written 2026-12-18. Its database file is `0010_forum_labels.sql`.
 5. ✅ **Shared events in "Upcoming events"** (part 8). Code written 2026-12-18.
-6. **Any time zone** (part 6).
+6. ✅ **Any time zone** (part 6). Code written 2026-12-18. Two zones read differently now: "China Standard Time" where it said "Beijing time", "Japan Standard Time" for "Tokyo time".
 7. **Neutral words and defaults** (part 5), with the runbook section of part 1. Last, because J6
    can only pass when 2 to 6 are in.
 

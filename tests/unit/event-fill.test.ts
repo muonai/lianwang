@@ -23,9 +23,9 @@ describe("filling the event form from an assistant's reply", () => {
     expect(parseEventFill('["a"]')).toBeNull();
   });
 
-  it("tells the assistant the date, the zone, the allowed zones, and not to guess", () => {
+  it("tells the assistant the date, the zone, how to name a zone, and not to guess", () => {
     const text = eventPrompt(plain, { chapterName: "示例校友会", zone: "America/New_York", today: "2027年3月1日星期一" });
-    for (const part of ["示例校友会", "2027年3月1日星期一", "America/New_York", "America/Los_Angeles", "YYYY-MM-DDTHH:MM", "不要编造", "不要猜"]) expect(text).toContain(part);
+    for (const part of ["示例校友会", "2027年3月1日星期一", "America/New_York", "IANA", "YYYY-MM-DDTHH:MM", "不要编造", "不要猜"]) expect(text).toContain(part);
   });
 
   it("asks for a title and a summary when the page is a news item", () => {

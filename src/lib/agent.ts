@@ -8,7 +8,7 @@ import { db, withContext, type Tx } from "./db";
 import { hashToken, newToken } from "./crypto";
 import { getChapter, getHost, urlOn } from "./tenant";
 import { networkEvents, isUuid } from "./community";
-import { TIME_ZONES, timeZoneOr, wallClock } from "./timezones";
+import { isTimeZone, timeZoneOr, wallClock } from "./timezones";
 import { PAGE_CSS } from "./page-html";
 import type { Chapter } from "./types";
 
@@ -242,7 +242,7 @@ export async function prepare(a: Agent, body: unknown): Promise<{ id: string; st
     const zone = str(b.time_zone, 60);
     const url = str(b.sign_up_url, 600);
     Object.assign(payload, {
-      title: str(b.title, 120), starts_at: start ? `${start[1]}T${start[2]}` : "", timezone: TIME_ZONES.some((z) => z.id === zone) ? zone : "",
+      title: str(b.title, 120), starts_at: start ? `${start[1]}T${start[2]}` : "", timezone: isTimeZone(zone) ? zone : "",
       location: str(b.location, 200), summary: str(b.summary, 500), details_md: str(b.details, 10000), luma_url: /^https?:\/\/[^\s]+$/i.test(url) ? url : "",
     });
     if (!payload.title || !payload.starts_at) throw new AgentError(400, "An event needs \"title\" and \"start\" as local time, YYYY-MM-DDTHH:MM. If the date or time is unclear, ask your person; do not guess.");

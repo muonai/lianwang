@@ -4,14 +4,14 @@
 // until the member has looked the form over and pressed publish.
 // No server-only imports: it runs in the browser.
 import type { Tr } from "@/i18n/core";
-import { TIME_ZONES } from "./timezones";
+import { isTimeZone } from "./timezones";
 
 export type EventFields = { title: string; starts_at: string; timezone: string; location: string; summary: string; details_md: string; luma_url: string };
 
 export function eventPrompt(tr: Tr, p: { chapterName: string; zone: string; today: string }): string {
   return [
     tr("prompt.please_help_me_turn_some_event_information", [p.chapterName]),
-    tr("prompt.output_one_json_code_block_only_the", [TIME_ZONES.map((z) => z.id).join(", ")]),
+    tr("prompt.output_one_json_code_block_only_the", [p.zone]),
     tr("prompt.for_reference_today_is_and_our_usual", [p.today, p.zone]),
     tr("prompt.the_event_paste_the_announcement_from_your"),
   ].join("\n\n");
@@ -37,7 +37,7 @@ export function parseEventFill(reply: string): EventFields | null {
   const fields: EventFields = {
     title: text(data.title, 120),
     starts_at: start ? `${start[1]}T${start[2]}` : "",
-    timezone: TIME_ZONES.some((z) => z.id === zone) ? zone : "",
+    timezone: isTimeZone(zone) ? zone : "",
     location: text(data.location, 200),
     summary: text(data.summary, 500),
     details_md: text(data.details, 10000),

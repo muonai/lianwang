@@ -1,7 +1,8 @@
 import { tr } from "@/i18n";
 import type { EventCard } from "@/lib/community";
 import { ImageField } from "@/components/ImageField";
-import { TIME_ZONES, wallClock } from "@/lib/timezones";
+import { wallClock } from "@/lib/timezones";
+import { ZoneSelect } from "@/components/ZoneSelect";
 
 /** The form any member uses to organise an event, and to change one they organised. */
 export function EventForm({ action, event, canPublic, cancelHref, zone, draft, agentItem }: {
@@ -26,9 +27,7 @@ export function EventForm({ action, event, canPublic, cancelHref, zone, draft, a
       <div><label className="label" htmlFor="starts_at">{tr("common.time")}</label><input id="starts_at" name="starts_at" type="datetime-local" className="input" defaultValue={event ? wallClock(event.starts_at, tz) : draft?.starts_at} required /></div>
       <div>
         <label className="label" htmlFor="timezone">{tr("community.time_zone_where_the_event_is")}</label>
-        <select id="timezone" name="timezone" className="select" defaultValue={tz}>
-          {TIME_ZONES.map((z) => <option key={z.id} value={z.id}>{tr(z.label)}</option>)}
-        </select>
+        <ZoneSelect defaultValue={tz} />
       </div>
       <div className="sm:col-span-2"><label className="label" htmlFor="location">{tr("community.place")}</label><input id="location" name="location" className="input" defaultValue={event?.location ?? draft?.location} placeholder={tr("community.meeting_point_or_address")} maxLength={200} /></div>
       <div className="sm:col-span-2"><label className="label" htmlFor="summary">{tr("community.one_line_summary")}</label><input id="summary" name="summary" className="input" defaultValue={event?.summary ?? draft?.summary} maxLength={500} /></div>

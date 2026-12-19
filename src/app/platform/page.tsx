@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { db, withContext } from "@/lib/db";
 import { requireCan } from "@/lib/guard";
 import { urlOn } from "@/lib/tenant";
-import { TIME_ZONES } from "@/lib/timezones";
+import { DEFAULT_TIME_ZONE } from "@/lib/timezones";
+import { ZoneSelect } from "@/components/ZoneSelect";
 import { Notice, flash } from "@/components/Notice";
 import { inspectPage, needsReview, type PageFindings } from "@/lib/page-html";
 import { reviewPrompt } from "@/lib/page-prompt";
@@ -144,9 +145,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
           </div>
           <div>
             <label className="label" htmlFor="timezone">{tr("platform.time_zone")}</label>
-            <select id="timezone" name="timezone" className="select" defaultValue="America/Los_Angeles">
-              {TIME_ZONES.map((z) => <option key={z.id} value={z.id}>{tr(z.label)}</option>)}
-            </select>
+            <ZoneSelect defaultValue={DEFAULT_TIME_ZONE} />
           </div>
           <div><label className="label" htmlFor="admin_email">{tr("platform.first_admin_s_email")}</label><input id="admin_email" name="admin_email" type="email" className="input" /><p className="muted text-xs mt-1">{tr("platform.not_needed_for_a_site_only")}</p></div>
           <div><button className="btn" type="submit">{tr("platform.create")}</button></div>
