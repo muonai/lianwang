@@ -6,7 +6,23 @@ default: every key is defined there, and a key missing from another language is 
 Only the interface is translated: menus, buttons, labels, notices and emails. What admins and
 members write (pages, posts, events, names) is shown as written, in every language.
 
-## Add a language
+## Add a language to your own installation
+
+No code and no release are needed. An admin of any chapter does it in Admin → Settings → Languages:
+
+1. Download English from the list there and give it to your own AI assistant with the notes
+   below, asking for the same file in your language. Or connect your agent (My profile →
+   Connect an AI assistant) and ask it to prepare the language: the connection tells it the rules.
+2. Paste the result, with the language's code (`fr`, `ja`, `pt-BR`) and its own name. An agent's
+   work is already waiting for you under Waiting for me.
+3. Read the review: how much is translated, each entry that was refused and why, and a few
+   words as they will read. Then **Add this language** and choose it under Interface language.
+
+A partial file is fine: what it lacks is shown in English, and the list says how many entries
+are still untranslated. Add the rest the same way, whenever you like. A language you are happy
+with can be downloaded and offered to the project, which is the next section.
+
+## Add a language to the project
 
 1. Copy `src/i18n/locales/en.json` to `<code>.json`, using the language's code (`fr`, `ja`, `pt-BR`).
 2. Translate the values. Leave the keys alone.
@@ -14,7 +30,7 @@ members write (pages, posts, events, names) is shown as written, in every langua
    is used for dates and plural rules.
 4. Run `npm run i18n:check`. It fails until the file has exactly the keys of `en.json`.
 
-The language then appears in the language choice of every site and of the installation.
+The language then appears in the language choice of every site of every installation.
 
 An AI assistant does step 2 well: give it `en.json` and the notes below, and ask for the whole
 file back. Have someone who speaks the language read the result on the running site.

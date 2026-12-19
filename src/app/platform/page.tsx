@@ -13,7 +13,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { createChapterAction, removeEverywhereAction, removeLanguageAction, savePlatformSettingsAction } from "./actions";
 import { loadLanguages } from "@/lib/languages";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
-import { getProfileFields, getSiteLanguage } from "@/lib/language";
+import { getProfileFields, getSiteLanguage, languagesInUse } from "@/lib/language";
 import { MAX_FIELDS } from "@/lib/profile";
 import { MAX_LABELS, labelsOr } from "@/lib/spaces";
 
@@ -35,6 +35,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
   const { terms } = await getSiteLanguage();
   const fields = await getProfileFields();
   const added = await loadLanguages();
+  const inUse = await languagesInUse();
   const labels = labelsOr(chapter.settings.forumLabels);
   const chapters = await db()<ChapterRow[]>`
     select c.id, c.slug, c.name, c.kind, c.created_at,
@@ -180,7 +181,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
           </div>
         </div>
         <div><label className="label" htmlFor="p-intro">{tr("platform.home_page_introduction")}</label><textarea id="p-intro" name="intro" className="textarea !min-h-[4.5rem]" defaultValue={chapter.settings.intro ?? ""} maxLength={500} /></div>
-        {langs().map((l) => {
+        {inUse.map((l) => {
           const words = wordsFor(l.id, terms);
           return (
             <fieldset key={l.id} className="grid gap-3 sm:grid-cols-3">
@@ -197,7 +198,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
           {[...fields, ...Array.from({ length: Math.min(2, MAX_FIELDS - fields.length) }, () => null)].map((f, i) => (
             <div key={f?.id ?? `new${i}`} className="grid gap-2 grid-cols-2 sm:grid-cols-4" data-testid="profile-field-row">
               <input type="hidden" name={`pf_id_${i}`} value={f?.id ?? ""} />
-              {langs().map((l) => (
+              {inUse.map((l) => (
                 <input key={l.id} name={`pf_label_${l.id}_${i}`} className="input" defaultValue={f ? f.label[l.id] ?? (Object.keys(f.label).length === 0 ? translator(l.id, terms)("ui.link") : "") : ""} maxLength={40} placeholder={tr("platform.field_label_in", [l.label])} aria-label={tr("platform.field_label_in", [l.label])} />
               ))}
               <select name={`pf_kind_${i}`} className="select" defaultValue={f?.kind ?? "text"} aria-label={tr("platform.field_kind")}>
@@ -217,7 +218,7 @@ export default async function Platform({ searchParams }: { searchParams: Promise
           {[...labels, ...Array.from({ length: Math.min(2, MAX_LABELS - labels.length) }, () => null)].map((l, i) => (
             <div key={l?.code ?? `new${i}`} className="grid gap-2 grid-cols-2" data-testid="forum-label-row">
               <input type="hidden" name={`fl_code_${i}`} value={l?.code ?? ""} />
-              {langs().map((g) => (
+              {inUse.map((g) => (
                 <input key={g.id} name={`fl_name_${g.id}_${i}`} className="input" defaultValue={l?.name[g.id] ?? ""} maxLength={30} placeholder={tr("platform.field_label_in", [g.label])} aria-label={tr("platform.field_label_in", [g.label])} />
               ))}
             </div>
