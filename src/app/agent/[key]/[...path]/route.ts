@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { agentFromKey, AgentError, calendar, prepare, readEvents, readNews, readPage, readPages, readPost, readPosts, readSite, readWaiting } from "@/lib/agent";
+import { agentFromKey, AgentError, calendar, prepare, readEvents, readLanguage, readNews, readPage, readPages, readPost, readPosts, readSite, readWaiting } from "@/lib/agent";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +34,7 @@ export async function GET(req: Request, { params }: Ctx) {
     if (what === "news" && !id) return json(req, await readNews(agent, since));
     if (what === "pages") return json(req, id ? await readPage(agent, id) : await readPages(agent));
     if (what === "site" && !id) return json(req, await readSite(agent));
+    if (what === "language" && !id) return json(req, await readLanguage(agent, new URL(req.url).searchParams.get("code")));
     if (what === "waiting" && !id) return json(req, await readWaiting(agent));
     throw new AgentError(404, `Nothing here. Read ${agent.base} for what you can ask.`);
   } catch (e) {

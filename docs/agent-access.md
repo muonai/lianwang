@@ -69,6 +69,11 @@ the same rules and the same limits as if they had typed it. Or they discard it.
 |---|---|---|
 | Draft pages | New content for a page, or a new page | Publish or delete |
 | The site's colours, base styles, page rules and picture library | A news item | Change settings, roles or invitations |
+| The interface text in English, the rules for translating it, and what a language still lacks | A language the site does not have, whole or in parts | Add or change a language itself |
+
+A prepared language opens in a review: how much is translated, each entry that was not accepted and why,
+and a few words as they will read. The answer to every `prepare` lists the same problems, so an agent
+corrects its own mistakes before its person looks. One tap adds the language; until then nobody reads it.
 
 A prepared page opens in the page editor with the usual preview and the usual report of scripts
 and outside content. A new page or news item is created as a draft nobody sees until the admin saves it.
@@ -88,7 +93,7 @@ and outside content. A new page or news item is created as a draft nobody sees u
 ## Open to any agent
 
 - **Plain web requests** returning JSON: `GET /agent/<key>/events`, `/posts`, `/posts/<id>`,
-  `/news`, `/pages`, `/pages/<id>`, `/site`, `/waiting`, and `POST /agent/<key>/prepare`.
+  `/news`, `/pages`, `/pages/<id>`, `/site`, `/language`, `/waiting`, and `POST /agent/<key>/prepare`.
 - **A calendar feed**, `/agent/<key>/calendar.ics`, for any calendar app or agent.
 - **The Model Context Protocol** at `/agent/<key>/mcp`, a thin layer over the same functions.
   Nothing can be done through one way that cannot be done through another.

@@ -3,7 +3,7 @@
 // every tool here calls a function the plain interface already uses, as the same person,
 // under the same limits. The key in the address is the whole sign-in.
 import { withContext } from "@/lib/db";
-import { agentFromKey, AgentError, describe, prepare, readEvents, readNews, readPage, readPages, readPost, readPosts, readSite, readWaiting, type Agent } from "@/lib/agent";
+import { agentFromKey, AgentError, describe, prepare, readEvents, readLanguage, readNews, readPage, readPages, readPost, readPosts, readSite, readWaiting, type Agent } from "@/lib/agent";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +22,7 @@ function tools(a: Agent) {
     { name: "read_page", description: "One page's HTML.", inputSchema: ID("page") },
     { name: "list_waiting", description: "What you have prepared that your person has not yet confirmed.", inputSchema: { type: "object", properties: {} } },
   ];
+  if (a.isAdmin) list.push({ name: "read_language", description: "The interface text in English, the rules for translating it, and the languages the site has. With a code: only what that language still lacks. Read this before preparing a language.", inputSchema: { type: "object", properties: { code: { type: "string", description: "A language code such as fr, ja or pt-BR." } } } as never });
   if (a.isAdmin) list.push({ name: "read_site", description: "The site's colours, base styles, page rules and picture library. Read this before writing a page.", inputSchema: { type: "object", properties: {} } });
   if (a.canPrepare) {
     list.push({
@@ -30,7 +31,7 @@ function tools(a: Agent) {
       inputSchema: {
         type: "object",
         properties: {
-          kind: { type: "string", enum: a.isAdmin ? ["post", "reply", "event", "going", "page", "news"] : ["post", "reply", "event", "going"] },
+          kind: { type: "string", enum: a.isAdmin ? ["post", "reply", "event", "going", "page", "news", "language"] : ["post", "reply", "event", "going"] },
           title: { type: "string" }, text: { type: "string", description: "Markdown, for a post or reply." },
           section_id: { type: "string", description: "Where a post goes; defaults to forum." },
           post_id: { type: "string" }, event_id: { type: "string" },
@@ -38,6 +39,8 @@ function tools(a: Agent) {
           time_zone: { type: "string" }, location: { type: "string" }, summary: { type: "string" }, details: { type: "string" }, sign_up_url: { type: "string" },
           id: { type: "string", description: "An existing page or news item to change." }, address: { type: "string", description: "A new page's address, such as picnic." },
           html: { type: "string", description: "A page's or news item's body." },
+          code: { type: "string", description: "For a language: its code, such as fr, ja or pt-BR." }, name: { type: "string", description: "For a language: its own name." },
+          entries: { type: "object", description: "For a language: key to translated text. May be one part of the whole." },
         },
         required: ["kind"],
       } as never,
@@ -58,6 +61,7 @@ async function call(a: Agent, name: string, args: Record<string, unknown>): Prom
     case "read_page": return readPage(a, id);
     case "list_waiting": return readWaiting(a);
     case "read_site": return readSite(a);
+    case "read_language": return readLanguage(a, typeof args.code === "string" ? args.code : null);
     case "prepare": return prepare(a, args);
     default: throw new AgentError(404, `There is no tool called ${name}.`);
   }
