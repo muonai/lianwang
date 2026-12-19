@@ -51,7 +51,9 @@ export function entryProblem(english: string, candidate: string, locale: string)
   if (extra.length) return `uses {${extra[0]}}, which the English text does not have`;
   const missing = theirs.values.filter((v) => !isWord(v) && !mine.values.includes(v));
   if (missing.length) return `leaves out {${missing[0]}}, which the English text has`;
-  const categories = new Intl.PluralRules(locale).resolvedOptions().pluralCategories as string[];
+  // Listed in the standard order, whatever order this runtime reports them in.
+  const has = new Set<string>(new Intl.PluralRules(locale).resolvedOptions().pluralCategories);
+  const categories = ["zero", "one", "two", "few", "many", "other"].filter((c) => has.has(c));
   const unknown = mine.plurals.filter((f) => !f.startsWith("=") && !categories.includes(f));
   if (unknown.length) return `has the plural form "${unknown[0]}", which this language does not use (it uses: ${categories.join(", ")})`;
   return null;

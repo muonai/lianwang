@@ -1,4 +1,6 @@
-import { tr, lang, LANGS } from "@/i18n";
+import { tr, lang, langs } from "@/i18n";
+import { missingEntries } from "@/lib/languages";
+import { proposeLanguageAction } from "../languages/actions";
 import { requireCan } from "@/lib/guard";
 import { Notice, flash } from "@/components/Notice";
 import { withContext } from "@/lib/db";
@@ -26,7 +28,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
         <div>
           <label className="label" htmlFor="language">{tr("common.interface_language")}</label>
           <select id="language" name="language" className="select" defaultValue={lang()}>
-            {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+            {langs().map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
           </select>
           <p className="muted text-xs mt-1">{tr("admin.the_whole_site_and_the_community_use")}</p>
         </div>
@@ -39,6 +41,26 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
         <div><button className="btn" type="submit" data-testid="save-settings">{tr("common.save")}</button></div>
       </form>
 
+      <section className="card grid gap-3" data-testid="languages">
+        <div>
+          <h2 className="font-bold">{tr("admin.languages")}</h2>
+          <p className="muted text-sm mt-1">{tr("admin.the_interface_comes_in_these_languages_to")}</p>
+        </div>
+        <ul className="grid gap-1 text-sm">
+          {langs().map((l) => {
+            const missing = Object.keys(missingEntries(l.id)).length;
+            return <li key={l.id} data-testid={`language-${l.id}`}>{tr("admin.language_name_and_code", [l.label, l.id])} · {missing === 0 ? tr("admin.fully_translated") : tr("admin.entries_not_translated_yet", [missing])} · <a href={`/admin/languages/${l.id}`}>{tr("admin.download")}</a></li>;
+          })}
+        </ul>
+        <form action={proposeLanguageAction} className="grid gap-3" data-testid="add-language">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className="label" htmlFor="lang-code">{tr("admin.language_code_such_as_fr_ja_or")}</label><input id="lang-code" name="code" className="input" maxLength={20} required /></div>
+            <div><label className="label" htmlFor="lang-name">{tr("admin.the_language_s_own_name")}</label><input id="lang-name" name="name" className="input" maxLength={30} required /></div>
+          </div>
+          <div><label className="label" htmlFor="lang-entries">{tr("admin.the_translated_file_paste_it_here")}</label><textarea id="lang-entries" name="entries" className="textarea font-mono text-xs" rows={6} required /></div>
+          <div><button className="btn" type="submit">{tr("admin.check_it")}</button></div>
+        </form>
+      </section>
       <section className="card grid gap-4" data-testid="spaces-admin">
         <div>
           <h2 className="font-bold">{tr("admin.spaces_in_the_community")}</h2>

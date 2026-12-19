@@ -42,7 +42,7 @@ docs/            design.md (how it works; update it with every behavior change),
 
 1. **Every query on a chapter table goes through `withContext()`** (`src/lib/db.ts`).
    Never query a chapter table with `db()` directly. Global tables (`chapters`,
-   `chapter_hosts`, `persons`, `sessions`, `verifications`, `platform_admins`) may use `db()`.
+   `chapter_hosts`, `persons`, `sessions`, `verifications`, `platform_admins`, `languages`) may use `db()`.
 2. **A new table with a `chapter_id` column** must, in the same schema file, enable row level
    security and create the `chapter_isolation` policy (copy it from `db/schema/0002_isolation.sql`). Add a fixture
    for the table in `tests/isolation/isolation.test.ts`. The suite fails until both are done.

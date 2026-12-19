@@ -2,6 +2,7 @@
 import { getTr } from "@/i18n/server";
 import { MAX_FIELDS, fieldsOr } from "@/lib/profile";
 import { MAX_LABELS, labelsOr } from "@/lib/spaces";
+import { invalidateLanguages } from "@/lib/languages";
 import { redirect } from "@/lib/action";
 import { db, withContext } from "@/lib/db";
 import { getContext, normalizeEmail } from "@/lib/auth";
@@ -12,7 +13,7 @@ import { invalidateHosts, getHost } from "@/lib/tenant";
 import { templatePages } from "@/lib/templates";
 import { timeZoneOr } from "@/lib/timezones";
 import { DEFAULT_SPACES, insertDefaultSpaces } from "@/lib/spaces";
-import { LANGS, WORDS, langOr, termsOr, translator } from "@/i18n";
+import { langs, WORDS, langOr, termsOr, translator } from "@/i18n";
 import { getSiteLanguage } from "@/lib/language";
 import { createInvitation } from "@/lib/invitations";
 import { sendEmail } from "@/lib/email";
@@ -105,17 +106,17 @@ export async function savePlatformSettingsAction(form: FormData) {
     return id;
   };
   const rows = Array.from({ length: MAX_FIELDS + 2 }, (_, i) => {
-    const label = Object.fromEntries(LANGS.map((l) => [l.id, str(form, `pf_label_${l.id}_${i}`, 40)]));
+    const label = Object.fromEntries(langs().map((l) => [l.id, str(form, `pf_label_${l.id}_${i}`, 40)]));
     return { id: str(form, `pf_id_${i}`, 30), label, kind: form.get(`pf_kind_${i}`), required: form.get(`pf_ask_${i}`) === "required", remove: form.get(`pf_ask_${i}`) === "remove" };
   }).filter((r) => !r.remove && Object.values(r.label).some(Boolean)).map((r) => ({ ...r, id: r.id || newId(r.label) }));
   // A label keeps its code, which is what posts store; a new one is named after its first name, like a field.
   const labelRows = Array.from({ length: MAX_LABELS + 2 }, (_, i) => {
-    const name = Object.fromEntries(LANGS.map((l) => [l.id, str(form, `fl_name_${l.id}_${i}`, 30)]));
+    const name = Object.fromEntries(langs().map((l) => [l.id, str(form, `fl_name_${l.id}_${i}`, 30)]));
     return { code: str(form, `fl_code_${i}`, 30), name };
   }).filter((r) => Object.values(r.name).some(Boolean)).map((r) => ({ ...r, code: r.code || newId(r.name) }));
   const settings = {
     language: langOr(form.get("language")),
-    terms: termsOr(Object.fromEntries(LANGS.map((l) => [l.id, Object.fromEntries(WORDS.map((w) => [w, word(`${l.id}_${w}`)]))]))),
+    terms: termsOr(Object.fromEntries(langs().map((l) => [l.id, Object.fromEntries(WORDS.map((w) => [w, word(`${l.id}_${w}`)]))]))),
     profileFields: fieldsOr(rows),
     forumLabels: labelsOr(labelRows),
     intro: str(form, "intro", 500),
@@ -159,5 +160,19 @@ export async function removeEverywhereAction(form: FormData) {
   }
   await sql`delete from sessions where person_id = ${target.id}`;
   redirect(withQuery("/platform", { notice: tr("platform.removed_from_chapters", [removed, target.name]) }));
+}
+
+/** Removes a language the installation added. Sites that chose it fall back to the default language at once. */
+export async function removeLanguageAction(form: FormData) {
+  const tr = await getTr();
+  const ctx = await getContext();
+  const admin = ctx?.session?.person;
+  if (!ctx || !admin || ctx.chapter.kind !== "network" || !can(ctx.viewer, "platform.manage")) redirect("/");
+  const [row] = await db()<{ name: string; code: string }[]>`delete from languages where code = ${str(form, "code", 20)} returning name, code`;
+  if (row) {
+    await withContext({ chapterId: ctx.chapter.id, personId: admin.id }, (tx) => audit(tx, { chapterId: ctx.chapter.id, actorId: admin.id, actorKind: "platform", action: "language.removed", target: row.code }));
+    invalidateLanguages();
+  }
+  redirect(withQuery("/platform", { notice: row ? tr("platform.language_removed", [row.name]) : undefined }));
 }
 
