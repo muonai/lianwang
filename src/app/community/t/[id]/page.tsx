@@ -3,7 +3,9 @@ import { tr, rich } from "@/i18n";
 import { notFound } from "next/navigation";
 import { withContext } from "@/lib/db";
 import { MAX_IMAGES, attachSources, getTopic, listReplies, listSpaces, listTopics } from "@/lib/community";
-import { AUDIENCE_LINE, labelKey } from "@/lib/spaces";
+import { AUDIENCE_LINE } from "@/lib/spaces";
+import { LabelTag } from "@/components/community/LabelTag";
+import { getForumLabels } from "@/lib/language";
 import { Avatar, Icon } from "@/components/ui";
 import { Markdown } from "@/components/Markdown";
 import { Notice, flash } from "@/components/Notice";
@@ -38,7 +40,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
       topic, isGroup, replies: await listReplies(tx, chapter.id, { topicId: topic.id }), canShare: space?.max_audience === "network",
       // A group's page lists the forum posts that belong to it.
       posts: isGroup ? await attachSources(tx, await listTopics(tx, chapter.id, { groupId: topic.id, limit: 50 })) : [],
-      forum: isGroup ? composerSpaces((await listSpaces(tx, chapter.id)).filter((s) => s.slug === "forum"), isAdmin) : [],
+      forum: isGroup ? composerSpaces((await listSpaces(tx, chapter.id)).filter((s) => s.slug === "forum"), isAdmin, [], await getForumLabels()) : [],
     };
   });
   if (!data) notFound();
@@ -98,7 +100,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
           </form>
         ) : (
           <div className="mt-3">
-            {topic.title && !isGroup && <h1 className="text-xl font-bold mb-2">{topic.label && <span className="tag mr-2 align-middle">{tr(labelKey(topic.label))}</span>}{topic.title}</h1>}
+            {topic.title && !isGroup && <h1 className="text-xl font-bold mb-2"><LabelTag code={topic.label} />{topic.title}</h1>}
             {topic.group_id && <p className="text-sm mb-2">{rich(tr, "community.in_group", [<a href={`/community/t/${topic.group_id}`}>{topic.group_title}</a>])}</p>}
             <Markdown>{topic.body_md}</Markdown>
             <Photos images={topic.images} />

@@ -7,6 +7,7 @@ import postgres from "postgres";
 import { afterAll, describe, expect, it } from "vitest";
 import { ensureDatabase } from "../../db/migrate";
 import { fieldsOr } from "@/lib/profile";
+import { labelsOr } from "@/lib/spaces";
 
 const ADMIN_URL = process.env.TEST_DATABASE_ADMIN_URL!.replace(/\/[^/]+$/, "/alumni_test_upgrade");
 const dir = join(process.cwd(), "db", "schema");
@@ -53,5 +54,16 @@ describe("upgrading a live installation", () => {
     await apply("0009_profile_fields.sql");
     const [network] = await sql<{ settings: { profileFields: unknown } }[]>`select settings from chapters where kind = 'network'`;
     expect(fieldsOr(network.settings.profileFields).map((f) => [f.id, f.required])).toEqual([["year", true], ["major", true], ["link", false], ["wechat", false]]);
+  });
+
+  it("0010: an installation keeps its six forum labels, and one that already chose keeps its choice", async () => {
+    await databaseBefore("0010_forum_labels.sql");
+    await sql`insert into chapters (slug, name, kind, template, settings) values ('global', 'Network', 'network', 'standard', '{}')`;
+    await apply("0010_forum_labels.sql");
+    const read = async () => labelsOr((await sql<{ settings: { forumLabels: unknown } }[]>`select settings from chapters where kind = 'network'`)[0].settings.forumLabels);
+    expect((await read()).map((l) => [l.code, l.name.zh])).toEqual([["share", "分享"], ["help", "求助"], ["housing", "租房"], ["jobs", "求职内推"], ["market", "二手"], ["partners", "创业合作"]]);
+    await sql`update chapters set settings = settings || '{"forumLabels": []}'::jsonb where kind = 'network'`;
+    await apply("0010_forum_labels.sql");
+    expect(await read()).toEqual([]);
   });
 });

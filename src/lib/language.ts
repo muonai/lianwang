@@ -6,6 +6,7 @@ import { getChapter, listChapters } from "./tenant";
 import { langOr, setLanguage, termsOr, type Lang, type Terms } from "@/i18n";
 import { timeZoneOr } from "./timezones";
 import { fieldsOr, type ProfileField } from "./profile";
+import { labelsOr } from "./spaces";
 
 export const getSiteLanguage = cache(async (): Promise<{ lang: Lang; terms: Terms }> => {
   const chapter = await getChapter();
@@ -21,3 +22,11 @@ export const getProfileFields = cache(async (): Promise<ProfileField[]> => {
   const network = (await listChapters()).find((c) => c.kind === "network");
   return fieldsOr(network?.settings.profileFields);
 });
+
+/** The installation's forum labels, each with its name in the language of the site being requested. */
+export const getForumLabels = cache(async (): Promise<{ code: string; name: string }[]> => {
+  const network = (await listChapters()).find((c) => c.kind === "network");
+  const { lang } = await getSiteLanguage();
+  return labelsOr(network?.settings.forumLabels).map((l) => ({ code: l.code, name: l.name[lang] || Object.values(l.name)[0] }));
+});
+

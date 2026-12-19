@@ -35,6 +35,13 @@ const people = (list: [string, string][]) =>
 
 const zh: Tr = (key, args) => translate("zh", DEFAULT_TERMS, key, args);
 
+/** What this made-up alumni network's forum posts are about. */
+export const ALUMNI_LABELS = [
+  { code: "share", name: { en: "Sharing", zh: "分享" } }, { code: "help", name: { en: "Help wanted", zh: "求助" } },
+  { code: "housing", name: { en: "Housing", zh: "租房" } }, { code: "jobs", name: { en: "Jobs & referrals", zh: "求职内推" } },
+  { code: "market", name: { en: "For sale", zh: "二手" } }, { code: "partners", name: { en: "Co-founders", zh: "创业合作" } },
+];
+
 /** What this made-up alumni network asks of its members. Another kind of organisation would list other fields. */
 export const ALUMNI_FIELDS = [
   { id: "year", label: { en: "Year of admission", zh: "入学年份" }, kind: "text", required: true },
@@ -56,6 +63,7 @@ export async function seed(adminUrl: string) {
       const global = await chapter("global", NETWORK, "network", "standard", {
         language: "zh",
         profileFields: ALUMNI_FIELDS,
+        forumLabels: ALUMNI_LABELS,
         tagline: "联谊互助，回馈母校",
         primaryColor: "#1f5a2e",
         accentColor: "#b8503c",

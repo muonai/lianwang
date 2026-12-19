@@ -3,7 +3,7 @@ import { withContext } from "@/lib/db";
 import { ANNOUNCEMENT_DAYS, eventDate, listEvents, listGroups, listSpaces, attachSources, listTopics, networkTopics, newMembers, type EventCard, type TopicCard } from "@/lib/community";
 import { Avatar, Icon } from "@/components/ui";
 import { detailLine } from "@/lib/profile";
-import { getProfileFields } from "@/lib/language";
+import { getForumLabels, getProfileFields } from "@/lib/language";
 import { Markdown } from "@/components/Markdown";
 import { Notice, flash } from "@/components/Notice";
 import { Composer } from "@/components/community/Composer";
@@ -43,7 +43,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<Rec
     ...data.topics.map((topic) => ({ kind: "topic" as const, topic, at: topic.last_activity_at, pinned: topic.pinned })),
     ...data.events.map((event) => ({ kind: "event" as const, event, at: event.created_at, pinned: false })),
   ].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.at.getTime() - a.at.getTime());
-  const postSpaces = composerSpaces(data.spaces.filter((s) => s.slug !== "groups"), isAdmin, data.groups).sort((a, b) => Number(b.slug === "forum") - Number(a.slug === "forum"));
+  const postSpaces = composerSpaces(data.spaces.filter((s) => s.slug !== "groups"), isAdmin, data.groups, await getForumLabels()).sort((a, b) => Number(b.slug === "forum") - Number(a.slug === "forum"));
   const welcome = data.spaces.find((s) => s.kind === "page");
 
   return (

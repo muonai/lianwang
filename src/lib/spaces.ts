@@ -20,11 +20,23 @@ export const DEFAULT_SPACES: SpaceSeed[] = [
 ];
 
 /**
- * What a forum post is about. A short fixed list, so filters stay useful. These codes are
- * what is stored and what appears in addresses; the word shown is `label.<code>` in the locale files.
+ * What a forum post is about: a short list the installation defines on its network home,
+ * so filters stay useful. The code is what is stored and what appears in addresses; the
+ * name is content, written once per interface language.
  */
-export const TOPIC_LABELS = ["share", "help", "housing", "jobs", "market", "partners"] as const;
-export const labelKey = (code: string) => `label.${code}`;
+export type ForumLabel = { code: string; name: Record<string, string> };
+export const MAX_LABELS = 12;
+
+export function labelsOr(v: unknown): ForumLabel[] {
+  if (!Array.isArray(v)) return [];
+  const out: ForumLabel[] = [];
+  for (const raw of v as Record<string, unknown>[]) {
+    const code = typeof raw?.code === "string" ? raw.code : "";
+    const name = Object.fromEntries(Object.entries((raw?.name ?? {}) as Record<string, unknown>).map(([k, t]) => [k, typeof t === "string" ? t.trim().slice(0, 30) : ""]).filter(([, t]) => t));
+    if (/^[a-z][a-z0-9_]{0,29}$/.test(code) && Object.keys(name).length > 0 && !out.some((l) => l.code === code) && out.length < MAX_LABELS) out.push({ code, name });
+  }
+  return out;
+}
 
 /**
  * The headings spaces are listed under in the community menu. A space stores the code;
@@ -32,7 +44,6 @@ export const labelKey = (code: string) => `label.${code}`;
  */
 export const GROUPS = ["start", "community", "me", "network", "shared"] as const;
 export const groupName = (tr: Tr, code: string) => ((GROUPS as readonly string[]).includes(code) ? tr(`group.${code}`) : code);
-export const isLabel = (v: unknown): v is (typeof TOPIC_LABELS)[number] => TOPIC_LABELS.includes(v as never);
 
 /** The network home has one space of its own: announcements by platform admins. */
 export const NETWORK_SPACES: SpaceSeed[] = [

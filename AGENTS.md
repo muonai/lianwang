@@ -88,7 +88,8 @@ docs/            design.md (how it works; update it with every behavior change),
   settings on the network home (`src/lib/language.ts`). In every locale file write `{member}`,
   `{chapters}`, `{community}` and so on instead of the words themselves.
 - What is stored or appears in an address is a code, never a word in some language: forum labels
-  (`TOPIC_LABELS`), menu groups (`GROUPS`), roles, audiences. The word shown is looked up by key.
+  (the installation's own list, `settings.forumLabels`), menu groups (`GROUPS`), roles, audiences. The word shown
+  is looked up by key, or for a forum label is the name the installation gave it in each language.
 - Only the interface is translated: menus, buttons, labels, notices, emails. Anything an admin or
   member can edit (pages, introductions, space names, posts, events, chapter names) is content and
   is shown exactly as written, in every language. Changing a site's language never rewrites content.

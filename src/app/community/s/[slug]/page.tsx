@@ -2,9 +2,8 @@ import { tr } from "@/i18n";
 import { notFound } from "next/navigation";
 import { withContext } from "@/lib/db";
 import { attachSources, helloDraft, likePattern, listEvents, listSpaces, listGroups, listTopics } from "@/lib/community";
-import { TOPIC_LABELS, isLabel, labelKey } from "@/lib/spaces";
 import { Avatar } from "@/components/ui";
-import { getProfileFields } from "@/lib/language";
+import { getForumLabels, getProfileFields } from "@/lib/language";
 import { Markdown } from "@/components/Markdown";
 import { Notice, flash } from "@/components/Notice";
 import { Composer } from "@/components/community/Composer";
@@ -27,7 +26,8 @@ export default async function SpacePage({ params, searchParams }: Props) {
   const { error, notice } = flash(sp);
   const back = `/community/s/${slug}`;
   const view = await chapterView();
-  const label = isLabel(sp.label) ? sp.label : null;
+  const labels = await getForumLabels();
+  const label = labels.some((l) => l.code === sp.label) ? sp.label! : null;
 
   const data = await withContext({ chapterId: chapter.id, personId: person.id }, async (tx) => {
     const space = (await listSpaces(tx, chapter.id)).find((s) => s.slug === slug);
@@ -80,12 +80,12 @@ export default async function SpacePage({ params, searchParams }: Props) {
 
           {space.kind === "posts" && (
             <>
-              {composerSpaces([space], isAdmin, data.groups).length > 0 && (
+              {composerSpaces([space], isAdmin, data.groups, labels).length > 0 && (
                 <Composer
                   action={createTopicAction}
                   back={back}
                   avatar={<Avatar id={person.id} name={person.name} size={36} />}
-                  spaces={composerSpaces([space], isAdmin, data.groups)}
+                  spaces={composerSpaces([space], isAdmin, data.groups, labels)}
                   startOpen={sp.compose === "hello"}
                   initialBody={sp.compose === "hello" ? helloDraft(person, await getProfileFields()) : undefined}
                 />
@@ -94,7 +94,7 @@ export default async function SpacePage({ params, searchParams }: Props) {
                 <div className="flex flex-wrap items-center justify-between gap-3" data-testid="forum-tools">
                   <nav aria-label={tr("community.filter_by_type")} className="flex flex-wrap gap-2">
                     <a className="chip-link" href={back} aria-current={!label ? "page" : undefined}>{tr("community.all")}</a>
-                    {TOPIC_LABELS.map((l) => <a key={l} className="chip-link" href={`${back}?label=${encodeURIComponent(l)}`} aria-current={label === l ? "page" : undefined}>{tr(labelKey(l))}</a>)}
+                    {labels.map((l) => <a key={l.code} className="chip-link" href={`${back}?label=${encodeURIComponent(l.code)}`} aria-current={label === l.code ? "page" : undefined}>{l.name}</a>)}
                   </nav>
                   <form action={back} className="flex gap-2">
                     {label && <input type="hidden" name="label" value={label} />}
